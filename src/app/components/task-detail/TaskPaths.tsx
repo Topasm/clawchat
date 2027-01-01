@@ -172,7 +172,7 @@ export default function TaskPaths({ taskId }: { taskId: string }) {
   ];
 
   return (
-    <section className="cc-task-paths" aria-label={translateUi('Resources')}>
+    <section className="cc-exec-panel__section cc-task-paths" aria-label={translateUi('Resources')}>
       <div className="cc-exec-panel__section-title">
         {translateUi('Resources')}
         {rows.length > 0 && <span className="cc-task-paths__count">{rows.length}</span>}

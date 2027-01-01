@@ -47,9 +47,9 @@
     <string name="push_run_untitled">에이전트 실행</string>
     <string name="push_run_state_running">실행 중</string>
     <string name="push_run_state_completed">완료</string>
-    <string name="push_run_state_input">답 필요</string>
+    <string name="push_run_state_input">답변 필요</string>
     <string name="push_run_state_input_reminder">아직 답을 기다려요</string>
-    <string name="push_run_state_review">검토 대기</string>
+    <string name="push_run_state_review">검토 필요</string>
     <string name="push_run_state_failed">실패</string>
     <string name="push_run_step">단계 %1$d/%2$d</string>
     <string name="push_run_tap_to_answer">%1$s · 눌러서 답하기</string>

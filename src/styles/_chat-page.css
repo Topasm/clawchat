@@ -11,8 +11,7 @@
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
-  border-bottom: 1px solid var(--cc-border);
-  background: var(--cc-surface);
+  background: var(--cc-background);
   flex-shrink: 0;
 }
 
@@ -21,7 +20,7 @@
   height: 32px;
   border: none;
   background: transparent;
-  border-radius: var(--cc-radius-sm);
+  border-radius: var(--cc-radius-pill);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -48,4 +47,18 @@
   gap: 4px;
   min-height: 0;
   overflow-y: auto;
+}
+
+/* What the conversation is about: its project or its task. */
+.cc-chat-page__scope {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 16px 8px;
+  padding: 8px 16px;
+  border: 1px solid var(--cc-border-subtle);
+  border-radius: var(--cc-radius-card);
+  background: var(--cc-card-surface);
+  font-size: 13px;
+  flex-shrink: 0;
 }

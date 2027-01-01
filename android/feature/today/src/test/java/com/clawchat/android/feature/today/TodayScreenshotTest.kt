@@ -4,6 +4,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.CompositionLocalProvider
+import com.clawchat.android.core.ui.LocalDueToday
 import com.clawchat.android.core.data.model.BriefingResponse
 import com.clawchat.android.core.data.model.BriefingSuggestion
 import com.clawchat.android.core.data.model.Event
@@ -16,6 +17,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.clawchat.android.core.ui.theme.ClawChatTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import java.util.TimeZone
+import java.time.LocalDate
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -104,7 +106,11 @@ class TodayScreenshotTest {
         composeRule.setContent {
             ClawChatTheme(themeModeKey = theme) {
                 val density = LocalDensity.current
-                CompositionLocalProvider(LocalDensity provides if (largeFont) Density(density.density, fontScale = 2f) else density) {
+                CompositionLocalProvider(
+                    LocalDensity provides if (largeFont) Density(density.density, fontScale = 2f) else density,
+                    // The fixture's day, so "Today" reads the same every run.
+                    LocalDueToday provides { LocalDate.of(2026, 10, 3) },
+                ) {
                     TodayContent(
                         state = state,
                         showAgentFeatures = true,

@@ -1,6 +1,7 @@
 package com.clawchat.android.feature.runs
 
 import com.clawchat.android.core.ui.ClawTopBar
+import android.text.format.DateFormat
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -809,6 +810,11 @@ internal fun formatRunTime(value: String): String {
     }.recoverCatching {
         LocalDateTime.parse(value).atZone(ZoneId.systemDefault())
     }.getOrNull()
-    val formatter = DateTimeFormatter.ofPattern("MMM d · h:mm a", Locale.getDefault())
+    val formatter = Locale.getDefault().let { locale ->
+        // "10월 3일 · 오전 8:30": each language orders the day and the clock its own way.
+        val day = DateFormat.getBestDateTimePattern(locale, "MMMd")
+        val clock = DateFormat.getBestDateTimePattern(locale, "hm")
+        DateTimeFormatter.ofPattern("$day '·' $clock", locale)
+    }
     return zoned?.format(formatter) ?: value
 }
