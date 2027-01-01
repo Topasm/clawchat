@@ -2,7 +2,7 @@
 
 import json
 import re
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone, tzinfo
 
 from dateutil.rrule import rrulestr
 
@@ -16,10 +16,30 @@ def _align_until(rule_string: str, dtstart: datetime) -> str:
 
     Clients send ``UNTIL=...Z`` while SQLite returns the start naive (in UTC);
     left alone the rule is refused and every repeat disappears. A day without a
-    time means through the end of that day.
+    time means through the end of that day where the series lives.
     """
-    suffix = "Z" if dtstart.tzinfo else ""
-    return _UNTIL.sub(lambda m: f"UNTIL={m[1]}{m[2] or 'T235959'}{suffix}", rule_string)
+
+    def aligned(match: re.Match) -> str:
+        day, clock = match[1], match[2]
+        if dtstart.tzinfo is None:
+            return f"UNTIL={day}{clock or 'T235959'}"
+        if clock:
+            return f"UNTIL={day}{clock}Z"
+        end = datetime.strptime(f"{day}T235959", "%Y%m%dT%H%M%S").replace(tzinfo=dtstart.tzinfo)
+        return f"UNTIL={end.astimezone(timezone.utc):%Y%m%dT%H%M%SZ}"
+
+    return _UNTIL.sub(aligned, rule_string)
+
+
+def series_zone(event, zone: tzinfo) -> tzinfo:
+    """The zone whose calendar a rule is read in: "every Monday" is the user's Monday.
+
+    An all-day event sits on midnight UTC of its day, so its weekdays are UTC's.
+    """
+    start = event.start_time
+    if event.is_all_day and (start.hour, start.minute) == (0, 0):
+        return timezone.utc
+    return zone
 
 
 def parse_rrule(rule_string: str, dtstart: datetime, range_start: datetime, range_end: datetime) -> list[datetime]:
@@ -50,11 +70,15 @@ def first_occurrence_deleted(event) -> bool:
     return end is not None and match_timezone(end, event.start_time) < event.start_time
 
 
-def generate_occurrences(event, range_start: datetime, range_end: datetime) -> list[dict]:
+def generate_occurrences(
+    event, range_start: datetime, range_end: datetime, zone: tzinfo = timezone.utc
+) -> list[dict]:
     """Expand a recurring event into virtual occurrence dicts within the range.
 
     Each returned dict has the same shape as EventResponse fields plus
-    `is_occurrence=True` and `occurrence_date` (ISO date string).
+    `is_occurrence=True` and `occurrence_date` (ISO date string, counted in UTC
+    like the deleted days stored with the series). The rule is read on the
+    calendar of ``zone``, the user's own.
     """
     if not event.recurrence_rule:
         return []
@@ -74,7 +98,16 @@ def generate_occurrences(event, range_start: datetime, range_end: datetime) -> l
     if recurrence_end and recurrence_end < effective_end:
         effective_end = recurrence_end
 
-    dates = parse_rrule(event.recurrence_rule, series_start, aligned_start, effective_end)
+    def local(moment: datetime) -> datetime:
+        aware = moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+        return aware.astimezone(series_zone(event, zone))
+
+    dates = [
+        match_timezone(moment.astimezone(timezone.utc), series_start)
+        for moment in parse_rrule(
+            event.recurrence_rule, local(series_start), local(aligned_start), local(effective_end)
+        )
+    ]
 
     # Compute event duration for end_time calculation
     duration = timedelta(0)

@@ -9,7 +9,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from domain.task import TaskStatus
 from models.event import Event
 from models.todo import Todo
-from services.calendar.recurrence_service import generate_occurrences
+from services.calendar.recurrence_service import first_occurrence_deleted, generate_occurrences
+from services.notifications import schedule_settings
 from utils import match_timezone
 from ws.manager import ConnectionManager
 
@@ -64,6 +65,8 @@ async def check_event_reminders(
     sent = 0
 
     for event in events:
+        if first_occurrence_deleted(event):
+            continue
         if event.reminder_minutes not in range(
             0, MAX_EVENT_REMINDER_LEAD_MINUTES + 1
         ):
@@ -106,12 +109,13 @@ async def check_event_reminders(
     )
     recurring_events = (await db.execute(recurring_q)).scalars().all()
 
+    zone = (await schedule_settings.load(db)).zone
     for event in recurring_events:
         if event.reminder_minutes not in range(
             0, MAX_EVENT_REMINDER_LEAD_MINUTES + 1
         ):
             continue
-        occurrences = generate_occurrences(event, window_start, window_end)
+        occurrences = generate_occurrences(event, window_start, window_end, zone)
         for occ in occurrences:
             occ_start = occ["start_time"]
             if isinstance(occ_start, str):

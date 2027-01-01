@@ -12,7 +12,7 @@
 import asyncio
 import hashlib
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone, tzinfo
 from typing import Any
 
 import httpx
@@ -24,6 +24,7 @@ from models.event import Event
 from services.calendar import caldav_client, feed_url_secret
 from services.calendar.caldav_client import CalDavClient, CalDavError, PreconditionFailed
 from services.calendar.ical_import import Occurrence, master_fields, occurrences
+from services.notifications import schedule_settings
 from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -401,13 +402,13 @@ async def sync_account(db: AsyncSession, account: CalendarAccount) -> None:
         await db.commit()
 
 
-def _object_ics(event: Event, uid: str) -> str:
+def _object_ics(event: Event, uid: str, zone: tzinfo) -> str:
     from services.calendar.calendar_service import event_to_vevent
 
     calendar = Calendar()
     calendar.add("prodid", "-//ClawChat//EN")
     calendar.add("version", "2.0")
-    calendar.add_component(event_to_vevent(event, uid=uid))
+    calendar.add_component(event_to_vevent(event, uid=uid, zone=zone))
     return calendar.to_ical().decode("utf-8")
 
 
@@ -463,7 +464,7 @@ async def _push_event(
         await db.delete(push)
         return
     uid = event.external_uid or event.id
-    ics = _object_ics(event, uid)
+    ics = _object_ics(event, uid, (await schedule_settings.load(db)).zone)
     if event.external_href:
         try:
             etag = await client.put(event.external_href, ics, etag=event.external_etag, create=False)

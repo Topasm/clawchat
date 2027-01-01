@@ -1,9 +1,9 @@
 """Async service layer for calendar event CRUD operations."""
 
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone, tzinfo
 
-from icalendar import Alarm, Calendar, Event as ICalEvent
+from icalendar import Alarm, Calendar, Event as ICalEvent, vRecur
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -13,7 +13,12 @@ from models.event import Event
 from models.project import Project
 from models.todo import Todo
 from services.calendar import calendar_sync_service
-from services.calendar.recurrence_service import first_occurrence_deleted, generate_occurrences
+from services.calendar.recurrence_service import (
+    first_occurrence_deleted,
+    generate_occurrences,
+    series_zone,
+)
+from services.notifications import schedule_settings
 from utils import apply_model_updates, make_id, serialize_tags
 
 
@@ -33,12 +38,6 @@ async def get_events(
         conditions.append(Event.start_time <= start_before)
     if project_id is not None:
         conditions.append(Event.project_id == project_id)
-
-    def sort_key(item: Event | dict):
-        if isinstance(item, dict):
-            st = item["start_time"]
-            return st if isinstance(st, datetime) else datetime.fromisoformat(st)
-        return item.start_time
 
     expanding = bool(start_after and start_before)
 
@@ -60,23 +59,43 @@ async def get_events(
     # database. Paging the stored rows alone appended the whole expansion to
     # every page, repeating occurrences and overrunning the limit. Build the
     # combined series first, then page it.
-    stored = (
-        await db.execute(select(Event).where(*conditions).order_by(Event.start_time.asc(), Event.id.asc()))
-    ).scalars().all()
-    results: list[Event | dict] = [
-        event for event in stored if not first_occurrence_deleted(event)
-    ]
-
-    recurring_q = select(Event).where(Event.recurrence_rule != None)  # noqa: E711
-    if project_id is not None:
-        recurring_q = recurring_q.where(Event.project_id == project_id)
-    for recurring in (await db.execute(recurring_q)).scalars().all():
-        results.extend(generate_occurrences(recurring, start_after, start_before))
-
-    results.sort(key=sort_key)
-    total = len(results)
+    results = await events_between(db, start_after, start_before, project_id=project_id)
     offset = (page - 1) * limit
-    return results[offset : offset + limit], total
+    return results[offset : offset + limit], len(results)
+
+
+async def events_between(
+    db: AsyncSession,
+    start_after: datetime,
+    start_before: datetime,
+    *,
+    project_id: str | None = None,
+) -> list[Event | dict]:
+    """Every event starting between two moments, both included, oldest first.
+
+    Repeats of recurring events come as dicts (see ``generate_occurrences``).
+    """
+    stored = select(Event).where(
+        Event.start_time >= start_after, Event.start_time <= start_before
+    )
+    recurring = select(Event).where(Event.recurrence_rule.is_not(None))
+    if project_id is not None:
+        stored = stored.where(Event.project_id == project_id)
+        recurring = recurring.where(Event.project_id == project_id)
+
+    stored = stored.order_by(Event.start_time.asc(), Event.id.asc())
+    results: list[Event | dict] = [
+        event
+        for event in (await db.execute(stored)).scalars()
+        if not first_occurrence_deleted(event)
+    ]
+    zone = (await schedule_settings.load(db)).zone
+    for series in (await db.execute(recurring)).scalars().all():
+        results.extend(generate_occurrences(series, start_after, start_before, zone))
+    results.sort(
+        key=lambda item: item["start_time"] if isinstance(item, dict) else item.start_time
+    )
+    return results
 
 
 async def get_event(db: AsyncSession, event_id: str) -> Event:
@@ -198,8 +217,30 @@ def _utc(moment: datetime) -> datetime:
     return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
 
 
-def event_to_vevent(event: Event, *, uid: str | None = None) -> ICalEvent:
-    """One ClawChat event as a VEVENT, for the feed and for calendar sync."""
+_WEEKDAYS = ("MO", "TU", "WE", "TH", "FR", "SA", "SU")
+
+
+def _utc_weekdays(event: Event, days: list[str], zone: tzinfo) -> list[str]:
+    """Weekdays picked on the user's calendar, as the UTC start we export needs them.
+
+    Monday 08:00 in Seoul starts on a Sunday in UTC, so the exported rule has to
+    say Sunday.
+    """
+    start = _utc(event.start_time)
+    shift = (start.date() - start.astimezone(series_zone(event, zone)).date()).days
+    return [
+        _WEEKDAYS[(_WEEKDAYS.index(day) + shift) % 7] if day in _WEEKDAYS else day
+        for day in days
+    ]
+
+
+def event_to_vevent(
+    event: Event, *, uid: str | None = None, zone: tzinfo = timezone.utc
+) -> ICalEvent:
+    """One ClawChat event as a VEVENT, for the feed and for calendar sync.
+
+    ``zone`` is the user's, which the weekdays of a repeat are counted in.
+    """
     vevent = ICalEvent()
     vevent.add("uid", uid or event.id)
     vevent.add("summary", event.title)
@@ -222,16 +263,23 @@ def event_to_vevent(event: Event, *, uid: str | None = None) -> ICalEvent:
     if event.recurrence_rule:
         # recurrence_rule is stored as an RRULE string like "FREQ=WEEKLY;BYDAY=MO"
         params: dict[str, str | list[str]] = {}
-        for part in event.recurrence_rule.split(";"):
+        for part in event.recurrence_rule.removeprefix("RRULE:").split(";"):
             if "=" not in part:
                 continue
             key, val = part.split("=", 1)
             # BYDAY etc. can have multiple values
-            if "," in val:
+            if key == "BYDAY":
+                params[key] = _utc_weekdays(event, val.split(","), zone)
+            elif "," in val:
                 params[key] = val.split(",")
             else:
                 params[key] = val
-        vevent.add("rrule", params)
+        if event.recurrence_end is not None and "COUNT" not in params:
+            params["UNTIL"] = f"{_utc(event.recurrence_end):%Y%m%dT%H%M%SZ}"
+        vevent.add("rrule", vRecur.from_ical(";".join(
+            f"{key}={','.join(val) if isinstance(val, list) else val}"
+            for key, val in params.items()
+        )))
 
     if event.recurrence_exceptions:
         try:
@@ -241,9 +289,9 @@ def event_to_vevent(event: Event, *, uid: str | None = None) -> ICalEvent:
                 if event.is_all_day:
                     vevent.add("exdate", exc_dt.date())
                 else:
-                    if exc_dt.tzinfo is None:
-                        exc_dt = exc_dt.replace(tzinfo=timezone.utc)
-                    vevent.add("exdate", exc_dt)
+                    # Only the day is stored; readers match the exact start.
+                    start = _utc(event.start_time)
+                    vevent.add("exdate", datetime.combine(exc_dt.date(), start.timetz()))
         except (json.JSONDecodeError, TypeError):
             pass
 
@@ -273,8 +321,9 @@ async def export_events_ical(db: AsyncSession) -> str:
     cal.add("version", "2.0")
     cal.add("calscale", "GREGORIAN")
 
+    zone = (await schedule_settings.load(db)).zone
     for event in rows:
-        cal.add_component(event_to_vevent(event))
+        cal.add_component(event_to_vevent(event, zone=zone))
 
     for todo in await _open_deadlines(db):
         cal.add_component(_deadline_vevent(todo))

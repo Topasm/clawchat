@@ -31,7 +31,7 @@ _ICS_HEADERS = {
 }
 
 
-def _event_to_response(row) -> EventResponse:
+def event_to_response(row) -> EventResponse:
     """Convert an Event ORM object or virtual occurrence dict to EventResponse."""
     if isinstance(row, dict):
         # Virtual occurrence from recurrence expansion
@@ -83,7 +83,7 @@ async def list_events(
         limit=limit,
     )
 
-    items = [_event_to_response(row) for row in rows]
+    items = [event_to_response(row) for row in rows]
 
     return PaginatedResponse(items=items, total=total, page=page, limit=limit)
 

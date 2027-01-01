@@ -5,7 +5,9 @@ from datetime import datetime, timezone
 import pytest
 
 from domain.task import TaskStatus
+from models.event import Event
 from models.todo import Todo
+from services.notifications import schedule_settings
 
 
 @pytest.mark.asyncio
@@ -212,3 +214,36 @@ async def test_briefing_route_passes_the_client_day_through(
     assert response.json()["date"] == "2026-10-24"
     assert seen["today"] == date(2026, 10, 24)
     assert seen["zone"].utcoffset(None) == timedelta(minutes=540)
+
+
+@pytest.mark.asyncio
+async def test_today_lists_repeats_and_names_a_late_task_once(client, auth_headers, db_session):
+    late = Todo(
+        title="Late draft",
+        status=TaskStatus.IN_PROGRESS,
+        due_date=datetime(2027, 1, 5, 3, tzinfo=timezone.utc),
+    )
+    weekly = Event(
+        title="Lab meeting",
+        start_time=datetime(2027, 1, 3, 23, tzinfo=timezone.utc),  # Monday 08:00 KST
+        recurrence_rule="FREQ=WEEKLY;BYDAY=MO",
+    )
+    db_session.add_all([late, weekly])
+    await schedule_settings.save(db_session, {"timezone": "Asia/Seoul"})
+    await db_session.commit()
+
+    async def day(date: str) -> dict:
+        response = await client.get(
+            "/api/today",
+            params={"date": date, "utc_offset_minutes": 540},
+            headers=auth_headers,
+        )
+        assert response.status_code == 200
+        return response.json()
+
+    monday, tuesday = await day("2027-01-11"), await day("2027-01-12")
+
+    assert [e["occurrence_date"] for e in monday["today_events"]] == ["2027-01-10"]
+    assert tuesday["today_events"] == []
+    assert monday["today_tasks"] == []
+    assert [t["id"] for t in monday["overdue_tasks"]] == [late.id]
