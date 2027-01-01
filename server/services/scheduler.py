@@ -299,10 +299,8 @@ class Scheduler:
         try:
             while True:
                 try:
-                    now = datetime.now(timezone.utc)
-                    hour = now.hour
-
-                    # Respect quiet hours (e.g., "22:00-07:00")
+                    # Respect quiet hours (e.g., "22:00-07:00"), on the user's clock
+                    hour = datetime.now((await self._schedule()).zone).hour
                     quiet_start, quiet_end = _parse_quiet_hours(settings.nudge_quiet_hours)
                     if _in_quiet_hours(hour, quiet_start, quiet_end):
                         logger.debug("Nudge skipped: quiet hours (%02d:00-%02d:00)", quiet_start, quiet_end)

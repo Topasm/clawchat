@@ -5,11 +5,17 @@ are actually exercised; reading objects still cached in the writing session
 hides this whole class of defect.
 """
 
+import asyncio
 from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock
+from zoneinfo import ZoneInfo
 
+import pytest
 
 from domain.task import TaskStatus
 from models.todo import Todo
+from services import scheduler
 from services.notifications import nudge_service
 from utils import make_id
 
@@ -118,3 +124,22 @@ async def test_a_task_due_beyond_the_window_is_not_nudged(db_session, session_fa
     later = _todo(title="Next week", due_date=datetime.now(UTC) + timedelta(days=7))
 
     assert await _candidates(db_session, session_factory, later) == []
+
+
+@pytest.mark.parametrize(("utc_hour", "sent"), [(13, False), (21, False), (22, True), (0, True)])
+async def test_quiet_hours_are_read_on_the_users_clock(monkeypatch, utc_hour, sent):
+    """22:00-07:00 in Seoul is 13:00-22:00 UTC."""
+    now = datetime(2027, 1, 1, utc_hour, 30, tzinfo=timezone.utc)
+    clock = MagicMock(now=lambda zone=timezone.utc: now.astimezone(zone))
+    monkeypatch.setattr(scheduler, "datetime", clock)
+    monkeypatch.setattr(scheduler.settings, "nudge_quiet_hours", "22:00-07:00")
+    find = AsyncMock(return_value=[])
+    monkeypatch.setattr(scheduler.nudge_service, "find_nudge_candidates", find)
+    monkeypatch.setattr(scheduler.asyncio, "sleep", AsyncMock(side_effect=asyncio.CancelledError))
+    subject = scheduler.Scheduler(MagicMock(), MagicMock(), MagicMock())
+    plan = SimpleNamespace(zone=ZoneInfo("Asia/Seoul"))
+    monkeypatch.setattr(subject, "_schedule", AsyncMock(return_value=plan))
+
+    await subject._nudge_loop()
+
+    assert find.await_count == int(sent)
