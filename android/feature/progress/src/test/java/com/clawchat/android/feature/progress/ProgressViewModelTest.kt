@@ -216,7 +216,7 @@ class ProgressViewModelTest {
         runs: List<AgentRun> = emptyList(),
     ) {
         coEvery {
-            this@ProgressViewModelTest.todos.listTodos(mapOf("limit" to "200"))
+            this@ProgressViewModelTest.todos.listTodos(mapOf("limit" to "1000", "page" to "1"))
         } returns ApiResult.Success(
             PaginatedResponse(items = todos, total = todos.size),
         )

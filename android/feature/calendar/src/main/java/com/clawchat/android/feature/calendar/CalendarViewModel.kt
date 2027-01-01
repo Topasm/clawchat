@@ -9,6 +9,7 @@ import com.clawchat.android.core.data.model.TodoCreate
 import com.clawchat.android.core.data.repository.EventRepository
 import com.clawchat.android.core.data.repository.OccurrenceDeleteMode
 import com.clawchat.android.core.data.repository.TodoRepository
+import com.clawchat.android.core.data.repository.listAllTodos
 import com.clawchat.android.core.network.ApiResult
 import com.clawchat.android.core.sync.SyncManager
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -154,7 +155,7 @@ class CalendarViewModel @Inject constructor(
      */
     private fun loadTasks() {
         viewModelScope.launch {
-            val result = todoRepository.listTodos(mapOf("limit" to TASK_PAGE_SIZE))
+            val result = todoRepository.listAllTodos()
             val todos: List<Todo> = when (result) {
                 is ApiResult.Success -> result.data.items
                 // Deadlines are a secondary layer on the calendar, so a failure
@@ -206,6 +207,5 @@ class CalendarViewModel @Inject constructor(
         .mapValues { (_, dayEvents) -> dayEvents.sortedBy { it.startTime } }
 
     private companion object {
-        const val TASK_PAGE_SIZE = "1000"
     }
 }

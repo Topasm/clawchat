@@ -16,6 +16,7 @@ import com.clawchat.android.core.data.repository.ConversationRepository
 import com.clawchat.android.core.data.repository.TaskCommentRepository
 import com.clawchat.android.core.data.repository.TodoRepository
 import com.clawchat.android.core.data.repository.TaskRelationshipRepository
+import com.clawchat.android.core.data.repository.listAllTodos
 import com.clawchat.android.core.network.ApiResult
 import com.clawchat.android.core.sync.ItemStorageLocator
 import com.clawchat.android.core.sync.SyncManager
@@ -209,8 +210,7 @@ class TasksViewModel @Inject constructor(
             _uiState.update { it.copy(isLoading = true, error = null) }
             // Keep one complete snapshot so status pages can switch instantly without a
             // network round trip for every tab click or horizontal swipe.
-            val params = mapOf("limit" to "200")
-            when (val result = todoRepository.listTodos(params)) {
+            when (val result = todoRepository.listAllTodos()) {
                 is ApiResult.Success -> {
                     if (generation != taskRequestGeneration) return@launch
                     relationshipTitleCache.putAll(result.data.items.associate { it.id to it.title })
