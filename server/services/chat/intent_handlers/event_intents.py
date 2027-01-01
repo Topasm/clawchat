@@ -2,18 +2,33 @@
 
 from __future__ import annotations
 
-from datetime import datetime, time
+from datetime import datetime, time, timedelta, timezone, tzinfo
+
+from sqlalchemy import select
 
 from models.conversation import Conversation
+from models.event import Event
 from services.calendar import calendar_service
 from services.tasks import todo_service
 from services.chat.intent_handlers import (
     IntentContext,
     IntentHandlerDef,
     IntentReply,
-    find_by_title,
+    ask_which,
+    match_by_title,
     register_intent_handler,
 )
+from services.chat.user_time import (
+    as_local,
+    end_of_day,
+    format_local,
+    parse_local,
+    to_utc,
+)
+
+#: How far ahead "what's on my calendar" looks. Repeating events are expanded,
+#: so an open-ended window would never stop.
+UPCOMING_DAYS = 30
 
 _NO_TITLE = {
     "update": "Which event would you like to update? Please mention the event name.",
@@ -25,16 +40,46 @@ def _not_found(title: str) -> str:
     return f"I couldn't find an event matching '{title}'. Try checking your calendar first."
 
 
+def _start_of_today(zone: tzinfo) -> datetime:
+    return datetime.now(zone).replace(hour=0, minute=0, second=0, microsecond=0)
+
+
+def _is_over(event: Event, zone: tzinfo) -> bool:
+    today = _start_of_today(zone)
+    if event.recurrence_rule:
+        return event.recurrence_end is not None and as_local(event.recurrence_end, zone) < today
+    return as_local(event.end_time or event.start_time, zone) < today
+
+
 async def _resolve_target(ctx: IntentContext, action: str):
-    """Return ``(event, error_reply)`` — exactly one of the two is set."""
-    title = ctx.params.get("title", "")
+    """Return ``(event, error_reply)`` — exactly one of the two is set.
+
+    The whole calendar is searched. An event that is over is only meant when
+    nothing of that name is still to come.
+    """
+    title = (ctx.params.get("title") or "").strip()
     if not title:
         return None, (_NO_TITLE[action], None)
-    events, _ = await calendar_service.get_events(ctx.db, limit=100)
-    event = find_by_title(events, title)
-    if not event:
+    events = (await ctx.db.execute(select(Event).order_by(Event.start_time.asc()))).scalars().all()
+    matches = match_by_title(events, title)
+    matches = [event for event in matches if not _is_over(event, ctx.zone)] or matches
+    # "Cancel Friday's team meeting": the day tells same-named events apart.
+    if action == "delete" and len(matches) > 1 and ctx.params.get("start_time"):
+        day = parse_local(ctx.params["start_time"], ctx.zone).date()
+        matches = [
+            event for event in matches if as_local(event.start_time, ctx.zone).date() == day
+        ] or matches
+    if not matches:
         return None, (_not_found(title), None)
-    return event, None
+    if len(matches) > 1:
+        return None, ask_which(
+            "event",
+            action,
+            title,
+            matches,
+            lambda event: f"{event.title} at {format_local(event.start_time, ctx.zone)}",
+        )
+    return matches[0], None
 
 
 def _event_field(event, name: str):
@@ -63,13 +108,13 @@ async def _create_deadline_task(
     The deadline lands at the end of that day, the same as one picked on the
     calendar, so "by Friday" does not read as overdue for all of Friday.
     """
-    due_date = day.replace(hour=23, minute=59, second=0, microsecond=0)
+    due_date = end_of_day(day)
     todo = await todo_service.create_todo(
         ctx.db,
         title=title,
         description=ctx.params.get("description"),
         project_id=await _project_id_for(ctx),
-        due_date=due_date,
+        due_date=to_utc(due_date),
     )
     return (
         f"Created task: '{todo.title}', due {due_date.date()}.",
@@ -92,7 +137,7 @@ async def create_event(ctx: IntentContext) -> IntentReply:
             "When should it be?",
             None,
         )
-    start = datetime.fromisoformat(start_time)
+    start = parse_local(start_time, ctx.zone)
     if start.time() == time.min and not params.get("end_time"):
         return await _create_deadline_task(ctx, title, start)
     project_id = await _project_id_for(ctx)
@@ -101,29 +146,35 @@ async def create_event(ctx: IntentContext) -> IntentReply:
         title=title,
         description=params.get("description"),
         project_id=project_id,
-        start_time=start,
+        start_time=to_utc(start),
         end_time=(
-            datetime.fromisoformat(params["end_time"])
+            to_utc(parse_local(params["end_time"], ctx.zone))
             if params.get("end_time")
             else None
         ),
         location=params.get("location"),
     )
     return (
-        f"Created event: '{event.title}' starting at {event.start_time}.",
+        f"Created event: '{event.title}' starting at {format_local(start, ctx.zone)}.",
         {"action_type": "event_created", "module": "events", "event_id": event.id, "event_title": event.title, "event_start_time": event.start_time.isoformat()},
     )
 
 
 async def query_events(ctx: IntentContext) -> IntentReply:
-    events, total = await calendar_service.get_events(ctx.db)
+    today = _start_of_today(ctx.zone)
+    events, total = await calendar_service.get_events(
+        ctx.db,
+        start_after=today.astimezone(timezone.utc),
+        start_before=(today + timedelta(days=UPCOMING_DAYS)).astimezone(timezone.utc),
+        limit=5,
+    )
     if not events:
-        return "You don't have any upcoming events.", None
-    lines = [f"You have {total} event(s):"]
-    for e in events[:5]:
+        return f"You don't have any events in the next {UPCOMING_DAYS} days.", None
+    lines = [f"You have {total} event(s) in the next {UPCOMING_DAYS} days:"]
+    for e in events:
         st = _event_field(e, "start_time")
         t = _event_field(e, "title")
-        lines.append(f"- {t} at {st}")
+        lines.append(f"- {t} at {format_local(st, ctx.zone)}")
     if total > 5:
         lines.append(f"...and {total - 5} more.")
     return "\n".join(lines), None
@@ -138,9 +189,9 @@ async def update_event(ctx: IntentContext) -> IntentReply:
     if params.get("description"):
         updates["description"] = params["description"]
     if params.get("start_time"):
-        updates["start_time"] = datetime.fromisoformat(params["start_time"])
+        updates["start_time"] = to_utc(parse_local(params["start_time"], ctx.zone))
     if params.get("end_time"):
-        updates["end_time"] = datetime.fromisoformat(params["end_time"])
+        updates["end_time"] = to_utc(parse_local(params["end_time"], ctx.zone))
     if params.get("location"):
         updates["location"] = params["location"]
     if not updates:

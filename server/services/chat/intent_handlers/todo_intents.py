@@ -5,9 +5,10 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timezone, tzinfo
 
 from domain.task import TaskStatus
+from sqlalchemy import func, select
 from models.conversation import Conversation
 from models.todo import Todo
 from services.tasks import todo_service
@@ -17,9 +18,11 @@ from services.chat.intent_handlers import (
     IntentContext,
     IntentHandlerDef,
     IntentReply,
-    find_by_title,
+    ask_which,
+    match_by_title,
     register_intent_handler,
 )
+from services.chat.user_time import as_local, parse_due, to_utc
 
 logger = logging.getLogger(__name__)
 
@@ -32,28 +35,6 @@ _NO_TITLE = {
 
 def _not_found(title: str) -> str:
     return f"I couldn't find a task matching '{title}'. Try listing your tasks first."
-
-
-def _parse_due_date(raw: object) -> datetime | None:
-    """Coerce a classifier-supplied due date into a ``datetime``.
-
-    Creating and updating a task receive the *same* LLM-produced ISO string in
-    ``params["due_date"]``, so they have to read it the same way.  The update
-    path has always parsed it; the create path used to hand the raw string to
-    ``todo_service.create_todo``, which types the column as ``DateTime`` and so
-    blew up at flush time with a driver-level error.
-
-    A malformed value raises, exactly as the update path does.  The orchestrator
-    turns that into the "I tried to create a todo but something went wrong"
-    reply for module intents, so the user is told.  Silently substituting
-    ``None`` would be worse: the task would be created without the due date the
-    user explicitly asked for, and nothing would say so.
-    """
-    if raw is None or raw == "":
-        return None
-    if isinstance(raw, datetime):
-        return raw
-    return datetime.fromisoformat(str(raw))
 
 
 async def _conversation_scope(
@@ -74,21 +55,49 @@ async def _conversation_scope(
     return conversation, None
 
 
+_DONE = (TaskStatus.COMPLETED, TaskStatus.CANCELLED)
+
+
+def _describe(todo: Todo, zone: tzinfo) -> str:
+    details = []
+    if todo.status in _DONE:
+        details.append(TaskStatus(todo.status).value)
+    if todo.due_date:
+        details.append(f"due {as_local(todo.due_date, zone).date()}")
+    return todo.title + (f" ({', '.join(details)})" if details else "")
+
+
+async def _find_target(
+    ctx: IntentContext, title: str, action: str, project_id: str | None
+) -> tuple[Todo | None, IntentReply | None]:
+    """Return ``(todo, None)``, or ``(None, reply)`` when the name is not enough.
+
+    Every task in scope is searched, not a recent page. Open tasks win over
+    finished ones of the same name, except for a deletion, which cannot be
+    taken back and so always asks.
+    """
+    query = select(Todo).order_by(Todo.created_at.desc())
+    if project_id is not None:
+        query = query.where(Todo.project_id == project_id)
+    matches = match_by_title((await ctx.db.execute(query)).scalars().all(), title)
+    if action != "delete":
+        matches = [todo for todo in matches if todo.status not in _DONE] or matches
+    if not matches:
+        return None, (_not_found(title), None)
+    if len(matches) > 1:
+        return None, ask_which(
+            "task", action, title, matches, lambda todo: _describe(todo, ctx.zone)
+        )
+    return matches[0], None
+
+
 async def _resolve_target(ctx: IntentContext, action: str):
     """Return ``(todo, error_reply)`` — exactly one of the two is set."""
-    title = ctx.params.get("title", "")
+    title = (ctx.params.get("title") or "").strip()
     if not title:
         return None, (_NO_TITLE[action], None)
     _conversation, project_id = await _conversation_scope(ctx)
-    todos, _ = await todo_service.get_todos(
-        ctx.db,
-        project_id=project_id,
-        limit=100,
-    )
-    todo = find_by_title(todos, title)
-    if not todo:
-        return None, (_not_found(title), None)
-    return todo, None
+    return await _find_target(ctx, title, action, project_id)
 
 
 async def create_todo(ctx: IntentContext) -> IntentReply:
@@ -114,14 +123,9 @@ async def create_todo(ctx: IntentContext) -> IntentReply:
                     return "Place this task in a project before proposing follow-up work.", None
                 parent_id = source.parent_id
     if not parent_id and parent_title:
-        todos, _ = await todo_service.get_todos(
-            ctx.db,
-            project_id=project_id,
-            limit=100,
-        )
-        parent = find_by_title(todos, parent_title)
-        if parent is None:
-            return _not_found(parent_title), None
+        parent, error = await _find_target(ctx, parent_title, "add to", project_id)
+        if error is not None:
+            return error
         parent_id = parent.id
     if not parent_id and conversation and conversation.project_todo_id:
         parent_id = conversation.project_todo_id
@@ -129,7 +133,7 @@ async def create_todo(ctx: IntentContext) -> IntentReply:
     if parent_id and (parent is None or (project_id and parent.project_id != project_id)):
         return _not_found(parent_title or str(parent_id)), None
 
-    due_date = _parse_due_date(ctx.params.get("due_date"))
+    due_date = parse_due(ctx.params.get("due_date"), ctx.zone)
     if (
         conversation
         and conversation.project_todo_id
@@ -167,7 +171,7 @@ async def create_todo(ctx: IntentContext) -> IntentReply:
         description=ctx.params.get("description"),
         parent_id=parent_id,
         project_id=project_id,
-        due_date=due_date,
+        due_date=to_utc(due_date),
         recurrence_rule=ctx.params.get("recurrence_rule"),
     )
     text = (
@@ -199,14 +203,9 @@ async def plan_task(ctx: IntentContext) -> IntentReply:
     conversation, project_id = await _conversation_scope(ctx)
     todo = None
     if title:
-        todos, _ = await todo_service.get_todos(
-            ctx.db,
-            project_id=project_id,
-            limit=100,
-        )
-        todo = find_by_title(todos, title)
-        if todo is None:
-            return _not_found(title), None
+        todo, error = await _find_target(ctx, title, "plan", project_id)
+        if error is not None:
+            return error
     elif conversation and conversation.project_todo_id:
         todo = await ctx.db.get(Todo, conversation.project_todo_id)
     if todo is None:
@@ -262,13 +261,24 @@ async def plan_task(ctx: IntentContext) -> IntentReply:
 
 
 async def query_todos(ctx: IntentContext) -> IntentReply:
+    """The work still to do; finished tasks are neither counted nor listed."""
     _conversation, project_id = await _conversation_scope(ctx)
-    todos, total = await todo_service.get_todos(ctx.db, project_id=project_id)
-    if not todos:
-        return "You don't have any tasks yet.", None
-    lines = [f"You have {total} task(s):"]
-    for t in todos[:5]:
-        lines.append(f"- [{t.status}] {t.title}")
+    conditions = [Todo.status.not_in(_DONE)]
+    if project_id is not None:
+        conditions.append(Todo.project_id == project_id)
+    total = (
+        await ctx.db.execute(select(func.count(Todo.id)).where(*conditions))
+    ).scalar_one()
+    if not total:
+        return "You don't have any open tasks.", None
+    todos = (
+        await ctx.db.execute(
+            select(Todo).where(*conditions).order_by(Todo.created_at.desc()).limit(5)
+        )
+    ).scalars().all()
+    lines = [f"You have {total} open task(s):"]
+    for t in todos:
+        lines.append(f"- [{TaskStatus(t.status).value}] {_describe(t, ctx.zone)}")
     if total > 5:
         lines.append(f"...and {total - 5} more.")
     return "\n".join(lines), None
@@ -278,6 +288,8 @@ async def complete_todo(ctx: IntentContext) -> IntentReply:
     todo, error = await _resolve_target(ctx, "complete")
     if error is not None:
         return error
+    if todo.status == TaskStatus.COMPLETED:
+        return f"'{todo.title}' is already complete.", None
     todo = await todo_service.update_todo(
         ctx.db,
         todo.id,
@@ -302,7 +314,7 @@ async def update_todo(ctx: IntentContext) -> IntentReply:
     if params.get("description"):
         updates["description"] = params["description"]
     if params.get("due_date"):
-        updates["due_date"] = _parse_due_date(params["due_date"])
+        updates["due_date"] = to_utc(parse_due(params["due_date"], ctx.zone))
     if params.get("status"):
         updates["status"] = params["status"]
     if not updates:

@@ -116,11 +116,12 @@ async def test_recompleting_a_recurring_task_by_chat_does_not_duplicate_the_seri
     original.completed_at = datetime.now(timezone.utc)
     await db_session.flush()
 
-    _text, metadata = await _resolve(
+    text, metadata = await _resolve(
         orchestrator, db_session, "complete_todo", {"title": "Water the plants"}
     )
 
-    assert "next_todo_id" not in metadata
+    assert text == "'Water the plants' is already complete."
+    assert metadata is None
     pending = (
         (
             await db_session.execute(
@@ -201,7 +202,7 @@ async def test_query_todos_on_an_empty_list(orchestrator, db_session):
     text, metadata = await _resolve(orchestrator, db_session, "query_todos", {})
 
     assert metadata is None
-    assert "don't have any tasks" in text
+    assert "don't have any open tasks" in text
 
 
 # --- routing --------------------------------------------------------------
