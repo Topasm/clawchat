@@ -61,6 +61,34 @@ interface TodoRepository {
     fun getCachedTodosFlow(): Flow<List<Todo>>
 }
 
+/** The most rows the server returns for one page of tasks. */
+private const val ALL_TODOS_PAGE = 1000
+
+/**
+ * Every task that matches [params], however many pages that takes. One page
+ * holds only the newest, so a list or a count built on it misses older tasks.
+ */
+suspend fun TodoRepository.listAllTodos(
+    params: Map<String, String> = emptyMap(),
+): ApiResult<PaginatedResponse<Todo>> {
+    val items = LinkedHashMap<String, Todo>()
+    var page = 1
+    while (true) {
+        val result = listTodos(
+            params + mapOf("limit" to ALL_TODOS_PAGE.toString(), "page" to page.toString()),
+        )
+        if (result !is ApiResult.Success) return result
+        // Unsent tasks come with every page, and a row can move between pages.
+        result.data.items.forEach { items.putIfAbsent(it.id, it) }
+        if (result.data.items.isEmpty() || page * ALL_TODOS_PAGE >= result.data.total) {
+            return ApiResult.Success(
+                PaginatedResponse(items = items.values.toList(), total = result.data.total),
+            )
+        }
+        page++
+    }
+}
+
 @Singleton
 class TodoRepositoryImpl @Inject constructor(
     private val api: ClawChatApi,

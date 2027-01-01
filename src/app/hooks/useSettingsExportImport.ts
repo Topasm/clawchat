@@ -28,6 +28,32 @@ function isValidBackup(obj: unknown): obj is BackupData {
     Array.isArray(data.todos) && Array.isArray(data.events) && Array.isArray(data.conversations)
   );
 }
+type Row = Record<string, unknown>;
+
+/** Tasks ordered so that a parent is created before the tasks under it. */
+function parentsFirst(todos: unknown[]): Row[] {
+  const rows = todos as Row[];
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  const ordered = new Set<Row>();
+  for (const row of rows) {
+    const chain: Row[] = [];
+    let next: Row | undefined = row;
+    while (next && !ordered.has(next) && !chain.includes(next)) {
+      chain.push(next);
+      next = next.parent_id != null ? byId.get(next.parent_id) : undefined;
+    }
+    for (const ancestor of chain.reverse()) ordered.add(ancestor);
+  }
+  return [...ordered];
+}
+
+/** Events without the repeats that their own series, also in the file, brings back. */
+function withoutRepeats(events: unknown[]): Row[] {
+  const rows = events as Row[];
+  const series = new Set(rows.filter((row) => !row.is_occurrence).map((row) => row.id));
+  return rows.filter((row) => !row.is_occurrence || !series.has(row.id));
+}
+
 export default function useSettingsExportImport() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const handleExport = async () => {
@@ -85,20 +111,29 @@ export default function useSettingsExportImport() {
     );
     if (!confirmed) return;
     let errors = 0;
-    for (const todo of todos) {
+    const newIds = new Map<string, string>();
+    for (const todo of parentsFirst(todos)) {
       try {
-        const { title, description, due_date, tags } = todo as Record<string, unknown>;
-        await apiClient.post('/todos', {
-          title: String(title ?? ''),
-          description: description != null ? String(description) : undefined,
-          due_date: due_date != null ? String(due_date) : undefined,
-          tags: Array.isArray(tags) ? tags : undefined,
+        const oldParent = typeof todo.parent_id === 'string' ? todo.parent_id : undefined;
+        const created = await apiClient.post('/todos', {
+          title: String(todo.title ?? ''),
+          description: todo.description != null ? String(todo.description) : undefined,
+          status: typeof todo.status === 'string' ? todo.status : undefined,
+          priority: typeof todo.priority === 'string' ? todo.priority : undefined,
+          due_date: todo.due_date != null ? String(todo.due_date) : undefined,
+          tags: Array.isArray(todo.tags) ? todo.tags : undefined,
+          parent_id: oldParent && newIds.get(oldParent),
+          sort_order: typeof todo.sort_order === 'number' ? todo.sort_order : undefined,
+          estimated_minutes:
+            typeof todo.estimated_minutes === 'number' ? todo.estimated_minutes : undefined,
         });
+        if (typeof todo.id === 'string') newIds.set(todo.id, created.data.id);
       } catch {
         errors++;
       }
     }
-    for (const event of events) {
+
+    for (const event of withoutRepeats(events)) {
       try {
         const {
           title,
@@ -108,8 +143,11 @@ export default function useSettingsExportImport() {
           location,
           is_all_day,
           reminder_minutes,
+          recurrence_rule,
+          recurrence_end,
+          is_occurrence,
           tags,
-        } = event as Record<string, unknown>;
+        } = event;
         await apiClient.post('/events', {
           title: String(title ?? ''),
           description: description != null ? String(description) : undefined,
@@ -118,6 +156,10 @@ export default function useSettingsExportImport() {
           location: location != null ? String(location) : undefined,
           is_all_day: typeof is_all_day === 'boolean' ? is_all_day : undefined,
           reminder_minutes: typeof reminder_minutes === 'number' ? reminder_minutes : undefined,
+          recurrence_rule:
+            typeof recurrence_rule === 'string' && !is_occurrence ? recurrence_rule : undefined,
+          recurrence_end:
+            recurrence_end != null && !is_occurrence ? String(recurrence_end) : undefined,
           tags: Array.isArray(tags) ? tags : undefined,
         });
       } catch {

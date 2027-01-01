@@ -46,6 +46,7 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextDecoration
 import androidx.glance.text.TextStyle
+import com.clawchat.android.core.data.repository.listAllTodos
 import com.clawchat.android.widget.R
 import com.clawchat.android.widget.common.WidgetAppearance
 import com.clawchat.android.widget.common.WidgetColors
@@ -91,7 +92,7 @@ class TodoTrackingWidget : GlanceAppWidget() {
                         WidgetContentMode.TASKS -> loadTodoWidgetSnapshot(
                             horizonDays = horizonDays,
                             runtimeState = { sessionStore.runtimeState.first() },
-                            loadOpenTodos = { loadOpenWidgetTodos(openTodosQuery(), todoRepository::listTodos) },
+                            loadOpenTodos = { loadOpenWidgetTodos(openTodosQuery()) { todoRepository.listAllTodos(it) } },
                             loadCachedTodos = { todoRepository.getCachedTodosFlow().first() },
                         )
                         WidgetContentMode.NOTES -> loadNoteWidgetSnapshot(
@@ -129,13 +130,11 @@ class TodoTrackingWidget : GlanceAppWidget() {
 /**
  * Asks the server for every open task, deadline first. The projection splits
  * them into the runway, the undated and in-progress rows, and the next
- * deadline past the horizon, so one window answers all three. The limit is
- * generous because undated tasks sort ahead of dated ones on the server.
+ * deadline past the horizon, so one list answers all three.
  */
 internal fun openTodosQuery(): Map<String, String> = mapOf(
     "order_by" to "due_date",
     "order_dir" to "asc",
-    "limit" to "200",
 )
 
 @Composable

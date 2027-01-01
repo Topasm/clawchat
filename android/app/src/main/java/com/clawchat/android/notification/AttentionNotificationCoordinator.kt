@@ -15,6 +15,7 @@ import com.clawchat.android.core.data.WorkspaceMode
 import com.clawchat.android.core.data.repository.AgentRunRepository
 import com.clawchat.android.core.data.repository.ReviewRepository
 import com.clawchat.android.core.data.repository.TodoRepository
+import com.clawchat.android.core.data.repository.listAllTodos
 import com.clawchat.android.core.network.ApiResult
 import com.clawchat.android.core.notification.NotificationPermission
 import com.clawchat.android.core.notification.ReminderNotificationHelper
@@ -50,7 +51,7 @@ class AttentionNotificationCoordinator @Inject constructor(
     /** Refresh only from a complete snapshot; a partial outage must not clear a valid badge. */
     suspend fun refresh(workspaceKey: String): Boolean = supervisorScope {
         if (workspaceKey.isBlank()) return@supervisorScope false
-        val todos = async { todoRepository.listTodos(mapOf("limit" to "200")) }
+        val todos = async { todoRepository.listAllTodos() }
         val reviews = async { reviewRepository.listPending() }
         val runs = async { agentRunRepository.listRuns(limit = 100) }
         val todoResult = todos.await()

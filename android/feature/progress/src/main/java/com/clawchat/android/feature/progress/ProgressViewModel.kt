@@ -11,6 +11,7 @@ import com.clawchat.android.core.data.SessionStore
 import com.clawchat.android.core.data.repository.AgentRunRepository
 import com.clawchat.android.core.data.repository.ReviewRepository
 import com.clawchat.android.core.data.repository.TodoRepository
+import com.clawchat.android.core.data.repository.listAllTodos
 import com.clawchat.android.core.network.ApiResult
 import com.clawchat.android.core.sync.SyncManager
 import com.clawchat.android.core.sync.PendingReviewDecisionStore
@@ -328,7 +329,7 @@ class ProgressViewModel @Inject constructor(
                 val (runsResult, reviewsResult, tasksResult) = supervisorScope {
                     val runs = async { agentRunRepository.listRuns(limit = 100) }
                     val reviews = async { reviewRepository.listPending() }
-                    val tasks = async { todoRepository.listTodos(mapOf("limit" to "200")) }
+                    val tasks = async { todoRepository.listAllTodos() }
                     Triple(runs.await(), reviews.await(), tasks.await())
                 }
 

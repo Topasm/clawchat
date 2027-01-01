@@ -17,6 +17,7 @@ import com.clawchat.android.core.data.repository.AgentRunRepository
 import com.clawchat.android.core.data.repository.ProjectPlanRepository
 import com.clawchat.android.core.data.repository.ReviewRepository
 import com.clawchat.android.core.data.repository.TodoRepository
+import com.clawchat.android.core.data.repository.listAllTodos
 import com.clawchat.android.core.network.ApiResult
 import com.clawchat.android.core.sync.SyncManager
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -187,7 +188,7 @@ class HomeViewModel @Inject constructor(
                     val reviews = async { reviewRepository.listPending() }
                     val runs = async { agentRunRepository.listRuns(limit = 100) }
                     val projects = async { projectPlanRepository.list() }
-                    val todos = async { todoRepository.listTodos(mapOf("limit" to "200")) }
+                    val todos = async { todoRepository.listAllTodos() }
                     Snapshot(reviews.await(), runs.await(), projects.await(), todos.await())
                 }
                 _uiState.update { state ->
