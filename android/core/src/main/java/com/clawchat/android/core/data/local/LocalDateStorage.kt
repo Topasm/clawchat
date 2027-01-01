@@ -37,6 +37,29 @@ fun String.toStoredEventTime(zoneId: ZoneId): StoredEventTime {
     )
 }
 
+/** Last second of this day on the device, as the UTC instant the server compares with. */
+fun LocalDate.endOfDayInstant(zoneId: ZoneId): Instant =
+    plusDays(1).atStartOfDay(zoneId).toInstant().minusSeconds(1)
+
+/**
+ * Where this day begins, for comparing with the UTC text the server sends and
+ * the cache keeps ("2026-08-31T15:00:00Z"). Without the trailing Z it sorts
+ * before every spelling of that same second.
+ */
+fun LocalDate.cachedDayStart(zoneId: ZoneId): String =
+    atStartOfDay(zoneId).toInstant().toString().removeSuffix("Z")
+
+/**
+ * A time typed on this device, as the instant the server stores. Sent bare, the
+ * server would read it as UTC and move it by the device's offset. A day alone
+ * means by the end of that day, as on the web.
+ */
+fun String.toServerInstant(zoneId: ZoneId): String =
+    runCatching { LocalDateTime.parse(this).atZone(zoneId).toInstant() }
+        .recoverCatching { LocalDate.parse(this).endOfDayInstant(zoneId) }
+        .map(Instant::toString)
+        .getOrDefault(this)
+
 /** Local tasks have day-level due dates; normalize every accepted ISO form. */
 fun String.toStoredDueDate(zoneId: ZoneId): String {
     val date = runCatching { LocalDate.parse(this) }.getOrNull()

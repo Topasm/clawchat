@@ -12,6 +12,7 @@ import com.clawchat.android.core.data.local.LocalEventEntity
 import com.clawchat.android.core.data.local.LocalTodoDao
 import com.clawchat.android.core.data.local.LocalTodoEntity
 import com.clawchat.android.core.data.local.TodoDao
+import com.clawchat.android.core.data.local.toEntity
 import com.clawchat.android.core.data.model.Event
 import com.clawchat.android.core.data.model.TodayResponse
 import com.clawchat.android.core.data.model.Todo
@@ -169,29 +170,40 @@ class TodayRepositoryTest {
             deviceZoneProvider,
         )
         coEvery {
-            todoDao.getOpenDueBefore("server:url:active", "2026-09-01")
-        } returns emptyList()
+            todoDao.getOpenDueBefore("server:url:active", "2026-09-02")
+        } returns listOf(
+            serverTodo("yesterday", "2026-08-30T14:59:59Z"),
+            // 08:00 on the 31st here, though its UTC date is the 30th.
+            serverTodo("this-morning", "2026-08-30T23:00:00Z"),
+            serverTodo("tomorrow", "2026-08-31T23:00:00Z"),
+        )
         coEvery {
             eventDao.getBetween(
                 "server:url:active",
-                "2026-08-31T00:00:00",
-                "2026-09-01T00:00:00",
+                "2026-08-30T15:00:00",
+                "2026-08-31T15:00:00",
             )
         } returns emptyList()
 
-        serverRepository.getCachedToday(LocalDate.parse("2026-08-31"))
+        val cached = serverRepository.getCachedToday(LocalDate.parse("2026-08-31"))
+
+        assertEquals(listOf("this-morning"), cached.todayTodos.map { it.id })
+        assertEquals(listOf("yesterday"), cached.overdueTodos.map { it.id })
 
         coVerify(exactly = 1) {
-            todoDao.getOpenDueBefore("server:url:active", "2026-09-01")
+            todoDao.getOpenDueBefore("server:url:active", "2026-09-02")
         }
         coVerify(exactly = 1) {
             eventDao.getBetween(
                 "server:url:active",
-                "2026-08-31T00:00:00",
-                "2026-09-01T00:00:00",
+                "2026-08-30T15:00:00",
+                "2026-08-31T15:00:00",
             )
         }
     }
+
+    private fun serverTodo(id: String, dueDate: String) =
+        Todo(id = id, title = id, dueDate = dueDate).toEntity("server:url:active")
 
     private fun localTodo(id: String, dueDate: String?) = LocalTodoEntity(
         id = id,

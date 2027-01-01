@@ -3,6 +3,7 @@ package com.clawchat.android.feature.planner
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.clawchat.android.core.data.local.DeviceZoneProvider
+import com.clawchat.android.core.data.local.endOfDayInstant
 import com.clawchat.android.core.data.model.TaskStatus
 import com.clawchat.android.core.data.model.Todo
 import com.clawchat.android.core.data.model.TodoCreate
@@ -200,7 +201,7 @@ class WeekViewModel @Inject constructor(
             val result = todoRepository.listTodos(
                 mapOf(
                     "status" to status.wireValue,
-                    "due_before" to "${endInclusive}T23:59:59",
+                    "due_before" to endInclusive.endOfDayInstant(zoneProvider.current()).toString(),
                     "order_by" to "due_date",
                     // Newest due dates first guarantees the selected week is not
                     // pushed out by a very large overdue backlog.

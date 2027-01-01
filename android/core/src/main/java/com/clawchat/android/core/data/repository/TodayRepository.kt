@@ -8,8 +8,10 @@ import com.clawchat.android.core.data.local.EventDao
 import com.clawchat.android.core.data.local.LocalEventDao
 import com.clawchat.android.core.data.local.LocalTodoDao
 import com.clawchat.android.core.data.local.TodoDao
+import com.clawchat.android.core.data.local.cachedDayStart
 import com.clawchat.android.core.data.local.toEntity
 import com.clawchat.android.core.data.local.toModel
+import com.clawchat.android.core.data.local.toStoredDueDate
 import com.clawchat.android.core.data.model.BriefingResponse
 import com.clawchat.android.core.data.model.Event
 import com.clawchat.android.core.data.model.TodayResponse
@@ -99,8 +101,8 @@ class TodayRepositoryImpl @Inject constructor(
         }
         if (result is ApiResult.Success) {
             val today = result.data
-            val fromInclusive = "${day}T00:00:00"
-            val toExclusive = "${day.plusDays(1)}T00:00:00"
+            val fromInclusive = day.cachedDayStart(zoneId)
+            val toExclusive = day.plusDays(1).cachedDayStart(zoneId)
             todoDao.upsertAll(
                 (today.todayTodos + today.overdueTodos).map { it.toEntity(workspaceKey) },
             )
@@ -166,23 +168,26 @@ class TodayRepositoryImpl @Inject constructor(
             WorkspaceMode.SERVER -> Unit
         }
 
-        val boundary = today.toString()
-        val tomorrow = today.plusDays(1).toString()
+        val zoneId = deviceZoneProvider.current()
         val workspaceKey = runtimeState.workspaceKey?.takeIf(String::isNotBlank)
             ?: return CachedToday()
-        val open = todoDao.getOpenDueBefore(workspaceKey, tomorrow).map { it.toModel() }
+        // Deadlines are cached in UTC, whose date can be a day off from the one
+        // here, so read a day further and sort them by the day they fall on here.
         // The server owns the real bucketing; offline, the due date is all the
         // device has to separate what is due today from what is already late.
-        val (dueToday, overdue) = open.partition { todo ->
-            todo.dueDate?.take(boundary.length) == boundary
-        }
+        val due = todoDao.getOpenDueBefore(workspaceKey, today.plusDays(2).toString())
+            .map { it.toModel() }
+            .groupBy { todo ->
+                runCatching { todo.dueDate?.toStoredDueDate(zoneId) }.getOrNull()
+                    ?.compareTo(today.toString())?.coerceIn(-1, 1)
+            }
         return CachedToday(
-            todayTodos = dueToday,
-            overdueTodos = overdue,
+            todayTodos = due[0].orEmpty(),
+            overdueTodos = due[-1].orEmpty(),
             todayEvents = eventDao.getBetween(
                 workspaceKey,
-                "${today}T00:00:00",
-                "${today.plusDays(1)}T00:00:00",
+                today.cachedDayStart(zoneId),
+                today.plusDays(1).cachedDayStart(zoneId),
             ).map { it.toModel() },
         )
     }

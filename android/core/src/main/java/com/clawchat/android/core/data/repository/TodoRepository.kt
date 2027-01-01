@@ -10,6 +10,7 @@ import com.clawchat.android.core.data.local.TodoDao
 import com.clawchat.android.core.data.local.toEntity
 import com.clawchat.android.core.data.local.toLocalEntity
 import com.clawchat.android.core.data.local.toModel
+import com.clawchat.android.core.data.local.toServerInstant
 import com.clawchat.android.core.data.local.toStoredDueDate
 import com.clawchat.android.core.data.model.PaginatedResponse
 import com.clawchat.android.core.data.model.TaskStatus
@@ -202,7 +203,10 @@ class TodoRepositoryImpl @Inject constructor(
         if (runCatching { UUID.fromString(operationId) }.isFailure) {
             return ApiResult.Error("Invalid idempotency key", code = 422)
         }
-        val outbound = body.copy(idempotencyKey = operationId)
+        val outbound = body.copy(
+            idempotencyKey = operationId,
+            dueDate = body.dueDate?.toServerInstant(deviceZoneProvider.current()),
+        )
         val result = apiCall { api.createTodo(outbound, expectedScope) }
         if (result is ApiResult.Success) {
             todoDao.upsertAll(listOf(result.data.toEntity(workspaceKey)))
@@ -254,11 +258,14 @@ class TodoRepositoryImpl @Inject constructor(
         val expectedScope = runtimeState.activeServerRequestScope()
             ?: return workspaceNotConfigured()
         val changedAt = Instant.now().toString()
+        val update = body.copy(
+            dueDate = body.dueDate?.toServerInstant(deviceZoneProvider.current()),
+        )
         val previousPending = pendingUpdates.forTodo(workspaceKey, id)
         val currentPending = PendingTodoUpdate(
             operationId = "current",
             todoId = id,
-            update = body,
+            update = update,
             changedAt = changedAt,
         )
         val outbound = (previousPending + currentPending).mergedUpdate()
@@ -274,8 +281,8 @@ class TodoRepositoryImpl @Inject constructor(
         }
         if (result is ApiResult.Error && result.isRetryableMutationFailure()) {
             val cached = todoDao.getById(workspaceKey, id)?.toModel() ?: return result
-            pendingUpdates.enqueue(workspaceKey, id, body, changedAt)
-            val optimistic = cached.applyPending(body, changedAt)
+            pendingUpdates.enqueue(workspaceKey, id, update, changedAt)
+            val optimistic = cached.applyPending(update, changedAt)
             todoDao.upsertAll(listOf(optimistic.toEntity(workspaceKey)))
             if (optimistic.status in TERMINAL_TASK_STATUSES) {
                 reminderNotifications.dismissTodo(workspaceKey, id)

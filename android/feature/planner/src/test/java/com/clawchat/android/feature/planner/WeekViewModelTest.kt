@@ -93,7 +93,7 @@ class WeekViewModelTest {
         assertNull(state.error)
         coVerify(exactly = 2) {
             repository.listTodos(match {
-                it["due_before"] == "2026-09-06T23:59:59" &&
+                it["due_before"] == "2026-09-06T14:59:59Z" &&
                     it["order_by"] == "due_date"
             })
         }
