@@ -545,7 +545,7 @@ dependencies = [
 
 [[package]]
 name = "clawchat-tauri"
-version = "1.4.61"
+version = "1.4.62"
 dependencies = [
  "atomicwrites",
  "dirs 7.0.0",
