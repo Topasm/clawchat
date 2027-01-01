@@ -16,6 +16,8 @@ interface BackupData {
     todos: unknown[];
     events: unknown[];
     conversations: unknown[];
+    /** Absent in files written before projects were exported. */
+    projects?: unknown[];
   };
 }
 function isValidBackup(obj: unknown): obj is BackupData {
@@ -54,15 +56,83 @@ function withoutRepeats(events: unknown[]): Row[] {
   return rows.filter((row) => !row.is_occurrence || !series.has(row.id));
 }
 
+/** The task each project keeps as the container of its other tasks. */
+const isProjectRoot = (todo: Row) => todo.source === 'project_root' && !!todo.project_id;
+
+const text = (value: unknown) => (typeof value === 'string' ? value : undefined);
+
+/** The file's projects; an older file names them only through their root tasks. */
+function projectsIn(data: BackupData['data']): Row[] {
+  if (Array.isArray(data.projects)) return data.projects as Row[];
+  return (data.todos as Row[]).filter(isProjectRoot).map((root) => ({
+    id: root.project_id,
+    title: root.title,
+    description: root.description,
+    deadline: root.due_date,
+    status: root.status === 'completed' ? 'completed' : 'active',
+  }));
+}
+
+/**
+ * The server's project for each project id in the file: the same project when
+ * it is still there, otherwise a new one. A new project starts nothing by
+ * itself and has no folder, since neither may fit the machine it lands on.
+ */
+async function restoreProjects(
+  projects: Row[],
+): Promise<{ found: Map<string, Row>; errors: number }> {
+  const found = new Map<string, Row>();
+  let errors = 0;
+  if (projects.length === 0) return { found, errors };
+  const response = await apiClient.get('/projects', { params: { include_archived: true } });
+  const existing = new Map(((response.data ?? []) as Row[]).map((row) => [row.id, row]));
+  for (const project of projects) {
+    const id = String(project.id);
+    try {
+      const same = existing.get(id);
+      if (same) {
+        found.set(id, same);
+        continue;
+      }
+      const created = await apiClient.post('/projects', {
+        title: String(project.title ?? ''),
+        goal: text(project.goal),
+        description: text(project.description),
+        execution_instructions: text(project.execution_instructions),
+        status: text(project.status),
+        deadline: text(project.deadline),
+      });
+      found.set(id, created.data);
+    } catch {
+      errors++;
+    }
+  }
+  return { found, errors };
+}
+
+/**
+ * Whether a task from the file belongs in the Inbox. The states past "captured"
+ * describe a sorting or a plan that the file does not carry.
+ */
+const isInboxItem = (todo: Row) =>
+  !!text(todo.inbox_state) && todo.inbox_state !== 'none' && !todo.parent_id && !todo.project_id;
+
 export default function useSettingsExportImport() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const handleExport = async () => {
     let todos: unknown[] = queryClient.getQueryData<TodoResponse[]>(queryKeys.todos) ?? [];
     let events: unknown[] = cachedEvents(queryClient);
+    let projects: unknown[] = queryClient.getQueryData<unknown[]>(queryKeys.projects) ?? [];
     if (useAuthStore.getState().serverUrl) {
       try {
         // The cache holds only the calendar ranges opened so far.
-        [todos, events] = await Promise.all([fetchAllTodos(), fetchEvents()]);
+        [todos, events, projects] = await Promise.all([
+          fetchAllTodos(),
+          fetchEvents(),
+          apiClient
+            .get('/projects', { params: { include_archived: true } })
+            .then((response) => response.data as unknown[]),
+        ]);
       } catch {
         // A partial file would pass for a backup, so write none.
         useToastStore.getState().addToast('error', translateUi('Failed to export data'));
@@ -74,7 +144,7 @@ export default function useSettingsExportImport() {
     const backup: BackupData = {
       version: 1,
       exportedAt: new Date().toISOString(),
-      data: { todos, events, conversations },
+      data: { todos, events, conversations, projects },
     };
     const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -91,8 +161,7 @@ export default function useSettingsExportImport() {
   const handleImport = async (file: File) => {
     let backup: BackupData;
     try {
-      const text = await file.text();
-      const parsed: unknown = JSON.parse(text);
+      const parsed: unknown = JSON.parse(await file.text());
       if (!isValidBackup(parsed)) {
         useToastStore.getState().addToast('error', translateUi('Invalid backup file format'));
         return;
@@ -110,11 +179,27 @@ export default function useSettingsExportImport() {
       ),
     );
     if (!confirmed) return;
-    let errors = 0;
+    let projects: Map<string, Row>;
+    let errors: number;
+    try {
+      ({ found: projects, errors } = await restoreProjects(projectsIn(backup.data)));
+    } catch {
+      // Without the list of projects already there, each would come back twice.
+      useToastStore.getState().addToast('error', translateUi('Failed to import data'));
+      return;
+    }
+    const projectOf = (row: Row) => projects.get(String(row.project_id));
     const newIds = new Map<string, string>();
     for (const todo of parentsFirst(todos)) {
       try {
-        const oldParent = typeof todo.parent_id === 'string' ? todo.parent_id : undefined;
+        const project = projectOf(todo);
+        const rootId = text(project?.root_task_id);
+        if (isProjectRoot(todo) && rootId) {
+          // The project brought its own root task.
+          newIds.set(String(todo.id), rootId);
+          continue;
+        }
+        const parentId = newIds.get(String(todo.parent_id));
         const created = await apiClient.post('/todos', {
           title: String(todo.title ?? ''),
           description: todo.description != null ? String(todo.description) : undefined,
@@ -122,12 +207,18 @@ export default function useSettingsExportImport() {
           priority: typeof todo.priority === 'string' ? todo.priority : undefined,
           due_date: todo.due_date != null ? String(todo.due_date) : undefined,
           tags: Array.isArray(todo.tags) ? todo.tags : undefined,
-          parent_id: oldParent && newIds.get(oldParent),
+          parent_id: parentId,
+          // A task under another one takes that one's project.
+          project_id: parentId ? undefined : text(project?.id),
           sort_order: typeof todo.sort_order === 'number' ? todo.sort_order : undefined,
           estimated_minutes:
             typeof todo.estimated_minutes === 'number' ? todo.estimated_minutes : undefined,
         });
         if (typeof todo.id === 'string') newIds.set(todo.id, created.data.id);
+        if (isInboxItem(todo)) {
+          // Set afterwards: a task created as captured is sorted again at once.
+          await apiClient.patch(`/todos/${created.data.id}`, { inbox_state: 'captured' });
+        }
       } catch {
         errors++;
       }
@@ -145,6 +236,7 @@ export default function useSettingsExportImport() {
           reminder_minutes,
           recurrence_rule,
           recurrence_end,
+          recurrence_exceptions,
           is_occurrence,
           tags,
         } = event;
@@ -160,6 +252,11 @@ export default function useSettingsExportImport() {
             typeof recurrence_rule === 'string' && !is_occurrence ? recurrence_rule : undefined,
           recurrence_end:
             recurrence_end != null && !is_occurrence ? String(recurrence_end) : undefined,
+          recurrence_exceptions:
+            Array.isArray(recurrence_exceptions) && !is_occurrence
+              ? recurrence_exceptions
+              : undefined,
+          project_id: text(projectOf(event)?.id),
           tags: Array.isArray(tags) ? tags : undefined,
         });
       } catch {
@@ -180,6 +277,7 @@ export default function useSettingsExportImport() {
     queryClient.invalidateQueries({ queryKey: queryKeys.todos });
     queryClient.invalidateQueries({ queryKey: queryKeys.events });
     queryClient.invalidateQueries({ queryKey: queryKeys.conversations });
+    queryClient.invalidateQueries({ queryKey: queryKeys.projects });
     queryClient.invalidateQueries({ queryKey: queryKeys.today });
     void invalidateTaskDerivedQueries(queryClient);
     if (errors > 0) {

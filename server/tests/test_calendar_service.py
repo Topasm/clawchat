@@ -320,3 +320,33 @@ async def test_exported_repeats_match_what_the_calendar_shows(db_session):
     starts = [r["start_time"] if isinstance(r, dict) else r.start_time for r in shown]
     assert [s.replace(tzinfo=UTC) for s in starts] == [o.start for o in exported]
     assert [o.start.day for o in exported] == [3, 17]
+
+
+async def test_deleted_days_survive_an_export_and_import(client, auth_headers):
+    body = {
+        "title": "Lab",
+        "start_time": "2027-01-03T23:00:00Z",
+        "recurrence_rule": "FREQ=WEEKLY",
+    }
+    created = (await client.post("/api/events", headers=auth_headers, json=body)).json()
+    assert created["recurrence_exceptions"] is None
+    await client.delete(f"/api/events/{created['id']}/occurrences/2027-01-10", headers=auth_headers)
+    exported = (await client.get("/api/events", headers=auth_headers)).json()["items"][0]
+    assert exported["recurrence_exceptions"] == ["2027-01-10"]
+    await client.delete(f"/api/events/{created['id']}", headers=auth_headers)
+
+    imported = await client.post(
+        "/api/events",
+        headers=auth_headers,
+        json={**body, "recurrence_exceptions": exported["recurrence_exceptions"]},
+    )
+    assert imported.status_code == 201, imported.text
+    january = await client.get(
+        "/api/events",
+        headers=auth_headers,
+        params={"start_after": "2027-01-01T00:00:00Z", "start_before": "2027-01-20T00:00:00Z"},
+    )
+    assert [item["start_time"][:10] for item in january.json()["items"]] == [
+        "2027-01-03",
+        "2027-01-17",
+    ]
