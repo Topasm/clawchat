@@ -14,7 +14,7 @@ from domain.task import TaskStatus
 from models.conversation import Conversation
 from models.event import Event
 from models.todo import Todo
-from services.calendar import scheduling_service
+from services.calendar import calendar_service, scheduling_service
 from services.chat.intent_classifier import classify_intent
 from services.chat.intent_handlers import IntentContext, get_intent_handler
 from services.chat.user_time import describe_now, resolve_user_zone
@@ -298,3 +298,82 @@ async def test_the_day_tells_same_named_events_apart(db_session):
         db_session, "delete_event", title="팀 미팅", start_time=f"{in_days(2):%Y-%m-%d}"
     )
     assert metadata["event_id"] == second.id
+
+
+async def cancelled_days(db, event):
+    """``event``'s days over the next four weeks that are gone, as offsets from today."""
+    starts = await calendar_service.occurrence_starts(
+        db, event, in_days(0, hour=0).astimezone(timezone.utc), in_days(28).astimezone(timezone.utc)
+    )
+    left = {(start.astimezone(SEOUL).date() - in_days(0).date()).days for start in starts}
+    return [day for day in (1, 8, 15, 22) if day not in left]
+
+
+async def add_weekly(db):
+    # 08:00 in Seoul is still the day before in UTC, where deleted days are kept.
+    return await add_event(
+        db, "팀 미팅", in_days(-6, hour=8), recurrence_rule="FREQ=WEEKLY"
+    )
+
+
+@pytest.mark.parametrize(
+    ("scope", "gone"),
+    [(None, [8]), ("this_only", [8]), ("this_and_future", [8, 15, 22])],
+)
+async def test_cancelling_a_named_day_keeps_the_rest_of_a_series(db_session, scope, gone):
+    series = await add_weekly(db_session)
+    params = {"repeat_scope": scope} if scope else {}
+    text, metadata = await run(
+        db_session, "delete_event", title="팀 미팅", start_time=f"{in_days(8):%Y-%m-%d}", **params
+    )
+    assert f"{in_days(8):%Y-%m-%d} 08:00" in text
+    assert metadata["event_id"] == series.id
+    assert await cancelled_days(db_session, series) == gone
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {},
+        {"repeat_scope": "this_only"},
+        {"repeat_scope": "this_and_future"},
+        {"start_time": f"{in_days(9):%Y-%m-%d}"},
+        {"repeat_scope": "all", "start_time": f"{in_days(8):%Y-%m-%d}"},
+    ],
+)
+async def test_an_unclear_cancellation_of_a_series_deletes_nothing(db_session, params):
+    series = await add_weekly(db_session)
+    text, metadata = await run(db_session, "delete_event", title="팀 미팅", **params)
+    assert metadata is None
+    assert f"next on {in_days(1):%Y-%m-%d} 08:00" in text
+    assert await cancelled_days(db_session, series) == []
+
+
+async def test_the_whole_series_goes_only_when_asked_for(db_session):
+    series = await add_weekly(db_session)
+    _, metadata = await run(db_session, "delete_event", title="팀 미팅", repeat_scope="all")
+    assert metadata["action_type"] == "event_deleted"
+    assert await db_session.get(Event, series.id) is None
+
+
+async def test_a_day_finds_the_repeat_among_namesakes(db_session):
+    series = await add_weekly(db_session)
+    once = await add_event(db_session, "팀 미팅", in_days(3))
+    _, metadata = await run(
+        db_session, "delete_event", title="팀 미팅", start_time=f"{in_days(8):%Y-%m-%d}"
+    )
+    assert metadata["event_id"] == series.id
+    assert await cancelled_days(db_session, series) == [8]
+    assert await db_session.get(Event, once.id) is not None
+
+
+async def test_an_all_day_repeat_is_cancelled_on_its_own_day(db_session):
+    day = datetime.combine(in_days(1).date(), datetime.min.time(), tzinfo=timezone.utc)
+    series = await add_event(
+        db_session, "휴가", day, is_all_day=True, recurrence_rule="FREQ=DAILY"
+    )
+    _, metadata = await run(
+        db_session, "delete_event", title="휴가", start_time=f"{in_days(8):%Y-%m-%d}"
+    )
+    assert metadata["occurrence_date"] == f"{in_days(8):%Y-%m-%d}"
+    assert await cancelled_days(db_session, series) == [8]

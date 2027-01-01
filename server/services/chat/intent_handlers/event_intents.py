@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from datetime import datetime, time, timedelta, timezone, tzinfo
+from datetime import date, datetime, time, timedelta, timezone, tzinfo
 
 from sqlalchemy import select
 
 from models.conversation import Conversation
 from models.event import Event
 from services.calendar import calendar_service
+from services.calendar.recurrence_service import series_zone
 from services.tasks import todo_service
 from services.chat.intent_handlers import (
     IntentContext,
@@ -29,6 +30,8 @@ from services.chat.user_time import (
 #: How far ahead "what's on my calendar" looks. Repeating events are expanded,
 #: so an open-ended window would never stop.
 UPCOMING_DAYS = 30
+#: How far ahead to look for the next day of a series; covers a yearly one.
+NEXT_REPEAT_DAYS = 366
 
 _NO_TITLE = {
     "update": "Which event would you like to update? Please mention the event name.",
@@ -51,6 +54,20 @@ def _is_over(event: Event, zone: tzinfo) -> bool:
     return as_local(event.end_time or event.start_time, zone) < today
 
 
+def _named_day(ctx: IntentContext) -> date | None:
+    """The day of the event to cancel, when the user named one."""
+    raw = ctx.params.get("start_time")
+    return parse_local(raw, ctx.zone).date() if raw else None
+
+
+async def _start_on(ctx: IntentContext, event: Event, day: date) -> datetime | None:
+    """When ``event``, or one of its repeats, starts on the user's ``day``."""
+    midnight = datetime.combine(day, time.min, tzinfo=series_zone(event, ctx.zone))
+    last_moment = datetime.combine(day, time.max, tzinfo=midnight.tzinfo)
+    starts = await calendar_service.occurrence_starts(ctx.db, event, midnight, last_moment)
+    return starts[0] if starts else None
+
+
 async def _resolve_target(ctx: IntentContext, action: str):
     """Return ``(event, error_reply)`` — exactly one of the two is set.
 
@@ -64,11 +81,9 @@ async def _resolve_target(ctx: IntentContext, action: str):
     matches = match_by_title(events, title)
     matches = [event for event in matches if not _is_over(event, ctx.zone)] or matches
     # "Cancel Friday's team meeting": the day tells same-named events apart.
-    if action == "delete" and len(matches) > 1 and ctx.params.get("start_time"):
-        day = parse_local(ctx.params["start_time"], ctx.zone).date()
-        matches = [
-            event for event in matches if as_local(event.start_time, ctx.zone).date() == day
-        ] or matches
+    day = _named_day(ctx) if action == "delete" else None
+    if day is not None and len(matches) > 1:
+        matches = [event for event in matches if await _start_on(ctx, event, day)] or matches
     if not matches:
         return None, (_not_found(title), None)
     if len(matches) > 1:
@@ -203,10 +218,72 @@ async def update_event(ctx: IntentContext) -> IntentReply:
     )
 
 
+async def _next_start(ctx: IntentContext, event: Event) -> str:
+    """", next on <day>" for a series that still has a day to come, else nothing."""
+    now = datetime.now(timezone.utc)
+    starts = await calendar_service.occurrence_starts(
+        ctx.db, event, now, now + timedelta(days=NEXT_REPEAT_DAYS)
+    )
+    return f", next on {_format_start(ctx, event, starts[0])}" if starts else ""
+
+
+def _format_start(ctx: IntentContext, event: Event, start: datetime) -> str:
+    zone = series_zone(event, ctx.zone)
+    return f"{as_local(start, zone).date()}" if event.is_all_day else format_local(start, zone)
+
+
+async def _delete_from_series(ctx: IntentContext, event: Event) -> IntentReply | None:
+    """Cancel part of a repeating event, or ask how much of it is meant.
+
+    ``None`` means the whole series: only when the user said so and named no
+    day, because deleting too much cannot be undone.
+    """
+    scope = ctx.params.get("repeat_scope")
+    day = _named_day(ctx)
+    if scope == "all" and day is None:
+        return None
+    if day is None or scope == "all":
+        return (
+            f"'{event.title}' repeats{await _next_start(ctx, event)}. I haven't deleted anything. "
+            "Please ask again with the day to cancel, the day to stop repeating from, "
+            "or 'the whole series' without a day.",
+            None,
+        )
+    start = await _start_on(ctx, event, day)
+    if start is None:
+        return (
+            f"'{event.title}' isn't on {day}{await _next_start(ctx, event)}. "
+            "I haven't deleted anything.",
+            None,
+        )
+    title, event_id = event.title, event.id
+    when = _format_start(ctx, event, start)
+    mode = "this_and_future" if scope == "this_and_future" else "this_only"
+    # Deleted days are stored as UTC dates, which may not be the user's day.
+    occurrence_date = start.date().isoformat()
+    await calendar_service.delete_event_occurrence(ctx.db, event_id, occurrence_date, mode)
+    return (
+        f"Cancelled '{title}' from {when} on. Earlier days stay."
+        if mode == "this_and_future"
+        else f"Cancelled '{title}' on {when} only. The other repeats stay.",
+        {
+            "action_type": "event_days_cancelled",
+            "module": "events",
+            "event_id": event_id,
+            "event_title": title,
+            "occurrence_date": occurrence_date,
+        },
+    )
+
+
 async def delete_event(ctx: IntentContext) -> IntentReply:
     event, error = await _resolve_target(ctx, "delete")
     if error is not None:
         return error
+    if event.recurrence_rule:
+        reply = await _delete_from_series(ctx, event)
+        if reply is not None:
+            return reply
     deleted_title = event.title
     deleted_id = event.id
     await calendar_service.delete_event(ctx.db, event.id)
