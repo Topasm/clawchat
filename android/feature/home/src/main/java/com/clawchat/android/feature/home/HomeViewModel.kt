@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.clawchat.android.core.data.SessionStore
 import com.clawchat.android.core.data.WorkspaceMode
 import com.clawchat.android.core.data.model.AgentRun
-import com.clawchat.android.core.data.model.AgentRunStatus
+import com.clawchat.android.core.data.model.countNeedingUser
 import com.clawchat.android.core.data.model.PaginatedResponse
 import com.clawchat.android.core.data.model.ProjectPlan
 import com.clawchat.android.core.data.model.ReviewItem
@@ -53,7 +53,7 @@ data class HomeUiState(
     val todayCount: Int = 0,
     /** Open tasks, not counting Inbox captures or project roots. */
     val taskCount: Int = 0,
-    /** Pending reviews plus runs waiting for an answer: what Progress asks the user to check. */
+    /** Pending reviews plus runs waiting for an answer or a retry: what Progress asks the user to check. */
     val checkCount: Int = 0,
     /** Runs that are queued, starting or running. */
     val runningCount: Int = 0,
@@ -66,7 +66,7 @@ data class HomeUiState(
 /** Reduces the server snapshots to the two numbers and the rings the home list shows. */
 internal fun homeCounts(reviews: List<ReviewItem>, runs: List<AgentRun>): Pair<Int, Int> {
     val check = reviews.count { it.status == ReviewStatus.PENDING } +
-        runs.count { it.status == AgentRunStatus.WAITING_INPUT }
+        runs.countNeedingUser()
     val running = runs.count { it.status.isExecuting }
     return check to running
 }
@@ -168,7 +168,10 @@ class HomeViewModel @Inject constructor(
         _uiState.update { it.copy(error = null) }
     }
 
-    /** Only a server workspace has reviews, runs and projects; local mode keeps the rows it has. */
+    /**
+     * Only a server workspace has reviews, runs and projects. The drawer
+     * outlives a change of workspace, so without one the old numbers go.
+     */
     private fun load() {
         if (loadJob?.isActive == true) {
             reloadQueued = true
@@ -177,7 +180,7 @@ class HomeViewModel @Inject constructor(
         loadJob = viewModelScope.launch {
             try {
                 if (sessionStore.runtimeState.first().mode != WorkspaceMode.SERVER) {
-                    _uiState.update { it.copy(isLoading = false) }
+                    _uiState.update { HomeUiState(isConnected = it.isConnected, isLoading = false, error = it.error) }
                     return@launch
                 }
                 val snapshot = supervisorScope {

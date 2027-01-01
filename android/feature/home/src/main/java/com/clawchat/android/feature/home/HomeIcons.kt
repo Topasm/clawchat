@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
  * 24-unit grid with round ends. Only Today's star is filled. Each is tinted
  * where it is used.
  */
-internal object HomeIcons {
+object HomeIcons {
     val Search: ImageVector by lazy {
         outline("Search", "M18 11a7 7 0 1 1-14 0a7 7 0 1 1 14 0z", "M21 21l-4.3-4.3")
     }

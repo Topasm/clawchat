@@ -5,6 +5,7 @@ import com.clawchat.android.core.data.ActiveSession
 import com.clawchat.android.core.data.AppRuntimeState
 import com.clawchat.android.core.data.SessionStore
 import com.clawchat.android.core.data.WorkspaceMode
+import com.clawchat.android.core.data.model.AgentRun
 import com.clawchat.android.core.data.model.AgentRunStatus
 import com.clawchat.android.core.data.model.PaginatedResponse
 import com.clawchat.android.core.data.model.TaskStatus
@@ -97,9 +98,11 @@ class TodayViewModelTest {
         coEvery { reviewRepository.listPending(any()) } returns ApiResult.Success(listOf(mockk(), mockk()))
         coEvery { agentRunRepository.listRuns(any(), any(), any()) } returns ApiResult.Success(
             listOf(
-                mockk { every { status } returns AgentRunStatus.RUNNING },
-                mockk { every { status } returns AgentRunStatus.WAITING_REVIEW },
-                mockk { every { status } returns AgentRunStatus.COMPLETED },
+                run(AgentRunStatus.RUNNING),
+                run(AgentRunStatus.WAITING_REVIEW),
+                run(AgentRunStatus.WAITING_INPUT),
+                run(AgentRunStatus.COMPLETED),
+                run(AgentRunStatus.FAILED),
             ),
         )
     }
@@ -181,6 +184,8 @@ class TodayViewModelTest {
 
         assertEquals(2, viewModel.uiState.value.reviewCount)
         assertEquals(1, viewModel.uiState.value.runCount)
+        assertEquals(1, viewModel.uiState.value.waitingCount)
+        assertEquals(1, viewModel.uiState.value.retryCount)
         coVerify(exactly = 0) { todoRepository.listTodos(any()) }
     }
 
@@ -392,4 +397,17 @@ class TodayViewModelTest {
 
         assertEquals(listOf("evsug_1"), viewModel.uiState.value.suggestions.map { it.id })
     }
+
+    private fun run(status: AgentRunStatus) = AgentRun(
+        id = status.name,
+        agentTaskId = "task-$status",
+        taskType = "general",
+        instruction = "Do work",
+        instructionSnapshot = "Do work",
+        attempt = 1,
+        provider = "test",
+        status = status,
+        createdAt = "2026-09-01T00:00:00Z",
+        updatedAt = "2026-09-01T00:00:00Z",
+    )
 }

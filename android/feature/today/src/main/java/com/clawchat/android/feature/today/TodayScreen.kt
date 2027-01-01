@@ -1,15 +1,20 @@
 package com.clawchat.android.feature.today
 
+import com.clawchat.android.core.ui.ClawSnackbarHost
+import com.clawchat.android.core.ui.ClawMobileLayout
+import com.clawchat.android.core.ui.plusContent
+import com.clawchat.android.core.ui.ClawPullToRefresh
+import com.clawchat.android.core.ui.ClawTopBar
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import com.clawchat.android.core.ui.ClawSectionCard
 import android.os.Build
 import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.stateDescription
 import com.clawchat.android.core.ui.ClawExpand
 import androidx.compose.foundation.layout.Box
@@ -17,30 +22,23 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SmallFloatingActionButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -76,7 +74,6 @@ import com.clawchat.android.core.ui.ClawListItemSurface
 import com.clawchat.android.core.ui.ClawSectionHeader
 import com.clawchat.android.core.ui.ClawStatusChip
 import com.clawchat.android.core.ui.ClawTone
-import com.clawchat.android.core.ui.ClawTopBarColors
 import com.clawchat.android.core.ui.SwipeToDismissCard
 import com.clawchat.android.core.ui.TaskCreateSheet
 import com.clawchat.android.core.ui.icons.ClawIcons
@@ -88,7 +85,6 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.LaunchedEffect
@@ -100,8 +96,11 @@ fun TodayScreen(
     showAgentFeatures: Boolean = true,
     onNavigateToReview: () -> Unit = {},
     onNavigateToRuns: () -> Unit = {},
+    onNavigateToProgress: () -> Unit = {},
     onNavigateToSearch: () -> Unit = {},
     onOpenTask: (String) -> Unit = {},
+    /** Off inside the planner, whose page switcher sits in the title's place. */
+    showTitle: Boolean = true,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showQuickAdd by remember { mutableStateOf(false) }
@@ -121,6 +120,8 @@ fun TodayScreen(
     }
 
     TodayContent(
+        showTitle = showTitle,
+        onNavigateToProgress = onNavigateToProgress,
         state = state,
         showAgentFeatures = showAgentFeatures,
         snackbarHostState = snackbarHostState,
@@ -168,6 +169,8 @@ internal fun TodayContent(
     onSetDueToday: (String) -> Unit,
     onQuickAdd: () -> Unit,
     agentLineOpen: Boolean = false,
+    onNavigateToProgress: () -> Unit = {},
+    showTitle: Boolean = true,
     onAnswerSuggestion: (id: String, answer: String) -> Unit = { _, _ -> },
 ) {
     val hasContent = state.overdueTodos.isNotEmpty() ||
@@ -178,12 +181,12 @@ internal fun TodayContent(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { ClawSnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                navigationIcon = { com.clawchat.android.core.ui.HomeBackButton() },
+            ClawTopBar(
+                navigationIcon = { com.clawchat.android.core.ui.ClawMenuButton() },
                 title = {
-                    Text(
+                    if (showTitle) Text(
                         text = stringResource(R.string.today_title),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
@@ -197,26 +200,18 @@ internal fun TodayContent(
                         )
                     }
                 },
-                colors = ClawTopBarColors(),
             )
         },
     ) { padding ->
-        PullToRefreshBox(
+        ClawPullToRefresh(
             isRefreshing = state.isRefreshing,
             onRefresh = onRefresh,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
+            topInset = padding.calculateTopPadding(),
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                    start = 12.dp,
-                    end = 12.dp,
-                    top = 4.dp,
-                    bottom = 88.dp,
-                ),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = padding.plusContent(bottom = ClawMobileLayout.TabBarClearance),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (state.isOffline) {
                     item {
@@ -232,10 +227,16 @@ internal fun TodayContent(
                     }
                 }
 
+                val needsYou = state.waitingCount + state.reviewCount + state.retryCount
+                if (showAgentFeatures && needsYou > 0) {
+                    item(key = "needs-you") {
+                        NeedsYouCard(state.waitingCount, state.reviewCount, state.retryCount, onNavigateToProgress)
+                    }
+                }
+
                 if (showAgentFeatures) {
                     item {
                         AgentLine(
-                            reviewCount = state.reviewCount,
                             runCount = state.runCount,
                             briefing = state.briefing,
                             suggestions = state.suggestions,
@@ -310,14 +311,13 @@ internal fun TodayContent(
 }
 
 /**
- * Suggestions, agent work and the briefing as one line, "제안 3 · 검토 2 · 실행 1".
+ * Suggestions, agent work and the briefing as one line, "제안 3 · 실행 1".
  * Tapping it opens the suggestions (one button each, swipe to dismiss), the
  * briefing, and the ways into the review queue and the runs.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AgentLine(
-    reviewCount: Int,
     runCount: Int,
     briefing: BriefingResponse?,
     suggestions: List<TodaySuggestion>,
@@ -328,20 +328,20 @@ private fun AgentLine(
 ) {
     var open by rememberSaveable { mutableStateOf(initiallyOpen) }
     val openState = stringResource(if (open) R.string.today_agent_line_open else R.string.today_agent_line_closed)
-    Column(Modifier.fillMaxWidth()) {
+    ClawSectionCard(
+        modifier = Modifier.semantics { stateDescription = openState },
+        // Open, only its heading folds it: a near miss on "Add" must not.
+        onClick = if (open) null else { { open = true } },
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .clip(MaterialTheme.shapes.small)
-                .clickable { open = !open }
-                .semantics { stateDescription = openState }
-                .padding(horizontal = 4.dp),
+                .then(if (open) Modifier.clickable { open = false } else Modifier),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val suggestionCount = suggestions.size + (briefing?.suggestions?.size ?: 0)
-            val agents = stringResource(R.string.today_agent_line, reviewCount, runCount)
+            val agents = stringResource(R.string.today_agent_line, runCount)
             Text(
                 if (suggestionCount > 0) {
                     stringResource(R.string.today_suggestion_count, suggestionCount) + " · " + agents
@@ -360,8 +360,8 @@ private fun AgentLine(
         }
         ClawExpand(visible = open) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 suggestions.forEach { suggestion ->
                     SuggestionRow(suggestion) { answer -> onAnswerSuggestion(suggestion.id, answer) }
@@ -372,6 +372,36 @@ private fun AgentLine(
                     TextButton(onClick = onNavigateToRuns) { Text(stringResource(R.string.today_agent_runs)) }
                 }
             }
+        }
+    }
+}
+
+/** What only the user can move on: agents' questions and results, one tap from the list that answers them. */
+@Composable
+private fun NeedsYouCard(waitingCount: Int, reviewCount: Int, retryCount: Int, onClick: () -> Unit) {
+    val parts = listOfNotNull(
+        waitingCount.takeIf { it > 0 }?.let { stringResource(R.string.today_needs_answer, it) },
+        reviewCount.takeIf { it > 0 }?.let { stringResource(R.string.today_needs_review, it) },
+        retryCount.takeIf { it > 0 }?.let { stringResource(R.string.today_needs_decision, it) },
+    )
+    ClawSectionCard(tone = ClawTone.Warning, onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    stringResource(R.string.today_needs_you, waitingCount + reviewCount + retryCount),
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                Text(
+                    parts.joinToString(" · "),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -405,32 +435,30 @@ private fun SuggestionRow(suggestion: TodaySuggestion, onAnswer: (String) -> Uni
 
 @Composable
 private fun SuggestionContent(suggestion: TodaySuggestion, action: @Composable () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background)
-            .heightIn(min = 48.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                suggestionTitle(suggestion),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                suggestionReason(suggestion),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        action()
-    }
+    ClawListItemSurface {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    suggestionTitle(suggestion),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    suggestionReason(suggestion),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            action()
+        }    }
 }
 
 @Composable

@@ -1,5 +1,10 @@
 package com.clawchat.android.feature.planner
 
+import com.clawchat.android.core.ui.ClawSnackbarHost
+import com.clawchat.android.core.ui.ClawMobileLayout
+import com.clawchat.android.core.ui.plusContent
+import com.clawchat.android.core.ui.ClawPullToRefresh
+import com.clawchat.android.core.ui.ClawTopBar
 import android.os.Build
 import android.text.format.DateFormat
 import android.view.HapticFeedbackConstants
@@ -15,17 +20,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,7 +54,6 @@ import com.clawchat.android.core.ui.ClawSectionCard
 import com.clawchat.android.core.ui.ClawSectionHeader
 import com.clawchat.android.core.ui.ClawStatusChip
 import com.clawchat.android.core.ui.ClawTone
-import com.clawchat.android.core.ui.ClawTopBarColors
 import com.clawchat.android.core.ui.SwipeToDismissCard
 import com.clawchat.android.core.ui.TaskCreateSheet
 import com.clawchat.android.core.ui.localizedErrorMessage
@@ -63,7 +61,6 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.WeekFields
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.ui.text.style.TextOverflow
@@ -73,6 +70,8 @@ import androidx.compose.ui.text.style.TextOverflow
 fun WeekScreen(
     viewModel: WeekViewModel = hiltViewModel(),
     onOpenTask: (String) -> Unit = {},
+    /** Off inside the planner, whose page switcher sits in the title's place. */
+    showTitle: Boolean = true,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val locale = LocalLocale.current.platformLocale
@@ -103,28 +102,25 @@ fun WeekScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { ClawSnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                navigationIcon = { com.clawchat.android.core.ui.HomeBackButton() },
+            ClawTopBar(
+                navigationIcon = { com.clawchat.android.core.ui.ClawMenuButton() },
                 title = {
-                    Text(
+                    if (showTitle) Text(
                         text = stringResource(R.string.week_title),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
                     )
                 },
-                colors = ClawTopBarColors(),
             )
         },
     ) { padding ->
-        PullToRefreshBox(
+        ClawPullToRefresh(
             isRefreshing = state.isLoading &&
                 (state.overdue.isNotEmpty() || state.tasksByDate.isNotEmpty()),
             onRefresh = viewModel::refresh,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
+            topInset = padding.calculateTopPadding(),
         ) {
             WeekContent(
                 state = state,
@@ -134,6 +130,7 @@ fun WeekScreen(
                 onSetDueToday = viewModel::setDueToday,
                 onOpenTask = onOpenTask,
                 onCreate = { showCreateSheet = true },
+                padding = padding,
             )
         }
     }
@@ -159,6 +156,7 @@ internal fun WeekContent(
     onSetDueToday: (String) -> Unit,
     onOpenTask: (String) -> Unit,
     onCreate: () -> Unit,
+    padding: PaddingValues = PaddingValues(),
 ) {
     val range = state.range
     val taskCount = state.overdue.size + state.tasksByDate.values.sumOf(List<Todo>::size)
@@ -171,8 +169,8 @@ internal fun WeekContent(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 104.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = padding.plusContent(bottom = ClawMobileLayout.TabBarClearance),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (state.isOffline) {
             item {

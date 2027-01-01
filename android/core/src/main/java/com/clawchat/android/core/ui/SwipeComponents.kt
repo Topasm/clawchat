@@ -58,7 +58,7 @@ private fun SwipeBackground(
     )
 
     Box(
-        modifier = modifier.background(color, MaterialTheme.shapes.extraSmall),
+        modifier = modifier.background(color),
     ) {
         if (offset > 0f) {
             Icon(
@@ -132,7 +132,7 @@ fun SwipeToDismissCard(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.extraSmall),
+            .clip(clawRowContainer().shape),
     ) {
         SwipeBackground(
             modifier = Modifier.matchParentSize(),

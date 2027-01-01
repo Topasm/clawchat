@@ -75,14 +75,22 @@ class MonthScreenshotTest {
     private fun capture(theme: String, variant: String, locale: Locale) {
         render(theme) {
             androidx.compose.foundation.layout.Box(Modifier.padding(12.dp)) {
-                MonthGrid(
-                    locale = locale,
-                    month = YearMonth.of(2030, 3),
-                    selectedDate = LocalDate.of(2030, 3, 12),
-                    eventsByDate = events,
-                    tasksByDate = emptyMap(),
-                    onSelect = {},
-                )
+                com.clawchat.android.core.ui.ClawSectionCard {
+                    MonthHeader(
+                        label = YearMonth.of(2030, 3).format(localizedDateFormatter(locale, "yMMMM")),
+                        onToday = {},
+                        onPrevious = {},
+                        onNext = {},
+                    )
+                    MonthGrid(
+                        locale = locale,
+                        month = YearMonth.of(2030, 3),
+                        selectedDate = LocalDate.of(2030, 3, 12),
+                        eventsByDate = events,
+                        tasksByDate = emptyMap(),
+                        onSelect = {},
+                    )
+                }
             }
         }
         composeRule.onRoot().captureRoboImage(shot("grid", variant))

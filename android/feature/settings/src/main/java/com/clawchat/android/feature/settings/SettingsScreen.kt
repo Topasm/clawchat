@@ -2,6 +2,9 @@
 
 package com.clawchat.android.feature.settings
 
+import com.clawchat.android.core.ui.ClawSectionCard
+import com.clawchat.android.core.ui.plusContent
+import com.clawchat.android.core.ui.ClawTopBar
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -13,7 +16,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -42,7 +44,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,7 +66,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.clawchat.android.core.data.model.PairedDevice
 import com.clawchat.android.core.data.WorkspaceMode
-import com.clawchat.android.core.ui.ClawTopBarColors
 import com.clawchat.android.core.ui.localizedErrorMessage
 import com.clawchat.android.core.ui.theme.AccentColor
 import com.clawchat.android.core.ui.update.AppUpdateSection
@@ -96,7 +96,7 @@ fun SettingsScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
+            ClawTopBar(
                 title = {
                     Text(
                         stringResource(R.string.settings_title),
@@ -112,16 +112,13 @@ fun SettingsScreen(
                         )
                     }
                 },
-                colors = ClawTopBarColors(),
             )
         },
     ) { padding ->
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = padding.plusContent(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
                 WorkspaceModeSection(
@@ -247,7 +244,6 @@ fun SettingsScreen(
                     SettingsSection(
                         title = stringResource(R.string.settings_account),
                         subtitle = stringResource(R.string.settings_account_description),
-                        showDivider = false,
                     ) {
                         TextButton(
                             modifier = Modifier.fillMaxWidth(),
@@ -464,53 +460,41 @@ private fun SettingsSection(
     title: String,
     subtitle: String? = null,
     count: Int? = null,
-    showDivider: Boolean = true,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-                .padding(vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+    ClawSectionCard(onClick = onClick) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(1.dp),
             ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(1.dp),
-                ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                if (!subtitle.isNullOrBlank()) {
                     Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    if (!subtitle.isNullOrBlank()) {
-                        Text(
-                            text = subtitle,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                if (count != null) {
-                    Text(
-                        text = count.toString(),
-                        style = MaterialTheme.typography.labelMedium,
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
-            content()
+            if (count != null) {
+                Text(
+                    text = count.toString(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
-        if (showDivider) {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        }
+        content()
     }
 }
 

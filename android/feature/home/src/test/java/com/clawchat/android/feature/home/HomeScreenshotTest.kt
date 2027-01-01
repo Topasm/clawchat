@@ -75,6 +75,8 @@ class HomeScreenshotTest {
                         onOpenChat = {},
                         onOpenSettings = {},
                         onOpenSearch = {},
+                        onNewTask = {},
+                        selected = HomePlace.TODAY,
                     )
                 }
             }

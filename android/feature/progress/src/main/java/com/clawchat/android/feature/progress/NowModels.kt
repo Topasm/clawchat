@@ -2,6 +2,7 @@ package com.clawchat.android.feature.progress
 
 import com.clawchat.android.core.data.model.AgentRun
 import com.clawchat.android.core.data.model.AgentRunStatus
+import com.clawchat.android.core.data.model.awaitingRetry
 import com.clawchat.android.core.data.model.ReviewItem
 import com.clawchat.android.core.data.model.ReviewRiskLevel
 import com.clawchat.android.core.data.model.ReviewStatus
@@ -78,9 +79,7 @@ fun buildNowContent(
         .filter { it.subjectType == ReviewSubjectType.AGENT_RUN }
         .map(ReviewItem::subjectId)
         .toSet()
-    val latestAttemptByAgentTask = runs
-        .groupingBy(AgentRun::agentTaskId)
-        .fold(Int.MIN_VALUE) { latest, run -> maxOf(latest, run.attempt) }
+    val retryRunIds = runs.awaitingRetry().map(AgentRun::id).toSet()
 
     val todoItems = todos.mapNotNull { todo ->
         val action = todo.nowAction() ?: return@mapNotNull null
@@ -130,9 +129,7 @@ fun buildNowContent(
                 if (run.id in reviewedRunIds) return@mapNotNull null
                 NowAction.APPROVE
             }
-            AgentRunStatus.FAILED -> if (
-                run.canRetry && run.attempt == latestAttemptByAgentTask[run.agentTaskId]
-            ) {
+            AgentRunStatus.FAILED -> if (run.id in retryRunIds) {
                 NowAction.RETRY
             } else {
                 return@mapNotNull null

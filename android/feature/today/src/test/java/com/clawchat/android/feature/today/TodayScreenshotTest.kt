@@ -51,6 +51,7 @@ class TodayScreenshotTest {
             Event(id = "e1", title = "Design review", startTime = "2026-10-03T14:00:00Z", endTime = "2026-10-03T15:00:00Z"),
         ),
         reviewCount = 2,
+        waitingCount = 1,
         runCount = 1,
         suggestions = listOf(
             TodaySuggestion(

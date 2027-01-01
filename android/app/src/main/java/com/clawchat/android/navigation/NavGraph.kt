@@ -1,24 +1,31 @@
 package com.clawchat.android.navigation
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -26,10 +33,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.clawchat.android.R
@@ -37,15 +47,24 @@ import com.clawchat.android.core.data.WorkspaceMode
 import com.clawchat.android.core.data.model.ReviewSubjectType
 import com.clawchat.android.core.data.repository.SearchType
 import com.clawchat.android.core.notification.PushStatus
-import com.clawchat.android.core.ui.ClawFab
+import com.clawchat.android.core.ui.ClawMenu
 import com.clawchat.android.core.ui.ClawMotion
-import com.clawchat.android.core.ui.LocalNavigateHome
+import com.clawchat.android.core.ui.ClawPushDrawer
+import com.clawchat.android.core.ui.ClawTab
+import com.clawchat.android.core.ui.ClawTabBar
+import com.clawchat.android.core.ui.LocalClawMenu
+import com.clawchat.android.core.ui.LocalFloatingBarSpace
 import com.clawchat.android.core.ui.LocalPrimaryActionHost
+import com.clawchat.android.core.ui.PrimaryAction
 import com.clawchat.android.core.ui.PrimaryActionHost
+import com.clawchat.android.core.ui.TaskCreateSheet
 import com.clawchat.android.core.ui.icons.ClawIcons
 import com.clawchat.android.feature.chat.ChatScreen
 import com.clawchat.android.feature.devices.DevicesScreen
+import com.clawchat.android.feature.home.HomeIcons
+import com.clawchat.android.feature.home.HomePlace
 import com.clawchat.android.feature.home.HomeScreen
+import com.clawchat.android.feature.home.HomeViewModel
 import com.clawchat.android.feature.inbox.InboxScreen
 import com.clawchat.android.feature.onboarding.OnboardingScreen
 import com.clawchat.android.feature.planner.PlannerPage
@@ -57,11 +76,13 @@ import com.clawchat.android.feature.search.SearchScreen
 import com.clawchat.android.feature.settings.SettingsScreen
 import com.clawchat.android.feature.tasks.ProjectPlanScreen
 import com.clawchat.android.feature.tasks.TasksScreen
+import kotlinx.coroutines.launch
+import com.clawchat.android.feature.home.R as HomeR
 
 /**
- * The home list is the start destination of a configured workspace and every
- * other screen is pushed on top of it, so Android's Back returns to Home and
- * the "‹ Home" button in a top bar pops straight to it.
+ * Today is the start destination of a configured workspace and every other
+ * screen is pushed on top of it. The floating tab bar holds the places used
+ * most; the drawer behind the menu button lists them all.
  */
 @Composable
 fun ClawChatNavGraph(
@@ -106,11 +127,25 @@ fun ClawChatNavGraph(
         onDeepLinkHandled()
     }
 
-    /** Home is normally underneath; after a deep link that popped it, push it fresh. */
-    val navigateHome: () -> Unit = {
-        if (!navController.popBackStack(NavRoute.Home.route, inclusive = false)) {
-            navController.navigate(NavRoute.Home.route) { launchSingleTop = true }
+    val scope = rememberCoroutineScope()
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    // Owned here, not by the drawer, so the menu button can say that something waits.
+    val homeViewModel: HomeViewModel = hiltViewModel()
+    val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(workspaceMode) { homeViewModel.refresh() }
+
+    /** Today stays at the bottom of the stack, so Back from any place returns to it. */
+    val openPlace: (String) -> Unit = { route ->
+        if (NavigationCapabilities.canOpen(workspaceMode, route)) {
+            navController.navigate(route) {
+                popUpTo(navController.graph.findStartDestination().id)
+                launchSingleTop = true
+            }
         }
+    }
+    val openPlanner: (PlannerPage) -> Unit = { page ->
+        plannerPage = page
+        openPlace(NavRoute.Today.route)
     }
     val open: (String) -> Unit = { route ->
         if (NavigationCapabilities.canOpen(workspaceMode, route)) {
@@ -141,65 +176,65 @@ fun ClawChatNavGraph(
         }
     }
 
+    val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
+    val currentTab = NavigationCapabilities.tabOf(workspaceMode, currentRoute)
+    // A list registers what + adds and its detail does not, so the bar leaves with the list.
+    // Progress opens its details elsewhere and adds nothing of its own, so + makes a task there.
+    val onProgress = currentTab == NavRoute.Progress.route
+    val showTabs = currentTab != null && (onProgress || primaryActions.action != null)
+    var creatingTask by rememberSaveable { mutableStateOf(false) }
+    val newTaskLabel = stringResource(HomeR.string.home_cd_new_task)
+    val menu = ClawMenu(hasNews = homeState.checkCount > 0) { scope.launch { drawerState.open() } }
+    val closeMenuThen: (() -> Unit) -> Unit = { go ->
+        scope.launch { drawerState.close() }
+        go()
+    }
+
     CompositionLocalProvider(
-        LocalNavigateHome provides navigateHome,
+        LocalClawMenu provides menu.takeIf { workspaceMode != WorkspaceMode.UNCONFIGURED },
         LocalPrimaryActionHost provides primaryActions,
+        LocalFloatingBarSpace provides if (showTabs) TAB_BAR_SPACE else 0.dp,
     ) {
-    Scaffold(
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        floatingActionButton = {
-            // The one + button: whichever list is showing says what it adds.
-            primaryActions.action?.let { action ->
-                ClawFab(
-                    onClick = action.onClick,
-                    contentDescription = action.contentDescription,
-                    modifier = Modifier.navigationBarsPadding(),
-                )
-            }
+    ClawPushDrawer(
+        drawerState = drawerState,
+        drawerContent = {
+            HomeScreen(
+                showServerFeatures = workspaceMode == WorkspaceMode.SERVER,
+                isLocalOnly = workspaceMode == WorkspaceMode.LOCAL,
+                selected = homePlace(currentRoute, plannerPage),
+                onOpenInbox = { closeMenuThen { openPlace(NavRoute.Inbox.route) } },
+                onOpenToday = { closeMenuThen { openPlanner(PlannerPage.TODAY) } },
+                onOpenSchedule = { closeMenuThen { openPlanner(PlannerPage.MONTH) } },
+                onOpenTasks = { closeMenuThen { openPlace(NavRoute.Tasks.route) } },
+                onOpenProgress = { closeMenuThen { openPlace(NavRoute.Progress.route) } },
+                onOpenProject = { id -> closeMenuThen { openPlace(NavRoute.Projects.forProject(id)) } },
+                onOpenAllProjects = { closeMenuThen { openPlace(NavRoute.Projects.route) } },
+                onOpenChat = { closeMenuThen { openPlace(NavRoute.Chat.route) } },
+                onOpenSettings = { closeMenuThen { open(NavRoute.Settings.route) } },
+                onOpenSearch = { closeMenuThen(navigateToSearch) },
+                viewModel = homeViewModel,
+            )
         },
-    ) { rootPadding ->
+    ) {
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    Box {
         NavHost(
             navController = navController,
             startDestination = startDestination,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(rootPadding)
-                .consumeWindowInsets(rootPadding),
+            modifier = Modifier.fillMaxSize(),
             enterTransition = { ClawMotion.navEnter() },
             exitTransition = { ClawMotion.navExit() },
             popEnterTransition = { ClawMotion.navPopEnter() },
             popExitTransition = { ClawMotion.navPopExit() },
         ) {
             composable(NavRoute.Onboarding.route) {
-                val toHome = {
-                    navController.navigate(NavRoute.Home.route) {
+                val toToday = {
+                    navController.navigate(NavRoute.Today.route) {
                         popUpTo(NavRoute.Onboarding.route) { inclusive = true }
                         launchSingleTop = true
                     }
                 }
-                OnboardingScreen(onComplete = toHome, onSkip = toHome)
-            }
-            composable(NavRoute.Home.route) {
-                HomeScreen(
-                    showServerFeatures = workspaceMode == WorkspaceMode.SERVER,
-                    isLocalOnly = workspaceMode == WorkspaceMode.LOCAL,
-                    onOpenInbox = { open(NavRoute.Inbox.route) },
-                    onOpenToday = {
-                        plannerPage = PlannerPage.TODAY
-                        open(NavRoute.Today.route)
-                    },
-                    onOpenSchedule = {
-                        plannerPage = PlannerPage.MONTH
-                        open(NavRoute.Calendar.route)
-                    },
-                    onOpenTasks = { open(NavRoute.Tasks.route) },
-                    onOpenProgress = { open(NavRoute.Progress.route) },
-                    onOpenProject = { projectId -> open(NavRoute.Projects.forProject(projectId)) },
-                    onOpenAllProjects = { open(NavRoute.Projects.route) },
-                    onOpenChat = { open(NavRoute.Chat.route) },
-                    onOpenSettings = { open(NavRoute.Settings.route) },
-                    onOpenSearch = navigateToSearch,
-                )
+                OnboardingScreen(onComplete = toToday, onSkip = toToday)
             }
             composable(NavRoute.Today.route) {
                 PlannerScreen(
@@ -207,6 +242,7 @@ fun ClawChatNavGraph(
                     showAgentFeatures = workspaceMode == WorkspaceMode.SERVER,
                     onNavigateToReview = { navigateToReview(null) },
                     onNavigateToRuns = navigateToRuns,
+                    onNavigateToProgress = { openPlace(NavRoute.Progress.route) },
                     onNavigateToSearch = navigateToSearch,
                     onOpenTask = openTask,
                     onPageChanged = { plannerPage = it },
@@ -236,6 +272,7 @@ fun ClawChatNavGraph(
                     showAgentFeatures = workspaceMode == WorkspaceMode.SERVER,
                     onNavigateToReview = { navigateToReview(null) },
                     onNavigateToRuns = navigateToRuns,
+                    onNavigateToProgress = { openPlace(NavRoute.Progress.route) },
                     onNavigateToSearch = navigateToSearch,
                     onOpenTask = openTask,
                     onPageChanged = { plannerPage = it },
@@ -293,6 +330,7 @@ fun ClawChatNavGraph(
                     onConnectWorkspace = openConnectionSetup,
                 ) {
                     ProgressScreen(
+                        onBackToToday = { openPlanner(PlannerPage.TODAY) },
                         onOpenSearch = navigateToSearch,
                         onOpenReview = { reviewId -> navigateToReview(reviewId) },
                         onOpenRun = openRun,
@@ -427,8 +465,62 @@ fun ClawChatNavGraph(
                 )
             }
         }
+        AnimatedVisibility(
+            visible = showTabs,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = fadeIn(tween(ClawMotion.EnterMillis)) + slideInVertically(tween(ClawMotion.EnterMillis)) { it / 2 },
+            exit = fadeOut(tween(ClawMotion.ExitMillis)) + slideOutVertically(tween(ClawMotion.ExitMillis)) { it / 2 },
+        ) {
+            val tabs = NavigationCapabilities.tabRoutes(workspaceMode)
+            ClawTabBar(
+                tabs = tabs.map { tabFor(it, hasNews = homeState.checkCount > 0) },
+                selectedIndex = tabs.indexOf(currentTab),
+                onSelect = { index ->
+                    when (val route = tabs[index]) {
+                        NavRoute.Today.route -> openPlanner(PlannerPage.TODAY)
+                        currentTab -> Unit
+                        else -> openPlace(route)
+                    }
+                },
+                action = if (onProgress) PrimaryAction(newTaskLabel) { creatingTask = true } else primaryActions.action,
+            )
+        }
+        if (creatingTask) {
+            TaskCreateSheet(
+                onDismiss = { creatingTask = false },
+                onCreate = { data ->
+                    homeViewModel.createTask(data)
+                    creatingTask = false
+                },
+            )
+        }
     }
     }
+    }
+    }
+}
+
+/** What the tab bar covers at the bottom of a list, for snackbars to stay above. */
+private val TAB_BAR_SPACE = 80.dp
+
+@Composable
+private fun tabFor(route: String, hasNews: Boolean): ClawTab = when (route) {
+    NavRoute.Tasks.route -> ClawTab(stringResource(HomeR.string.home_tasks), HomeIcons.List)
+    NavRoute.Progress.route -> ClawTab(stringResource(HomeR.string.home_progress), HomeIcons.Clock, hasNews)
+    NavRoute.Chat.route -> ClawTab(stringResource(HomeR.string.home_chat), HomeIcons.Chat)
+    else -> ClawTab(stringResource(HomeR.string.home_today), HomeIcons.Star)
+}
+
+/** The drawer row for what is on screen, or null for a screen that is not one of its rows. */
+private fun homePlace(route: String?, plannerPage: PlannerPage): HomePlace? = when (route?.substringBefore('?')) {
+    NavRoute.Inbox.route -> HomePlace.INBOX
+    NavRoute.Today.route, NavRoute.Calendar.route ->
+        if (plannerPage == PlannerPage.TODAY) HomePlace.TODAY else HomePlace.SCHEDULE
+    NavRoute.Tasks.route -> HomePlace.TASKS
+    NavRoute.Progress.route -> HomePlace.PROGRESS
+    NavRoute.Projects.route -> HomePlace.PROJECTS
+    NavRoute.Chat.route -> HomePlace.CHAT
+    else -> null
 }
 
 /** A server screen reached by deep link in a local workspace: offer the connection instead. */

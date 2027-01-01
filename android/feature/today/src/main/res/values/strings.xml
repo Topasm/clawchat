@@ -45,7 +45,11 @@
         <item quantity="one">%1$d day before</item>
         <item quantity="other">%1$d days before</item>
     </plurals>
-    <string name="today_agent_line">Review %1$d · Running %2$d</string>
+    <string name="today_needs_you">Needs you %1$d</string>
+    <string name="today_needs_answer">%1$d to answer</string>
+    <string name="today_needs_review">%1$d to review</string>
+    <string name="today_needs_decision">%1$d to decide</string>
+    <string name="today_agent_line">Running %1$d</string>
     <string name="today_agent_line_open">Open</string>
     <string name="today_agent_line_closed">Closed</string>
     <string name="today_suggestion_line">%1$s: %2$s</string>

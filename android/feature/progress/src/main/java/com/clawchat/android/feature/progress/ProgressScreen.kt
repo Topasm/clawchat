@@ -1,5 +1,9 @@
 package com.clawchat.android.feature.progress
 
+import com.clawchat.android.core.ui.ClawMobileLayout
+import com.clawchat.android.core.ui.plusContent
+import com.clawchat.android.core.ui.ClawPullToRefresh
+import com.clawchat.android.core.ui.ClawTopBar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,14 +13,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -30,9 +31,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,7 +54,6 @@ import com.clawchat.android.core.ui.ClawSectionCard
 import com.clawchat.android.core.ui.ClawSectionHeader
 import com.clawchat.android.core.ui.ClawStatusChip
 import com.clawchat.android.core.ui.ClawTone
-import com.clawchat.android.core.ui.ClawTopBarColors
 import com.clawchat.android.core.ui.localizedErrorMessage
 import kotlinx.coroutines.delay
 
@@ -69,6 +67,7 @@ fun ProgressScreen(
     onOpenRun: (String) -> Unit = {},
     onOpenTask: (String) -> Unit = {},
     viewModel: ProgressViewModel = hiltViewModel(),
+    onBackToToday: (() -> Unit)? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var selectedAction by remember { mutableStateOf<NowItem?>(null) }
@@ -90,8 +89,8 @@ fun ProgressScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                navigationIcon = { com.clawchat.android.core.ui.HomeBackButton() },
+            ClawTopBar(
+                navigationIcon = { com.clawchat.android.core.ui.ClawMenuButton() },
                 title = {
                     Text(
                         text = stringResource(R.string.progress_title),
@@ -107,16 +106,13 @@ fun ProgressScreen(
                         )
                     }
                 },
-                colors = ClawTopBarColors(),
             )
         },
     ) { padding ->
-        PullToRefreshBox(
+        ClawPullToRefresh(
             isRefreshing = state.isRefreshing,
             onRefresh = viewModel::refresh,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
+            topInset = padding.calculateTopPadding(),
         ) {
             when {
                 state.isLoading && !state.hasAnyContent -> Box(
@@ -136,6 +132,8 @@ fun ProgressScreen(
                         selectedAction = item
                     },
                     onRetryPending = viewModel::retryPending,
+                    padding = padding,
+                    onBackToToday = onBackToToday,
                 )
             }
         }
@@ -170,10 +168,12 @@ internal fun ProgressContent(
     onSelectAction: (NowItem) -> Unit,
     onRetryPending: () -> Unit,
     modifier: Modifier = Modifier,
+    padding: PaddingValues = PaddingValues(),
+    onBackToToday: (() -> Unit)? = null,
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 28.dp),
+        contentPadding = padding.plusContent(bottom = ClawMobileLayout.TabBarClearance),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (!state.isConnected || state.pendingSyncCount > 0) item(key = "connection") {
@@ -238,6 +238,8 @@ internal fun ProgressContent(
                 ClawEmptyState(
                     title = stringResource(R.string.progress_empty_title),
                     description = stringResource(R.string.progress_empty_description),
+                    actionLabel = onBackToToday?.let { stringResource(R.string.progress_empty_action) },
+                    onActionClick = onBackToToday,
                 )
             }
         }
@@ -245,6 +247,7 @@ internal fun ProgressContent(
         if (state.attentionItems.isNotEmpty()) {
             item(key = "attention_header") {
                 ClawSectionHeader(
+                    modifier = Modifier.padding(horizontal = 16.dp),
                     title = stringResource(R.string.progress_attention_title),
                     subtitle = stringResource(R.string.progress_attention_description),
                 )

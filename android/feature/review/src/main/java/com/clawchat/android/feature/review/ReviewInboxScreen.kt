@@ -1,5 +1,6 @@
 package com.clawchat.android.feature.review
 
+import com.clawchat.android.core.ui.ClawTopBar
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,7 +33,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -65,7 +65,6 @@ import com.clawchat.android.core.ui.ClawListItemSurface
 import com.clawchat.android.core.ui.ClawSectionCard
 import com.clawchat.android.core.ui.ClawStatusChip
 import com.clawchat.android.core.ui.ClawTone
-import com.clawchat.android.core.ui.ClawTopBarColors
 import com.clawchat.android.core.ui.TaskStageBar
 import com.clawchat.android.core.ui.localizedErrorMessage
 import kotlinx.serialization.json.jsonPrimitive
@@ -117,7 +116,7 @@ fun ReviewInboxScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
+            ClawTopBar(
                 title = {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
@@ -161,8 +160,8 @@ fun ReviewInboxScreen(
                         )
                     }
                 },
-                actions = {
-                    if (selected == null) {
+                actions = if (selected != null) null else {
+                    {
                         IconButton(onClick = viewModel::refresh, enabled = !state.isRefreshing) {
                             Icon(
                                 Icons.Default.Refresh,
@@ -171,7 +170,6 @@ fun ReviewInboxScreen(
                         }
                     }
                 },
-                colors = ClawTopBarColors(),
             )
         },
     ) { padding ->

@@ -1,12 +1,18 @@
 package com.clawchat.android.feature.planner
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import com.clawchat.android.core.ui.ClawMobileLayout
+import com.clawchat.android.core.ui.ClawFloatingSurface
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.selection.selectable
@@ -47,6 +53,7 @@ fun PlannerScreen(
     showAgentFeatures: Boolean = true,
     onNavigateToReview: () -> Unit = {},
     onNavigateToRuns: () -> Unit = {},
+    onNavigateToProgress: () -> Unit = {},
     onNavigateToSearch: () -> Unit = {},
     onOpenTask: (String) -> Unit = {},
     onPageChanged: (PlannerPage) -> Unit = {},
@@ -76,13 +83,15 @@ fun PlannerScreen(
         ) { page ->
             when (PLANNER_PAGE_ORDER[page]) {
                 PlannerPage.TODAY -> TodayScreen(
+                    showTitle = false,
                     showAgentFeatures = showAgentFeatures,
                     onNavigateToReview = onNavigateToReview,
                     onNavigateToRuns = onNavigateToRuns,
+                    onNavigateToProgress = onNavigateToProgress,
                     onNavigateToSearch = onNavigateToSearch,
                     onOpenTask = onOpenTask,
                 )
-                PlannerPage.WEEK -> WeekScreen(onOpenTask = onOpenTask)
+                PlannerPage.WEEK -> WeekScreen(onOpenTask = onOpenTask, showTitle = false)
                 PlannerPage.MONTH -> CalendarScreen(onOpenTask = onOpenTask)
             }
         }
@@ -96,8 +105,13 @@ fun PlannerScreen(
                 }
             },
             modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(start = 12.dp, bottom = 16.dp),
+                // In the title's place, between the pages' menu and search
+                // buttons, so it stays put while the pages move under it.
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .padding(horizontal = 68.dp)
+                .height(ClawMobileLayout.TopBarHeight)
+                .wrapContentHeight(),
         )
     }
 }
@@ -108,12 +122,7 @@ private fun PlannerPageSwitcher(
     onSelect: (PlannerPage) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier = modifier.widthIn(max = 276.dp),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
-        shadowElevation = 6.dp,
-    ) {
+    ClawFloatingSurface(modifier = modifier) {
         Row(
             modifier = Modifier.padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -121,12 +130,12 @@ private fun PlannerPageSwitcher(
             PLANNER_PAGE_ORDER.forEach { page ->
                 val selected = page == selectedPage
                 Surface(
-                    modifier = Modifier.selectable(
+                    modifier = Modifier.clip(CircleShape).selectable(
                         selected = selected,
                         role = Role.Tab,
                         onClick = { onSelect(page) },
                     ),
-                    shape = MaterialTheme.shapes.medium,
+                    shape = CircleShape,
                     color = if (selected) {
                         MaterialTheme.colorScheme.primaryContainer
                     } else {
@@ -140,8 +149,9 @@ private fun PlannerPageSwitcher(
                 ) {
                     Text(
                         text = stringResource(page.labelResource),
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
                     )
                 }
             }

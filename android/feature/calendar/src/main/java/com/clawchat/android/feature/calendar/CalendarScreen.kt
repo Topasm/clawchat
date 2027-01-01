@@ -1,5 +1,8 @@
 package com.clawchat.android.feature.calendar
 
+import com.clawchat.android.core.ui.ClawMobileLayout
+import com.clawchat.android.core.ui.plusContent
+import com.clawchat.android.core.ui.ClawTopBar
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -7,7 +10,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -24,17 +26,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,7 +55,6 @@ import com.clawchat.android.core.ui.ClawListItemSurface
 import com.clawchat.android.core.ui.ClawSectionCard
 import com.clawchat.android.core.ui.ClawStatusChip
 import com.clawchat.android.core.ui.ClawTone
-import com.clawchat.android.core.ui.ClawTopBarColors
 import com.clawchat.android.core.ui.localizedErrorMessage
 import java.time.LocalDate
 import java.time.YearMonth
@@ -86,41 +84,16 @@ fun CalendarScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                navigationIcon = { com.clawchat.android.core.ui.HomeBackButton() },
-                title = {
-                    Text(
-                        state.visibleMonth.format(monthLabelFormatter),
-                        fontWeight = FontWeight.SemiBold,
-                        style = MaterialTheme.typography.titleLarge,
-                    )
-                },
-                actions = {
-                    TextButton(onClick = { viewModel.onAction(CalendarAction.ShowToday) }) {
-                        Text(stringResource(R.string.calendar_today))
-                    }
-                    IconButton(onClick = { viewModel.onAction(CalendarAction.ShowPreviousMonth) }) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                            contentDescription = stringResource(R.string.calendar_previous_month),
-                        )
-                    }
-                    IconButton(onClick = { viewModel.onAction(CalendarAction.ShowNextMonth) }) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = stringResource(R.string.calendar_next_month),
-                        )
-                    }
-                },
-                colors = ClawTopBarColors(),
+            ClawTopBar(
+                navigationIcon = { com.clawchat.android.core.ui.ClawMenuButton() },
+                // The planner puts its page switcher here.
+                title = {},
             )
         },
     ) { padding ->
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 88.dp),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = padding.plusContent(bottom = ClawMobileLayout.TabBarClearance),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (state.isOffline) {
@@ -140,6 +113,12 @@ fun CalendarScreen(
 
             item {
                 ClawSectionCard {
+                    MonthHeader(
+                        label = state.visibleMonth.format(monthLabelFormatter),
+                        onToday = { viewModel.onAction(CalendarAction.ShowToday) },
+                        onPrevious = { viewModel.onAction(CalendarAction.ShowPreviousMonth) },
+                        onNext = { viewModel.onAction(CalendarAction.ShowNextMonth) },
+                    )
                     MonthGrid(
                         locale = locale,
                         month = state.visibleMonth,
@@ -211,6 +190,37 @@ fun CalendarScreen(
 
 /** Wrapper so "create" (a null event) is still a non-null editor state. */
 private data class EditorTarget(val event: Event?)
+
+/** The month and the ways to another one, on the card they change. */
+@Composable
+internal fun MonthHeader(
+    label: String,
+    onToday: () -> Unit,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            label,
+            modifier = Modifier.weight(1f),
+            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.titleLarge,
+        )
+        TextButton(onClick = onToday) { Text(stringResource(R.string.calendar_today)) }
+        IconButton(onClick = onPrevious) {
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                contentDescription = stringResource(R.string.calendar_previous_month),
+            )
+        }
+        IconButton(onClick = onNext) {
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = stringResource(R.string.calendar_next_month),
+            )
+        }
+    }
+}
 
 @Composable
 internal fun MonthGrid(
@@ -322,11 +332,7 @@ private fun DayCell(
                             .size(4.dp)
                             .clip(CircleShape)
                             .background(
-                                if (isSelected) {
-                                    MaterialTheme.colorScheme.onPrimary
-                                } else {
-                                    MaterialTheme.colorScheme.primary
-                                },
+                                MaterialTheme.colorScheme.primary,
                             ),
                     )
                 }

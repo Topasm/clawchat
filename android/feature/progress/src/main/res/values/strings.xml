@@ -15,6 +15,7 @@
     <string name="progress_sync_delayed_description">Your changes are saved and will retry automatically.</string>
     <string name="progress_sync_retry">Retry</string>
     <string name="progress_sync_retrying">Retrying…</string>
+    <string name="progress_empty_action">Back to Today</string>
     <string name="progress_empty_title">Nothing needs you right now</string>
     <string name="progress_empty_description">Questions, review requests, and failures that need your decision appear here.</string>
 

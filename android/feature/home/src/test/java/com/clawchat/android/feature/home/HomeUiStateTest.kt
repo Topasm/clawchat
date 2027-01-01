@@ -14,16 +14,17 @@ import org.junit.Test
 
 class HomeUiStateTest {
     @Test
-    fun `check counts pending reviews and runs waiting for an answer, running counts executing runs`() {
+    fun `check counts pending reviews and runs waiting for an answer or a retry, running counts executing runs`() {
         val reviews = listOf(review("rv1", ReviewStatus.PENDING), review("rv2", ReviewStatus.APPROVED))
         val runs = listOf(
             run("r1", AgentRunStatus.WAITING_INPUT),
             run("r2", AgentRunStatus.WAITING_REVIEW),
             run("r3", AgentRunStatus.QUEUED),
             run("r4", AgentRunStatus.RUNNING),
-            run("r5", AgentRunStatus.FAILED),
+            run("r5", AgentRunStatus.FAILED).copy(todoStatus = TaskStatus.IN_PROGRESS),
+            run("r6", AgentRunStatus.FAILED).copy(todoStatus = TaskStatus.COMPLETED),
         )
-        assertEquals(2 to 2, homeCounts(reviews, runs))
+        assertEquals(3 to 2, homeCounts(reviews, runs))
     }
 
     @Test

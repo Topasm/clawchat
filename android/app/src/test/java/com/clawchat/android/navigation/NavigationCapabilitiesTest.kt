@@ -11,14 +11,14 @@ class NavigationCapabilitiesTest {
         listOf("inbox", "progress", "chat", "projects", "devices", "review", "runs", "runs?run_id=run-1").forEach { route ->
             assertFalse(route, NavigationCapabilities.canOpen(WorkspaceMode.LOCAL, route))
         }
-        listOf("home", "today", "tasks", "calendar", "search", "settings", "onboarding").forEach { route ->
+        listOf("today", "tasks", "calendar", "search", "settings", "onboarding").forEach { route ->
             assertTrue(route, NavigationCapabilities.canOpen(WorkspaceMode.LOCAL, route))
         }
     }
 
     @Test
     fun `server mode opens its list, its detail routes and search`() {
-        listOf("home", "search", "progress", "projects", "inbox", "chat", "devices", "review").forEach { route ->
+        listOf("search", "progress", "projects", "inbox", "chat", "devices", "review").forEach { route ->
             assertTrue(route, NavigationCapabilities.canOpen(WorkspaceMode.SERVER, route))
         }
         assertTrue(NavigationCapabilities.canOpen(WorkspaceMode.SERVER, "review?review_id=review-1"))
@@ -37,7 +37,6 @@ class NavigationCapabilitiesTest {
     @Test
     fun `unconfigured mode exposes onboarding only`() {
         assertTrue(NavigationCapabilities.canOpen(WorkspaceMode.UNCONFIGURED, "onboarding"))
-        assertFalse(NavigationCapabilities.canOpen(WorkspaceMode.UNCONFIGURED, "home"))
         assertFalse(NavigationCapabilities.canOpen(WorkspaceMode.UNCONFIGURED, "today"))
     }
 }
