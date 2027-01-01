@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import RunCard, { isUnsuccessfulRun } from './RunCard';
+import RunCard from './RunCard';
+import { isUnsuccessfulRun } from '../../utils/runRecovery';
 import CliSessionsPanel from './CliSessionsPanel';
 import EmptyState from '../shared/EmptyState';
 import { SpinArrowsIcon } from '../shared/Icons';

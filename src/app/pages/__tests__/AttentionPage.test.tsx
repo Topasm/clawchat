@@ -23,6 +23,7 @@ vi.mock('../../hooks/queries', () => ({
   useRunsAwaitingInputQuery: queryMocks.awaitingInput,
   useReviewsQuery: queryMocks.reviews,
   useAgentRunsQuery: queryMocks.runs,
+  useTodosQuery: () => ({ data: [] }),
   useDecideReview: () => ({ mutate: queryMocks.decide, isPending: false }),
   useResumeAgentRun: () => ({ mutate: queryMocks.resume, isPending: false }),
   useDecideToolCall: () => ({ mutate: queryMocks.decideTool, isPending: false }),
@@ -102,12 +103,16 @@ const reviewItem = {
   metadata: { run_id: 'run-2' },
 } as ReviewItemResponse;
 
-function renderPage() {
-  return render(
-    <MemoryRouter initialEntries={['/attention']}>
+function page(path = '/attention') {
+  return (
+    <MemoryRouter initialEntries={[path]}>
       <AttentionPage />
-    </MemoryRouter>,
+    </MemoryRouter>
   );
+}
+
+function renderPage(path?: string) {
+  return render(page(path));
 }
 
 describe('AttentionPage', () => {
@@ -148,6 +153,7 @@ describe('AttentionPage', () => {
     const failed = run({
       id: 'run-3',
       status: 'failed',
+      todo_id: 'task-3',
       todo_title: 'Sync the vault',
       error: 'No heartbeat for 10 minutes',
       conversation_id: 'conv-3',
@@ -192,6 +198,42 @@ describe('AttentionPage', () => {
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Open thread' })[0]);
     expect(routerMocks.navigate).toHaveBeenCalledWith('/chats/conv-1');
+  });
+
+  it('moves on to the next item when the one in hand is settled, then back to Today', () => {
+    const waiting = run({});
+    queryMocks.awaitingInput.mockReturnValue({ data: [waiting], isLoading: false });
+    queryMocks.reviews.mockReturnValue({ data: [reviewItem], isLoading: false });
+    const { rerender, container } = renderPage();
+    const item = (id: string) => container.querySelector(`[data-queue-item="${id}"]`);
+
+    screen.getByLabelText('Your answer').focus();
+    queryMocks.awaitingInput.mockReturnValue({ data: [], isLoading: false });
+    rerender(page());
+    expect(item('review-1')).toHaveFocus();
+
+    queryMocks.reviews.mockReturnValue({ data: [], isLoading: false });
+    rerender(page());
+    const back = screen.getByRole('button', { name: 'Back to Today' });
+    expect(back).toHaveFocus();
+    fireEvent.click(back);
+    expect(routerMocks.navigate).toHaveBeenCalledWith('/schedule/today');
+  });
+
+  it('leaves focus alone when the list changes by itself', () => {
+    queryMocks.awaitingInput.mockReturnValue({ data: [run({})], isLoading: false });
+    queryMocks.reviews.mockReturnValue({ data: [reviewItem], isLoading: false });
+    const { rerender } = renderPage();
+    queryMocks.awaitingInput.mockReturnValue({ data: [], isLoading: false });
+    rerender(page());
+    expect(document.body).toHaveFocus();
+  });
+
+  it('opens at the item Today named', () => {
+    queryMocks.awaitingInput.mockReturnValue({ data: [run({})], isLoading: false });
+    queryMocks.reviews.mockReturnValue({ data: [reviewItem], isLoading: false });
+    const { container } = renderPage('/attention?item=review-1');
+    expect(container.querySelector('[data-queue-item="review-1"]')).toHaveFocus();
   });
 
   it('asks before a tool runs instead of offering a follow-up', () => {

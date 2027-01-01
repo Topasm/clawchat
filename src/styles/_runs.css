@@ -2,7 +2,7 @@
 .cc-cli-sessions {
   padding: 16px;
   border: 1px solid var(--cc-border-subtle);
-  border-radius: var(--cc-radius-panel);
+  border-radius: var(--cc-radius-card);
 }
 .cc-cli-sessions h2 {
   margin: 0;
@@ -126,27 +126,20 @@
 }
 .cc-run-list {
   display: grid;
-  gap: 0;
-  border-top: 1px solid var(--cc-border-subtle);
-  border-bottom: 1px solid var(--cc-border-subtle);
+  gap: 12px;
 }
 .cc-run-card {
-  padding: 14px 12px;
-  border: 0;
-  border-bottom: 1px solid var(--cc-border-subtle);
-  border-left: 2px solid var(--cc-text-tertiary);
-  border-radius: var(--cc-radius-panel);
-  background: transparent;
-}
-.cc-run-card:last-child {
-  border-bottom: 0;
+  padding: 16px 20px;
+  border: 1px solid var(--cc-border-subtle);
+  border-radius: var(--cc-radius-card);
+  background: var(--cc-card-surface);
 }
 /* Only the two exceptions get a colour; every other state reads from its step. */
 .cc-run-card--waiting_input {
-  border-left-color: var(--cc-warning);
+  border-color: color-mix(in srgb, var(--cc-warning) 55%, var(--cc-border));
 }
 .cc-run-card--failed {
-  border-left-color: var(--cc-error);
+  border-color: color-mix(in srgb, var(--cc-error) 55%, var(--cc-border));
 }
 .cc-run-card__header,
 .cc-run-card__status-line,
@@ -302,11 +295,15 @@
 }
 
 .cc-project-workspace__section {
-  border-top: 1px solid var(--cc-border-subtle);
-  border-bottom: 1px solid var(--cc-border-subtle);
-  border-radius: var(--cc-radius-panel);
-  background: transparent;
+  border: 1px solid var(--cc-border-subtle);
+  border-radius: var(--cc-radius-card);
+  background: var(--cc-card-surface);
   overflow: hidden;
+}
+/* A line of text straight in the card keeps the card's inset. */
+.cc-project-workspace__section > .cc-project-workspace__hint {
+  margin: 0;
+  padding: 12px 16px;
 }
 .cc-project-workspace__section-header {
   display: flex;

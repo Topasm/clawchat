@@ -92,6 +92,8 @@ src/
 │   │   ├── useKanbanDragDrop.ts     # Kanban drag-and-drop logic
 │   │   ├── useKanbanFilters.ts      # Kanban filter/sort via useMemo
 │   │   ├── useKanbanKeyboardNav.ts  # Kanban keyboard navigation
+│   │   ├── useAdvanceToNext.ts      # Hands focus to the next item once one is settled
+│   │   ├── useNeedsYou.ts           # What waits on the user, counted once for every screen
 │   │   ├── useNetworkStatus.ts      # Network connectivity detection
 │   │   ├── usePairing.ts           # Device pairing flow
 │   │   ├── usePlatform.ts           # Platform detection (mobile/desktop/web)
@@ -102,6 +104,7 @@ src/
 │   │   ├── useTodayHotkeys.ts       # Today page keyboard shortcuts
 │   │   ├── useTodayProgress.ts      # Today progress calculation
 │   │   ├── useTouchSelect.ts        # Touch-based multi-select
+│   │   ├── useVisitTracker.ts       # When this window was last looked at
 │   │   ├── useWebSocket.ts          # WebSocket connection + real-time events
 │   │   └── queries/
 │   │       ├── useChatQueries.ts    # React Query hooks for chat data

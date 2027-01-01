@@ -36,6 +36,50 @@
   gap: 10px;
 }
 
+/* Reading width: a decision is easier to read than a full-screen line. */
+.cc-attention-page {
+  gap: var(--cc-space-2);
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.cc-attention-page > .cc-page-header {
+  min-height: 0;
+  margin-bottom: 0;
+}
+
+/* Takes focus when it is its turn, so the card itself shows the ring. */
+.cc-queue-item {
+  min-width: 0;
+  border-radius: var(--cc-radius-card);
+  scroll-margin: 64px 0 24px;
+}
+
+.cc-queue-item:focus {
+  outline: 2px solid var(--cc-primary);
+  outline-offset: 2px;
+}
+
+/* The end of the queue: the way back, and what is next. */
+.cc-attention-clear {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-bottom: var(--cc-space-5);
+  border: 1px solid var(--cc-border-subtle);
+  border-radius: var(--cc-radius-card);
+  background: var(--cc-card-surface);
+}
+
+.cc-attention-clear .cc-empty {
+  padding: 36px 32px 20px;
+}
+
+.cc-attention-clear .cc-today-next {
+  width: min(420px, calc(100% - 32px));
+  margin-top: var(--cc-space-4);
+}
+
 /* Attention page: sections of what has stopped for the user */
 .cc-attention-section {
   margin-top: 16px;
@@ -46,8 +90,7 @@
   align-items: baseline;
   gap: 8px;
   margin: 0 0 10px;
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--cc-border);
+  padding: 0 4px;
   color: var(--cc-link);
   font-size: 13px;
   font-weight: 700;
@@ -109,8 +152,10 @@
    can be switched from the bottom of a long run log. */
 .cc-attention-views {
   position: sticky;
-  top: 0;
+  /* Sticks inside the page's own padding; the shadow covers what is above. */
+  top: calc(-1 * var(--cc-space-2));
   z-index: 5;
+  box-shadow: 0 calc(-1 * var(--cc-space-4)) 0 var(--cc-background);
   display: flex;
   margin: calc(-1 * var(--cc-space-2)) 0 var(--cc-space-2);
   padding: var(--cc-space-2) 0;
@@ -120,8 +165,8 @@
 .cc-attention-views__group {
   display: inline-flex;
   gap: 2px;
-  padding: 2px;
-  border-radius: var(--cc-radius-md);
+  padding: 3px;
+  border-radius: var(--cc-radius-pill);
   background: var(--cc-surface-secondary);
 }
 
@@ -132,7 +177,7 @@
   min-height: 28px;
   padding: 2px 12px;
   border: 0;
-  border-radius: var(--cc-radius-control);
+  border-radius: var(--cc-radius-pill);
   background: transparent;
   color: var(--cc-text-secondary);
   font-size: 12px;
@@ -187,19 +232,13 @@
 }
 .cc-review-list {
   display: grid;
-  gap: 0;
-  border-top: 1px solid var(--cc-border-subtle);
-  border-bottom: 1px solid var(--cc-border-subtle);
+  gap: 12px;
 }
 .cc-review-card {
-  padding: 14px 12px;
-  border: 0;
-  border-bottom: 1px solid var(--cc-border-subtle);
-  border-radius: var(--cc-radius-panel);
-  background: transparent;
-}
-.cc-review-card:last-child {
-  border-bottom: 0;
+  padding: 16px 20px;
+  border: 1px solid var(--cc-border-subtle);
+  border-radius: var(--cc-radius-card);
+  background: var(--cc-card-surface);
 }
 .cc-review-card__topline {
   display: flex;

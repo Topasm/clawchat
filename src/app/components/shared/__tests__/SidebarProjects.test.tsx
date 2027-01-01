@@ -14,6 +14,9 @@ const projects = Array.from({ length: 11 }, (_, index) => ({
 vi.mock('../../../hooks/queries', () => ({
   useProjectsQuery: () => ({ data: projects }),
 }));
+vi.mock('../../../hooks/useNeedsYou', () => ({
+  default: () => ({ items: [{ id: 'run-1', projectId: 'p2' }] }),
+}));
 
 describe('SidebarProjects', () => {
   it('lists eight projects and links the rest as "N more"', () => {
@@ -25,5 +28,15 @@ describe('SidebarProjects', () => {
     expect(screen.getByRole('link', { name: /Project 7/ })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Project 8/ })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: '3 more' })).toHaveAttribute('href', '/projects');
+  });
+
+  it('marks only the project an agent stopped in', () => {
+    render(
+      <MemoryRouter>
+        <SidebarProjects collapsed={false} />
+      </MemoryRouter>,
+    );
+    expect(screen.getAllByRole('img', { name: 'Needs you' })).toHaveLength(1);
+    expect(screen.getByRole('link', { name: /Project 2.*Needs you/ })).toBeInTheDocument();
   });
 });

@@ -1,14 +1,16 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import AgentRunReviewOutcomeHandoff from '../components/review/AgentRunReviewOutcomeHandoff';
 import ReviewHistory from '../components/review/ReviewHistory';
 import ReviewItemCard from '../components/review/ReviewItemCard';
-import RunCard, { needsRecoveryDecision } from '../components/runs/RunCard';
+import RunCard from '../components/runs/RunCard';
 import RunsLog from '../components/runs/RunsLog';
 import EmptyState from '../components/shared/EmptyState';
 import { CheckCircleIcon } from '../components/shared/Icons';
 import { ProgressIcon } from '../components/shared/NavIcons';
-import { useAgentRunsQuery, useReviewsQuery, useRunsAwaitingInputQuery } from '../hooks/queries';
+import TodayNext from '../components/today-views/TodayNext';
+import useAdvanceToNext from '../hooks/useAdvanceToNext';
+import useNeedsYou from '../hooks/useNeedsYou';
 import useReviewDecisionHandoff from '../hooks/useReviewDecisionHandoff';
 import type { ReviewStatus } from '../types/api';
 import { translateUi } from '../i18n';
@@ -45,35 +47,46 @@ export default function AttentionPage() {
   const requestedStatus = searchParams.get('status') as ReviewStatus | null;
   const historyStatus: ReviewStatus =
     requestedStatus && REVIEW_STATUSES.includes(requestedStatus) ? requestedStatus : 'approved';
-  const { data: awaitingInput = [], isLoading: loadingInput } = useRunsAwaitingInputQuery();
-  const { data: reviews = [], isLoading: loadingReviews } = useReviewsQuery('pending', projectId);
-  const { data: runs = [], isLoading: loadingRuns } = useAgentRunsQuery(projectId);
+  const { questions, reviews, decisions, runs, isLoading } = useNeedsYou(projectId);
   const { approvedAgentRun, decide, decideItem, dismissApprovedAgentRun } =
     useReviewDecisionHandoff();
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [expandedRun, setExpandedRun] = useState<string | null>(null);
 
-  const questions = useMemo(
-    () => awaitingInput.filter((run) => !projectId || run.project_id === projectId),
-    [awaitingInput, projectId],
-  );
   const pendingReviews = useMemo(
     () => reviews.filter((item) => item.id !== approvedAgentRun?.reviewId),
     [approvedAgentRun?.reviewId, reviews],
   );
-  const decisions = useMemo(() => runs.filter(needsRecoveryDecision), [runs]);
   const executing = useMemo(() => runs.filter((run) => isRunExecuting(run.status)), [runs]);
   // What just ended, minus the failures already listed above for a decision.
   const recent = useMemo(
     () =>
       runs
-        .filter((run) => FINISHED.has(run.status) && !needsRecoveryDecision(run))
+        .filter((run) => FINISHED.has(run.status) && !decisions.includes(run))
         .sort((a, b) => (b.updated_at ?? b.created_at).localeCompare(a.updated_at ?? a.created_at))
         .slice(0, RECENT_RUNS),
-    [runs],
+    [decisions, runs],
   );
-  const isLoading = loadingInput || loadingReviews || loadingRuns;
   const total = questions.length + pendingReviews.length + decisions.length;
+  const queue = useMemo(
+    () => [...questions, ...pendingReviews, ...decisions].map((item) => item.id),
+    [decisions, pendingReviews, questions],
+  );
+  const { containerRef, ...advance } = useAdvanceToNext(queue);
+
+  // Today's card names one item: bring that one into view, once.
+  const wantedItem = searchParams.get('item');
+  const shownItem = useRef<string | null>(null);
+  useEffect(() => {
+    if (!wantedItem || shownItem.current === wantedItem || !queue.includes(wantedItem)) return;
+    const element = Array.from(
+      containerRef.current?.querySelectorAll<HTMLElement>('[data-queue-item]') ?? [],
+    ).find((candidate) => candidate.dataset.queueItem === wantedItem);
+    if (!element) return;
+    shownItem.current = wantedItem;
+    element.scrollIntoView?.({ block: 'start' });
+    element.focus({ preventScroll: true });
+  }, [containerRef, isLoading, queue, wantedItem]);
 
   const toggleRun = (runId: string) =>
     setExpandedRun((current) => (current === runId ? null : runId));
@@ -87,6 +100,7 @@ export default function AttentionPage() {
       if (next === 'now') params.delete('view');
       else params.set('view', next);
       params.delete('run_id');
+      params.delete('item');
     });
   const openRun = (runId: string) =>
     updateParams((params) => {
@@ -174,12 +188,27 @@ export default function AttentionPage() {
         (isLoading ? (
           <div className="cc-project-workspace__loading">{translateUi('Loading…')}</div>
         ) : (
-          <>
+          <div ref={containerRef} {...advance}>
             {total === 0 && (
-              <EmptyState
-                icon={<CheckCircleIcon size={28} />}
-                message={translateUi('Nothing needs you right now.')}
-              />
+              <div className="cc-attention-clear">
+                <EmptyState
+                  icon={<CheckCircleIcon size={28} />}
+                  message={translateUi('Nothing needs you right now.')}
+                />
+                {!projectId && (
+                  <>
+                    <button
+                      type="button"
+                      className="cc-btn cc-btn--primary"
+                      data-queue-clear
+                      onClick={() => navigate('/schedule/today')}
+                    >
+                      {translateUi('Back to Today')}
+                    </button>
+                    <TodayNext />
+                  </>
+                )}
+              </div>
             )}
             {questions.length > 0 && (
               <section
@@ -192,13 +221,19 @@ export default function AttentionPage() {
                 </h2>
                 <div className="cc-run-list">
                   {questions.map((run) => (
-                    <RunCard
+                    <div
                       key={run.id}
-                      run={run}
-                      expanded={expandedRun === run.id}
-                      onToggle={() => toggleRun(run.id)}
-                      onReview={() => undefined}
-                    />
+                      className="cc-queue-item"
+                      data-queue-item={run.id}
+                      tabIndex={-1}
+                    >
+                      <RunCard
+                        run={run}
+                        expanded={expandedRun === run.id}
+                        onToggle={() => toggleRun(run.id)}
+                        onReview={() => undefined}
+                      />
+                    </div>
                   ))}
                 </div>
               </section>
@@ -214,16 +249,22 @@ export default function AttentionPage() {
                 </h2>
                 <div className="cc-review-list">
                   {pendingReviews.map((item) => (
-                    <ReviewItemCard
+                    <div
                       key={item.id}
-                      item={item}
-                      note={notes[item.id] ?? ''}
-                      onNoteChange={(note) =>
-                        setNotes((current) => ({ ...current, [item.id]: note }))
-                      }
-                      onDecide={(decision) => decideItem(item, decision, notes[item.id])}
-                      isDeciding={decide.isPending}
-                    />
+                      className="cc-queue-item"
+                      data-queue-item={item.id}
+                      tabIndex={-1}
+                    >
+                      <ReviewItemCard
+                        item={item}
+                        note={notes[item.id] ?? ''}
+                        onNoteChange={(note) =>
+                          setNotes((current) => ({ ...current, [item.id]: note }))
+                        }
+                        onDecide={(decision) => decideItem(item, decision, notes[item.id])}
+                        isDeciding={decide.isPending}
+                      />
+                    </div>
                   ))}
                 </div>
               </section>
@@ -239,13 +280,19 @@ export default function AttentionPage() {
                 </h2>
                 <div className="cc-run-list">
                   {decisions.map((run) => (
-                    <RunCard
+                    <div
                       key={run.id}
-                      run={run}
-                      expanded={expandedRun === run.id}
-                      onToggle={() => toggleRun(run.id)}
-                      onReview={() => undefined}
-                    />
+                      className="cc-queue-item"
+                      data-queue-item={run.id}
+                      tabIndex={-1}
+                    >
+                      <RunCard
+                        run={run}
+                        expanded={expandedRun === run.id}
+                        onToggle={() => toggleRun(run.id)}
+                        onReview={() => undefined}
+                      />
+                    </div>
                   ))}
                 </div>
               </section>
@@ -302,7 +349,7 @@ export default function AttentionPage() {
                 </ul>
               </section>
             )}
-          </>
+          </div>
         ))}
     </div>
   );

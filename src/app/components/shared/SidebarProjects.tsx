@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom';
 import { useProjectsQuery } from '../../hooks/queries';
+import useNeedsYou from '../../hooks/useNeedsYou';
 import { translateUi, useTranslation } from '../../i18n';
 import type { ProjectResponse } from '../../types/api';
 
@@ -16,11 +17,13 @@ export function projectProgress(
 /**
  * Projects under the main places, each with a ring of how much is done. The
  * heading opens the full projects page; the list keeps the ones being
- * worked on, newest first.
+ * worked on, newest first. A dot marks a project an agent stopped in.
  */
 export default function SidebarProjects({ collapsed }: { collapsed: boolean }) {
   const { t } = useTranslation();
   const { data: projects = [] } = useProjectsQuery();
+  const { items: needsYou } = useNeedsYou();
+  const waiting = new Set(needsYou.map((item) => item.projectId));
   const current = projects.filter(
     (project) => project.status === 'active' || project.status === 'planned',
   );
@@ -56,6 +59,9 @@ export default function SidebarProjects({ collapsed }: { collapsed: boolean }) {
               aria-label={translateUi('{{percent}}% done', { percent: progress })}
             />
             <span className="cc-sidebar__label">{project.title}</span>
+            {waiting.has(project.id) && (
+              <span className="cc-nav-dot" role="img" aria-label={translateUi('Needs you')} />
+            )}
           </NavLink>
         );
       })}

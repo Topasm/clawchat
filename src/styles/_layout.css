@@ -163,6 +163,7 @@
   font-weight: 500;
   color: var(--cc-text);
   margin: 0;
+  border: 1px solid transparent;
   border-radius: var(--cc-radius-row);
   cursor: pointer;
   transition:
@@ -175,6 +176,7 @@
 }
 
 .cc-sidebar--collapsed .cc-nav-item {
+  gap: 0;
   justify-content: center;
   padding: 8px 0;
 }
@@ -203,8 +205,9 @@
 
 .cc-nav-item--active {
   color: var(--cc-text);
+  border-color: var(--cc-border-strong);
   background: var(--cc-surface-secondary);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .cc-nav-icon {
@@ -254,12 +257,15 @@
   gap: 6px;
   min-height: 38px;
   padding: 7px 14px;
-  border-top: 1px solid var(--cc-border-subtle);
-  border-bottom: 1px solid var(--cc-border-subtle);
-  background: color-mix(in srgb, var(--cc-surface-secondary) 62%, var(--cc-surface));
+  border-radius: var(--cc-radius-row);
+  background: transparent;
   font-size: 11px;
   font-weight: 500;
   color: var(--cc-text-tertiary);
+}
+
+.cc-connection-status:not(:disabled):hover {
+  background: var(--cc-surface-secondary);
 }
 
 .cc-connection-status__dot {
@@ -278,10 +284,6 @@
 /* --- Workspace menu (sidebar foot) ------------------------ */
 .cc-workspace-menu {
   position: relative;
-}
-
-.cc-workspace-menu .cc-connection-status {
-  border-bottom: 0;
 }
 
 .cc-workspace-menu .cc-sidebar__label {
@@ -363,9 +365,6 @@
 
 /* What Home is running right now; amber once a run has stopped to ask,
    red while a failure has not been looked at, and "Done" for a moment. */
-.cc-active-runs {
-  border-top: 0;
-}
 .cc-active-runs:disabled {
   cursor: default;
 }
@@ -389,9 +388,6 @@
 }
 
 /* What this machine is doing as a worker: idle, busy (pulsing), or not yet checked in. */
-.cc-worker-status {
-  border-top: 0;
-}
 .cc-worker-status--idle .cc-connection-status__dot {
   background: var(--cc-success);
 }
@@ -673,8 +669,43 @@
   background: var(--cc-border);
 }
 
+/* Projects hang off their heading by a short elbow line. */
 .cc-nav-item--project {
+  overflow: visible;
   font-weight: 500;
+}
+
+.cc-sidebar:not(.cc-sidebar--collapsed) .cc-nav-item--project {
+  margin-left: 22px;
+}
+
+.cc-sidebar:not(.cc-sidebar--collapsed) .cc-nav-item--project::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: -11px;
+  width: 8px;
+  height: calc(50% + 3px);
+  border: solid var(--cc-connector);
+  border-width: 0 0 1px 1px;
+  border-bottom-left-radius: var(--cc-radius-md);
+  pointer-events: none;
+}
+
+/* Something in this project waits on the user. */
+.cc-nav-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--cc-warning);
+}
+
+.cc-sidebar--collapsed .cc-nav-dot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
 }
 
 /* How much of a project is done: a ring filled clockwise. */

@@ -1,6 +1,6 @@
 /* --- Inbox ---------------------------------------------------
  * Two quiet lists: what the Inbox just filed, and what it was unsure
- * about. Rows are separated by rules, not cards; the accent is kept for
+ * about, each a card; the accent is kept for
  * the kind of a filed item and the selection bar.
  */
 .cc-inbox-page {
@@ -26,6 +26,11 @@
 .cc-inbox-section {
   display: grid;
   gap: var(--cc-space-1);
+  min-width: 0;
+  padding: 14px 18px 8px;
+  border: 1px solid var(--cc-border-subtle);
+  border-radius: var(--cc-radius-card);
+  background: var(--cc-card-surface);
 }
 
 .cc-inbox-section__title {
@@ -33,8 +38,7 @@
   align-items: baseline;
   gap: var(--cc-space-2);
   margin: 0;
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--cc-border);
+  padding-bottom: 2px;
   color: var(--cc-link);
   font-size: 13px;
   font-weight: 600;
@@ -66,18 +70,13 @@
   min-height: var(--cc-row-height);
   margin: 0 calc(-1 * var(--cc-space-2));
   padding: var(--cc-space-2);
-  border-bottom: 1px solid var(--cc-border-subtle);
-  border-radius: var(--cc-radius-md);
+  border-radius: var(--cc-radius-row);
   transition: background var(--cc-transition-fast);
 }
 
 /* The whole row answers the pointer, so it is clear the title opens it. */
 .cc-inbox-row:hover {
   background: var(--cc-hover-surface);
-}
-
-.cc-inbox-row:last-child {
-  border-bottom: 0;
 }
 
 .cc-inbox-row--selected {
@@ -315,18 +314,17 @@
   gap: var(--cc-space-3);
   margin-top: var(--cc-space-5);
   padding: var(--cc-space-3) 0;
-  border-top: 1px solid var(--cc-border);
-  background: var(--cc-background);
+  background: linear-gradient(transparent, var(--cc-background) 16px);
 }
 
 .cc-inbox-capture__input {
   flex: 1;
   min-width: 0;
-  min-height: var(--cc-control-height);
-  padding: var(--cc-space-2) var(--cc-space-3);
+  min-height: 46px;
+  padding: 12px 20px;
   border: 1px solid var(--cc-border);
-  border-radius: var(--cc-radius-control);
-  background: var(--cc-surface);
+  border-radius: var(--cc-radius-bar);
+  background: var(--cc-card-surface);
   color: var(--cc-text);
   font: inherit;
   font-size: 14px;
@@ -336,7 +334,7 @@
 }
 
 .cc-inbox-capture__hint {
-  padding-bottom: calc((var(--cc-control-height) - 1em) / 2 - 2px);
+  padding-bottom: 15px;
 }
 
 .cc-inbox-capture__input:focus {

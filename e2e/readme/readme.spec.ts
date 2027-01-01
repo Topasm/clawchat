@@ -84,7 +84,7 @@ test('walkthrough: inbox-to-answer', async ({ page }, testInfo) => {
     await story.frame(page, 'typing', 0.35);
   }
   await page.keyboard.press('Enter');
-  await expect(page.getByText('Ask the venue about the projector')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ask the venue about the projector' })).toBeVisible();
   await settle(page);
   await story.frame(page, 'captured', 1.4);
   // The "Task created" toast would otherwise sit in the corner of every later frame.

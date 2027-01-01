@@ -10,7 +10,7 @@
 .cc-schedule__switcher {
   display: flex;
   justify-content: center;
-  padding: 16px 24px 0;
+  padding: 0 24px var(--cc-space-3);
 }
 
 .cc-calendar {

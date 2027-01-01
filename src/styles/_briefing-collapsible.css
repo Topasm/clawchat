@@ -1,10 +1,9 @@
 /* --- Briefing Collapsible (Today page) -------------------- */
 .cc-briefing-collapsible {
   margin-top: 16px;
-  background: transparent;
-  border-top: 1px solid var(--cc-border-subtle);
-  border-bottom: 1px solid var(--cc-border-subtle);
-  border-radius: var(--cc-radius-panel);
+  background: var(--cc-card-surface);
+  border: 1px solid var(--cc-border-subtle);
+  border-radius: var(--cc-radius-card);
   overflow: hidden;
 }
 
@@ -13,7 +12,7 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  padding: 12px 14px;
+  padding: 14px 18px;
   background: none;
   border: none;
   cursor: pointer;

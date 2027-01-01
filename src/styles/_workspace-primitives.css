@@ -1,5 +1,5 @@
-/* Flat workspace primitives. Content surfaces use dividers and state tints;
-   elevation is reserved for overlays and active drag affordances. */
+/* Workspace primitives. Sections are rounded cards one step off the page,
+   rows inside them keep dividers and state tints; elevation is reserved for overlays and active drag affordances. */
 .cc-pane {
   min-width: 0;
   background: transparent;
@@ -8,9 +8,9 @@
 }
 
 .cc-pane-section {
-  border-top: 1px solid var(--cc-border-subtle);
-  border-bottom: 1px solid var(--cc-border-subtle);
-  border-radius: var(--cc-radius-panel);
+  border: 1px solid var(--cc-border-subtle);
+  border-radius: var(--cc-radius-card);
+  background: var(--cc-card-surface);
   box-shadow: var(--cc-shadow-content);
 }
 
