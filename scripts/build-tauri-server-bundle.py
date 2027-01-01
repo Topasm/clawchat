@@ -121,8 +121,6 @@ def main() -> None:
             "uvicorn",
             "--collect-all",
             "watchfiles",
-            "--collect-submodules",
-            "jose",
             # ``init_db`` runs ``alembic upgrade head`` at startup, so the
             # revision scripts and env.py must travel with the binary, and
             # Alembic resolves its dialect implementations lazily.
