@@ -20,6 +20,7 @@ silently at runtime.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import timezone, tzinfo
 from typing import Any, Protocol
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -67,6 +68,8 @@ class IntentContext:
     #: For handlers that start background work of their own (planning). Absent
     #: in tests that drive a handler directly; such work then runs inline.
     session_factory: Any = None
+    #: Whose wall clock the times in ``params`` are on, and replies are written in.
+    zone: tzinfo = timezone.utc
 
 
 class IntentHandler(Protocol):
@@ -119,14 +122,32 @@ def is_module_intent(intent: str) -> bool:
     return intent in MODULE_INTENTS
 
 
-def find_by_title(items, title: str):
-    """Case-insensitive title substring match; prefers exact match."""
-    title_lower = title.lower()
-    matches = [x for x in items if title_lower in x.title.lower()]
-    if len(matches) == 1:
-        return matches[0]
-    exact = [x for x in matches if x.title.lower() == title_lower]
-    return exact[0] if exact else (matches[0] if matches else None)
+def match_by_title(items, title: str) -> list:
+    """Every item ``title`` may mean: those named exactly so, else those containing it."""
+    wanted = title.strip().casefold()
+    exact = [x for x in items if x.title.strip().casefold() == wanted]
+    return exact or [x for x in items if wanted in x.title.casefold()]
+
+
+#: At most this many names are listed when asking which one was meant.
+_MAX_CHOICES = 5
+
+
+def ask_which(kind: str, action: str, title: str, matches, describe) -> IntentReply:
+    """Ask instead of guessing: the wrong guess may be a deletion.
+
+    The answer arrives as a new message that is classified on its own, so the
+    reply asks for the whole request again rather than for a bare name.
+    """
+    lines = [f"{len(matches)} {kind}s match '{title}':"]
+    lines += [f"- {describe(item)}" for item in matches[:_MAX_CHOICES]]
+    if len(matches) > _MAX_CHOICES:
+        lines.append(f"...and {len(matches) - _MAX_CHOICES} more.")
+    if len({item.title.strip().casefold() for item in matches}) > 1:
+        lines.append(f"Which one should I {action}? Please ask again with its full name.")
+    else:
+        lines.append(f"They share a name, so please open the one you mean to {action} it.")
+    return "\n".join(lines), None
 
 
 # Auto-register builtins on import.

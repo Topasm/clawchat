@@ -50,18 +50,18 @@ async def test_create_and_update_agree_on_the_same_string(db_session):
     await update_todo(_ctx(db_session, title="Symmetry", due_date="2026-09-01"))
     updated = await todo_service.get_todo(db_session, metadata["todo_id"])
 
-    assert created_due == updated.due_date
+    assert created_due.replace(tzinfo=None) == updated.due_date.replace(tzinfo=None)
     assert isinstance(updated.due_date, datetime)
 
 
 @pytest.mark.asyncio
-async def test_create_accepts_a_date_only_string(db_session):
+async def test_create_reads_a_date_only_string_as_the_end_of_that_day(db_session):
     _reply, metadata = await create_todo(
         _ctx(db_session, title="Date only", due_date="2026-12-24")
     )
 
     todo = await todo_service.get_todo(db_session, metadata["todo_id"])
-    assert todo.due_date.replace(tzinfo=None) == datetime(2026, 12, 24, 0, 0)
+    assert todo.due_date.replace(tzinfo=None) == datetime(2026, 12, 24, 23, 59, 59)
 
 
 @pytest.mark.asyncio

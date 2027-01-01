@@ -60,8 +60,12 @@ class RecordingOrchestrator(Orchestrator):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.dispatched: list[str] = []
+        self.timezones: list[str | None] = []
 
-    async def handle_message(self, *, user_id, conversation_id, message_id, content):
+    async def handle_message(
+        self, *, user_id, conversation_id, message_id, content, timezone_name=None
+    ):
+        self.timezones.append(timezone_name)
         self.dispatched.append(message_id)
 
 
@@ -511,3 +515,20 @@ async def test_streaming_chat_delegates_a_task(
     ).scalars().all()
     assert len(stored) == 1
     assert json.loads(stored[0].metadata_json)["action_type"] == "task_delegated"
+
+
+async def test_send_passes_on_the_senders_timezone(
+    client: AsyncClient, auth_headers, chat_runtime
+):
+    conversation_id = await _create_conversation(client, auth_headers)
+    resp = await client.post(
+        "/api/chat/send",
+        headers=auth_headers,
+        json={
+            "conversation_id": conversation_id,
+            "content": "내일 3시 미팅",
+            "timezone": "Asia/Seoul",
+        },
+    )
+    assert resp.status_code == 202
+    assert chat_runtime.timezones == ["Asia/Seoul"]

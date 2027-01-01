@@ -222,6 +222,7 @@ async def suggest_best_time(
     duration_minutes: int = 60,
     preferred_date: datetime | None = None,
     constraints: str | None = None,
+    zone: tzinfo = timezone.utc,
 ) -> list[dict]:
     """Find free slots and use AI to rank the top 3 with reasoning."""
     # Default range: next 5 working days
@@ -229,10 +230,18 @@ async def suggest_best_time(
     range_start = preferred_date or now
     range_end = range_start + timedelta(days=7)
 
-    free_slots = await find_free_slots(db, range_start, range_end, duration_minutes)
+    free_slots = await find_free_slots(
+        db, range_start, range_end, duration_minutes, zone=zone
+    )
 
     if not free_slots:
         return []
+
+    # A slot that begins where an event ends carries the event's UTC; show the
+    # model, and through it the user, one clock only.
+    for slot in free_slots:
+        for edge in ("start", "end"):
+            slot[edge] = datetime.fromisoformat(slot[edge]).astimezone(zone).isoformat()
 
     # Limit to first 10 slots for AI context
     slot_text = "\n".join(
