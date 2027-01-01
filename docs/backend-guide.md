@@ -90,6 +90,7 @@ server/
 │   │                            # intent_classifier, conversation_context,
 │   │                            # intent_handlers/ (per-intent registry)
 │   ├── admin_service.py         # Cross-domain read model: counts, storage, uptime, purge
+│   ├── database_backup.py       # Daily and before-update database copies, retention
 │   ├── search_service.py        # Cross-domain read model: FTS5 full-text search
 │   ├── rate_limiter.py          # Transport-level login/pairing throttles
 │   └── scheduler.py             # Process-wide loops (reminders, briefing, queue flush)
@@ -262,6 +263,8 @@ PORT=8000
 
 # Database (async SQLite)
 DATABASE_URL=sqlite+aiosqlite:///./data/clawchat.db
+AUTO_BACKUP_ENABLED=true                    # Daily copy + one before each schema update
+AUTO_BACKUP_KEEP=7                          # Daily copies to keep
 
 # Authentication
 JWT_SECRET=your-secret-key-change-in-production

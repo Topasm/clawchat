@@ -2,10 +2,10 @@
 
 import asyncio
 import os
-import sqlite3
 import time
 import logging
 from datetime import datetime, timezone, timedelta
+from pathlib import Path
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,6 +19,7 @@ from models.todo import Todo
 from models.event import Event
 from models.agent_task import AgentTask
 from models.attachment import Attachment
+from services import database_backup
 from services.tasks import task_relationship_service
 
 logger = logging.getLogger(__name__)
@@ -209,39 +210,8 @@ async def reindex_fts(db: AsyncSession) -> list[str]:
 
 async def backup_database() -> tuple[str, int]:
     """Copy SQLite DB to a timestamped backup file."""
-    db_path = settings.database_url.split("///")[-1]
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    backup_filename = f"clawchat_backup_{timestamp}.db"
-    backup_dir = os.path.join(os.path.dirname(db_path), "backups")
-    os.makedirs(backup_dir, exist_ok=True)
-    backup_path = os.path.join(backup_dir, backup_filename)
-    await asyncio.to_thread(_copy_sqlite_database, db_path, backup_path)
-    size = os.path.getsize(backup_path)
-    return backup_filename, size
-
-
-def _copy_sqlite_database(source_path: str, backup_path: str) -> None:
-    """Snapshot a live database with SQLite's online backup API.
-
-    Under WAL the recent commits live in ``-wal`` until a checkpoint, so a
-    plain file copy can miss them or catch a page mid-write. The backup API
-    copies one consistent read snapshot without blocking writers. The copy is
-    switched back to a rollback journal so it is a single self-contained file,
-    and only renamed into place once complete.
-    """
-    partial_path = f"{backup_path}.partial"
-    source = sqlite3.connect(source_path, timeout=30)
-    try:
-        destination = sqlite3.connect(partial_path)
-        try:
-            source.backup(destination)
-            destination.execute("PRAGMA journal_mode=DELETE")
-        finally:
-            destination.close()
-    except BaseException:
-        if os.path.exists(partial_path):
-            os.remove(partial_path)
-        raise
-    finally:
-        source.close()
-    os.replace(partial_path, backup_path)
+    db_path = Path(settings.database_url.split("///")[-1])
+    backup = await asyncio.to_thread(
+        database_backup.create_backup, db_path, database_backup.MANUAL_PREFIX
+    )
+    return backup.name, backup.stat().st_size

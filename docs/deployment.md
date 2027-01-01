@@ -114,6 +114,8 @@ is not included in the Docker image.
 | `PORT` | `8000` | Server port |
 | `DEBUG` | `false` | Enable debug mode (verbose logging, auto-reload) |
 | `DATABASE_URL` | `sqlite:///./data/clawchat.db` | SQLite database path |
+| `AUTO_BACKUP_ENABLED` | `true` | Back up the database daily and before a schema update |
+| `AUTO_BACKUP_KEEP` | `7` | How many daily backups to keep |
 | `JWT_SECRET` | *(required)* | Secret key for JWT token signing |
 | `JWT_EXPIRY_HOURS` | `24` | JWT token expiration time |
 | `PIN` | *(required)* | User PIN for authentication |
@@ -181,15 +183,35 @@ BRIEFING_TIME=08:00
 The SQLite database is stored in a Docker named volume (`clawchat-data`) to persist across container restarts and updates.
 
 ```bash
-# Backup database
-docker cp $(docker compose ps -q server):/app/data/clawchat.db ./backup-clawchat.db
-
-# Restore database
-docker cp ./backup-clawchat.db $(docker compose ps -q server):/app/data/clawchat.db
-docker compose restart server
-
 # List volumes
 docker volume ls | grep clawchat
+```
+
+### Backups
+
+The server backs up its own database into a `backups` folder beside it (`/app/data/backups` in Docker):
+
+| File | When | Kept |
+|------|------|------|
+| `clawchat_daily_<time>.db` | Once per day while the server runs | The newest `AUTO_BACKUP_KEEP` (7) |
+| `clawchat_before_update_<revision>_<time>.db` | Before a new version changes the database structure | 3 |
+| `clawchat_backup_<time>.db` | The **Backup** button on the admin screen | Until you delete it |
+
+If the copy before an update fails (a full disk, for example), the server stops without changing the database and says why in its log.
+
+These files hold the database only, not the uploads folder, and they sit on the same disk. Copy them elsewhere now and then to survive a lost disk or volume:
+
+```bash
+docker cp $(docker compose ps -q server):/app/data/backups ./clawchat-backups
+```
+
+To restore, stop the server first. Remove the old `-wal` and `-shm` files too: they belong to the database being replaced. A `clawchat_before_update_` copy holds the older structure, so a newer server updates it again on start; to go back for good, start the previous version.
+
+```bash
+docker compose stop server
+docker compose run --rm --no-deps --entrypoint sh server -c \
+  'cd /app/data && rm -f clawchat.db-wal clawchat.db-shm && cp backups/<file>.db clawchat.db'
+docker compose start server
 ```
 
 ## Local Network Setup

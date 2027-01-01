@@ -10,6 +10,7 @@ from typing import Callable, Mapping
 
 from alembic import command
 from alembic.config import Config
+from alembic.script import ScriptDirectory
 from sqlalchemy import event, inspect, select, text
 from sqlalchemy.engine import Connection, Engine
 from sqlalchemy.exc import DatabaseError
@@ -768,6 +769,37 @@ def _detect_legacy_revision(facts: _SchemaFacts) -> str:
     return results[boundary - 1][0]
 
 
+async def _backup_before_schema_change(state: _StartupSchemaState) -> None:
+    """Keep a copy of the data when this startup is about to change its schema.
+
+    A failed copy stops the startup: nothing has been changed yet, and going on
+    would leave no way back from a migration that goes wrong.
+    """
+    from services import database_backup
+    from services.database_lock import database_file
+
+    database = database_file(settings.database_url)
+    if database is None or not settings.auto_backup_enabled:
+        return
+    if not state.tables - {"alembic_version"}:
+        return  # a new database: nothing to lose
+    head = ScriptDirectory.from_config(_alembic_config()).get_current_head()
+    if state.current_revision == head:
+        return
+    try:
+        path = await asyncio.to_thread(
+            database_backup.backup_before_update, database, state.current_revision
+        )
+    except Exception as error:
+        raise RuntimeError(
+            "Could not back up the database before updating it, so nothing was "
+            f"changed: {error}. Free some disk space or make "
+            f"{database_backup.backup_dir(database)} writable and start again, or "
+            "set AUTO_BACKUP_ENABLED=false to update without a backup."
+        ) from error
+    logger.info("Database backed up to %s before its schema update", path)
+
+
 async def _upgrade_schema_to_head(state: _StartupSchemaState) -> None:
     """Bring the database to the head revision, adopting legacy schemas first."""
     config = _alembic_config()
@@ -1310,6 +1342,7 @@ async def init_db():
             "an empty table over legacy dependency data"
         )
 
+    await _backup_before_schema_change(state)
     await _upgrade_schema_to_head(state)
 
     async with AsyncSession(engine) as session:
