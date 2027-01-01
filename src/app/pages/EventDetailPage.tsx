@@ -1,14 +1,15 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useDebouncedPersist } from '../hooks/useDebouncedPersist';
 import {
-  useEventsQuery,
+  useEventQuery,
   useUpdateEvent,
   useDeleteEvent,
   useDeleteEventOccurrence,
-  queryKeys,
 } from '../hooks/queries';
+import { patchCachedEvent } from '../hooks/queries/eventCache';
+import { eventOnDay } from '../utils/calendarUtils';
 import { formatDateTime } from '../utils/formatters';
 import type { EventResponse, EventUpdate } from '../types/api';
 import { translateUi } from '../i18n';
@@ -37,18 +38,18 @@ export default function EventDetailPage() {
   }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { data: events = [] } = useEventsQuery();
+  const [searchParams] = useSearchParams();
+  const { data: stored, isLoading } = useEventQuery(eventId);
   const updateEventMutation = useUpdateEvent();
   const deleteEventMutation = useDeleteEvent();
   const deleteOccurrenceMutation = useDeleteEventOccurrence();
-  const event = events.find((e) => e.id === eventId);
+  const event = stored && eventOnDay(stored, searchParams.get('date'));
+  const storedTitle = stored?.title;
   const [title, setTitle] = useState(event?.title ?? '');
   const [showDeleteMode, setShowDeleteMode] = useState(false);
   useEffect(() => {
-    if (event) {
-      setTitle(event.title);
-    }
-  }, [event]);
+    if (storedTitle !== undefined) setTitle(storedTitle);
+  }, [storedTitle]);
   const serverUpdateEvent = useCallback(
     (id: string, data: EventUpdate) => {
       updateEventMutation.mutate({ id, data });
@@ -57,9 +58,7 @@ export default function EventDetailPage() {
   );
   const localUpdateEvent = useCallback(
     (id: string, updates: EventUpdate) => {
-      queryClient.setQueryData<EventResponse[]>(queryKeys.events, (old) =>
-        (old ?? []).map((e) => (e.id === id ? ({ ...e, ...updates } as EventResponse) : e)),
-      );
+      patchCachedEvent(queryClient, id, updates as Partial<EventResponse>);
     },
     [queryClient],
   );
@@ -93,6 +92,7 @@ export default function EventDetailPage() {
     }
     navigate('/schedule/today');
   };
+  if (isLoading) return <div className="cc-detail" aria-busy="true" />;
   if (!event) {
     return (
       <div className="cc-detail">

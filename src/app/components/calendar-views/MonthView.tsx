@@ -77,7 +77,11 @@ export default function MonthView({
                   />
                 ))}
                 {visibleEvents.map((ev) => (
-                  <EventPill key={ev.id} event={ev} onClick={(e) => onEventClick(ev, e)} />
+                  <EventPill
+                    key={`${ev.id}|${ev.start_time}`}
+                    event={ev}
+                    onClick={(e) => onEventClick(ev, e)}
+                  />
                 ))}
                 {overflow > 0 && (
                   <span className="cc-calendar__more">

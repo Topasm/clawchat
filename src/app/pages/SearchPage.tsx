@@ -1,7 +1,9 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '../stores/useAuthStore';
-import { useTodosQuery, useEventsQuery, useToggleTodoComplete } from '../hooks/queries';
+import { useTodosQuery, useToggleTodoComplete } from '../hooks/queries';
+import { cachedEvents } from '../hooks/queries/eventCache';
 import apiClient from '../services/apiClient';
 import TaskCard from '../components/shared/TaskCard';
 import EventCard from '../components/shared/EventCard';
@@ -18,7 +20,7 @@ export default function SearchPage() {
   const navigate = useNavigate();
   const serverUrl = useAuthStore((s) => s.serverUrl);
   const { data: todos = [] } = useTodosQuery();
-  const { data: events = [] } = useEventsQuery();
+  const queryClient = useQueryClient();
   const toggleMutation = useToggleTodoComplete();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<ResultType>('all');
@@ -79,7 +81,7 @@ export default function SearchPage() {
         : [];
     const evts =
       filter === 'all' || filter === 'events'
-        ? events.filter(
+        ? cachedEvents(queryClient).filter(
             (e) =>
               e.title.toLowerCase().includes(q) ||
               e.description?.toLowerCase().includes(q) ||
@@ -87,7 +89,7 @@ export default function SearchPage() {
           )
         : [];
     return { tasks, events: evts };
-  }, [q, filter, todos, events]);
+  }, [q, filter, todos, queryClient]);
   // Use server results when available, otherwise fall back to client-side
   const results = serverResults ?? clientResults;
   const totalCount = results.tasks.length + results.events.length;

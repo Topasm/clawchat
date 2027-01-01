@@ -1,11 +1,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import apiClient from '../../services/apiClient';
+import { fetchAllTodos, fetchEvents } from '../../services/fetchAllPages';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { TodayResponseSchema, TodoResponseSchema, EventResponseSchema } from '../../types/schemas';
 import { getGreeting } from '../../utils/formatters';
 import type { TodoResponse, EventResponse } from '../../types/api';
 import { queryKeys } from './queryKeys';
+import { cachedEvents } from './eventCache';
 import { isTerminalTaskStatus } from '../../utils/taskStatus';
 import { isInboxTodo } from '../../utils/inboxState';
 import { localDayQuery, toDateKey } from '../../utils/calendarUtils';
@@ -103,21 +105,17 @@ export default function useTodayData(): TodayData {
         };
       } catch {
         // Fallback: parallel fetch of todos + events
-        const [todosRes, eventsRes] = await Promise.all([
-          apiClient.get('/todos'),
-          apiClient.get('/events'),
-        ]);
-        const todos = z
-          .array(TodoResponseSchema)
-          .parse(todosRes.data?.items ?? todosRes.data ?? []);
-        const events = z
-          .array(EventResponseSchema)
-          .parse(eventsRes.data?.items ?? eventsRes.data ?? []);
-
         const now = new Date();
         const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         const todayEnd = new Date(todayStart);
         todayEnd.setDate(todayEnd.getDate() + 1);
+
+        const [rawTodos, rawEvents] = await Promise.all([
+          fetchAllTodos(),
+          fetchEvents({ from: todayStart, to: todayEnd }),
+        ]);
+        const todos = z.array(TodoResponseSchema).parse(rawTodos);
+        const events = z.array(EventResponseSchema).parse(rawEvents);
 
         return {
           todayTasks: todos.filter((t) => {
@@ -147,8 +145,7 @@ export default function useTodayData(): TodayData {
   // In demo mode (no serverUrl), derive from cache
   if (!serverUrl) {
     const cachedTodos = queryClient.getQueryData<TodoResponse[]>(queryKeys.todos) ?? [];
-    const cachedEvents = queryClient.getQueryData<EventResponse[]>(queryKeys.events) ?? [];
-    const derived = deriveTodayFromCache(cachedTodos, cachedEvents);
+    const derived = deriveTodayFromCache(cachedTodos, cachedEvents(queryClient));
     return {
       ...derived,
       isLoading: false,
@@ -170,8 +167,7 @@ export default function useTodayData(): TodayData {
 
   // While loading or on error, use cache-derived fallback
   const cachedTodos = queryClient.getQueryData<TodoResponse[]>(queryKeys.todos) ?? [];
-  const cachedEvents = queryClient.getQueryData<EventResponse[]>(queryKeys.events) ?? [];
-  const fallback = deriveTodayFromCache(cachedTodos, cachedEvents);
+  const fallback = deriveTodayFromCache(cachedTodos, cachedEvents(queryClient));
   return {
     ...fallback,
     isLoading: query.isLoading,

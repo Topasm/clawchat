@@ -13,7 +13,7 @@ from models.event import Event
 from models.project import Project
 from models.todo import Todo
 from services.calendar import calendar_sync_service
-from services.calendar.recurrence_service import generate_occurrences
+from services.calendar.recurrence_service import first_occurrence_deleted, generate_occurrences
 from utils import apply_model_updates, make_id, serialize_tags
 
 
@@ -49,7 +49,7 @@ async def get_events(
             await db.execute(
                 select(Event)
                 .where(*conditions)
-                .order_by(Event.start_time.asc())
+                .order_by(Event.start_time.asc(), Event.id.asc())
                 .offset((page - 1) * limit)
                 .limit(limit)
             )
@@ -61,9 +61,11 @@ async def get_events(
     # every page, repeating occurrences and overrunning the limit. Build the
     # combined series first, then page it.
     stored = (
-        await db.execute(select(Event).where(*conditions).order_by(Event.start_time.asc()))
+        await db.execute(select(Event).where(*conditions).order_by(Event.start_time.asc(), Event.id.asc()))
     ).scalars().all()
-    results: list[Event | dict] = list(stored)
+    results: list[Event | dict] = [
+        event for event in stored if not first_occurrence_deleted(event)
+    ]
 
     recurring_q = select(Event).where(Event.recurrence_rule != None)  # noqa: E711
     if project_id is not None:

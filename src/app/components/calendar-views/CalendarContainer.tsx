@@ -1,8 +1,15 @@
 import { useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useEventsQuery, useTodosQuery } from '../../hooks/queries';
+import { useEventsInRangeQuery, useTodosQuery } from '../../hooks/queries';
 import useCalendarNavigation from '../../hooks/useCalendarNavigation';
-import { indexEventsByDate, indexTasksByDate } from '../../utils/calendarUtils';
+import {
+  endOfWeek,
+  eventPath,
+  getMonthGrid,
+  indexEventsByDate,
+  indexTasksByDate,
+  startOfWeek,
+} from '../../utils/calendarUtils';
 import type { EventResponse, TodoResponse } from '../../types/api';
 import CalendarCreateDialog from '../shared/CalendarCreateDialog';
 import CalendarHeader from './CalendarHeader';
@@ -19,7 +26,6 @@ export default function CalendarContainer({
   showViewToggle = true,
 }: CalendarContainerProps = {}) {
   const navigate = useNavigate();
-  const { data: events = [] } = useEventsQuery();
   const { data: todos = [] } = useTodosQuery();
 
   const {
@@ -40,13 +46,22 @@ export default function CalendarContainer({
     dialogDate,
   } = useCalendarNavigation(initialView);
 
-  const eventsByDate = useMemo(() => indexEventsByDate(events), [events]);
+  const range = useMemo(() => {
+    if (view === 'week') return { from: startOfWeek(currentDate), to: endOfWeek(currentDate) };
+    const grid = getMonthGrid(year, month);
+    const to = new Date(grid[grid.length - 1]);
+    to.setHours(23, 59, 59, 999);
+    return { from: grid[0], to };
+  }, [view, currentDate, year, month]);
+  const { data: events } = useEventsInRangeQuery(range.from, range.to);
+
+  const eventsByDate = useMemo(() => indexEventsByDate(events ?? []), [events]);
   const tasksByDate = useMemo(() => indexTasksByDate(todos, today), [todos, today]);
 
   const handleEventClick = useCallback(
     (ev: EventResponse, e: React.MouseEvent) => {
       e.stopPropagation();
-      navigate(`/events/${ev.id}`);
+      navigate(eventPath(ev));
     },
     [navigate],
   );

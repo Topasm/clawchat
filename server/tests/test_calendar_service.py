@@ -164,6 +164,21 @@ async def test_exceptions_are_omitted_from_expansion(db_session):
     assert _dates(rows) == ["2026-08-30"]
 
 
+@pytest.mark.parametrize("mode, left", [("this_only", ["2026-08-29", "2026-08-30"]), ("this_and_future", [])])
+async def test_deleting_the_first_occurrence_removes_it_from_the_calendar(db_session, mode, left):
+    event = await _event(db_session, recurrence_rule="FREQ=DAILY")
+    await calendar_service.delete_event_occurrence(db_session, event.id, "2026-08-28", mode)
+
+    rows, total = await calendar_service.get_events(
+        db_session,
+        start_after=datetime(2026, 8, 28, tzinfo=UTC),
+        start_before=datetime(2026, 8, 31, tzinfo=UTC),
+    )
+
+    assert [row["occurrence_date"] for row in rows] == left
+    assert total == len(left)
+
+
 async def test_pages_do_not_repeat_the_same_occurrences(db_session):
     """Pagination applied only to stored rows, so every page appended the
     entire expansion again."""

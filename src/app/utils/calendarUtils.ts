@@ -129,6 +129,34 @@ export function getWeekDates(weekStart: Date): Date[] {
   return dates;
 }
 
+/**
+ * Where an event opens. Repeats share their series' id, so a repeat also
+ * carries the day it stands for; deleting "this occurrence" needs it.
+ */
+export function eventPath(event: EventResponse): string {
+  const day = event.is_occurrence ? event.occurrence_date : null;
+  return day ? `/events/${event.id}?date=${day}` : `/events/${event.id}`;
+}
+
+/**
+ * A stored series as it looks on one of its days (`occurrence_date`, which the
+ * server counts in UTC). Anything but a date leaves the event as it is.
+ */
+export function eventOnDay(event: EventResponse, day: string | null): EventResponse {
+  if (!day || !event.recurrence_rule || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return event;
+  const start = new Date(event.start_time);
+  const shift = Date.parse(day) - Date.parse(start.toISOString().slice(0, 10));
+  if (!shift) return event;
+  const move = (moment: string) => new Date(Date.parse(moment) + shift).toISOString();
+  return {
+    ...event,
+    start_time: move(event.start_time),
+    end_time: event.end_time ? move(event.end_time) : event.end_time,
+    is_occurrence: true,
+    occurrence_date: day,
+  };
+}
+
 /** Index events by date key for fast lookup. */
 export function indexEventsByDate(events: EventResponse[]): Map<string, EventResponse[]> {
   const map = new Map<string, EventResponse[]>();

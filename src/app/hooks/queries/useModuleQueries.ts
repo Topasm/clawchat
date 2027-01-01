@@ -1,6 +1,7 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import apiClient from '../../services/apiClient';
+import { fetchAllTodos, fetchEvents } from '../../services/fetchAllPages';
 import { isOfflineQueuedResponse } from '../../services/offlineQueuedResponse';
 import { useWorkspaceStore } from '../../stores/useWorkspaceStore';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -32,6 +33,13 @@ import type {
   ProjectResponse,
 } from '../../types/api';
 import { queryKeys } from './queryKeys';
+import {
+  cachedEvents,
+  patchCachedEvent,
+  removeCachedEvent,
+  restoreEvents,
+  snapshotEvents,
+} from './eventCache';
 import { getTaskStatusLabel } from '../../utils/taskStatus';
 import { invalidateTaskDerivedQueries } from './invalidateTaskDerivedQueries';
 import { translateUi } from '../../i18n';
@@ -59,25 +67,32 @@ export function useTodosQuery<TData = TodoResponse[]>(
   const serverUrl = useAuthStore((s) => s.serverUrl);
   return useQuery({
     queryKey: queryKeys.todos,
-    queryFn: async () => {
-      const res = await apiClient.get('/todos', { params: { limit: 1000 } });
-      const raw = res.data?.items ?? res.data ?? [];
-      return z.array(TodoResponseSchema).parse(raw);
-    },
+    queryFn: async () => z.array(TodoResponseSchema).parse(await fetchAllTodos()),
     enabled: !!serverUrl && enabled,
     select,
   });
 }
-export function useEventsQuery() {
+/** Everything on the calendar between two moments, repeats of recurring events included. */
+export function useEventsInRangeQuery(from: Date, to: Date) {
   const serverUrl = useAuthStore((s) => s.serverUrl);
   return useQuery({
-    queryKey: queryKeys.events,
-    queryFn: async () => {
-      const res = await apiClient.get('/events');
-      const raw = res.data?.items ?? res.data ?? [];
-      return z.array(EventResponseSchema).parse(raw);
-    },
+    queryKey: queryKeys.eventRange(from.toISOString(), to.toISOString()),
+    queryFn: async () => z.array(EventResponseSchema).parse(await fetchEvents({ from, to })),
     enabled: !!serverUrl,
+    // The next month overlaps this one's grid; keep it drawn while loading.
+    placeholderData: keepPreviousData,
+  });
+}
+/** One stored event. For a recurring event this is the series, as it first starts. */
+export function useEventQuery(id: string | undefined) {
+  const serverUrl = useAuthStore((s) => s.serverUrl);
+  const queryClient = useQueryClient();
+  return useQuery({
+    queryKey: queryKeys.event(id ?? ''),
+    queryFn: async () => EventResponseSchema.parse((await apiClient.get(`/events/${id}`)).data),
+    enabled: !!serverUrl && !!id,
+    placeholderData: () =>
+      cachedEvents(queryClient).find((event) => event.id === id && !event.is_occurrence),
   });
 }
 // ---------------------------------------------------------------------------
@@ -536,20 +551,15 @@ export function useUpdateEvent() {
     },
     onMutate: async ({ id, data }) => {
       await queryClient.cancelQueries({ queryKey: queryKeys.events });
-      const previous = queryClient.getQueryData<EventResponse[]>(queryKeys.events);
-      queryClient.setQueryData<EventResponse[]>(queryKeys.events, (old) =>
-        (old ?? []).map((e) =>
-          e.id === id
-            ? ({ ...e, ...data, updated_at: new Date().toISOString() } as EventResponse)
-            : e,
-        ),
-      );
+      const previous = snapshotEvents(queryClient);
+      patchCachedEvent(queryClient, id, {
+        ...data,
+        updated_at: new Date().toISOString(),
+      } as Partial<EventResponse>);
       return { previous };
     },
     onError: (_err, _vars, context) => {
-      if (context?.previous) {
-        queryClient.setQueryData(queryKeys.events, context.previous);
-      }
+      if (context?.previous) restoreEvents(queryClient, context.previous);
       useToastStore
         .getState()
         .addToast('error', translateUi('Failed to update event on server, changes reverted'));
@@ -571,12 +581,9 @@ export function useDeleteEvent() {
     },
     onMutate: async (id) => {
       await queryClient.cancelQueries({ queryKey: queryKeys.events });
-      const previous = queryClient.getQueryData<EventResponse[]>(queryKeys.events);
-      const deleted = previous?.find((e) => e.id === id);
-      queryClient.setQueryData<EventResponse[]>(queryKeys.events, (old) =>
-        (old ?? []).filter((e) => e.id !== id),
-      );
-      return { previous, deleted };
+      const previous = snapshotEvents(queryClient);
+      removeCachedEvent(queryClient, id);
+      return { previous };
     },
     onSuccess: (_data, id, context) => {
       useToastStore.getState().addToast('success', translateUi('Event deleted'), {
@@ -585,18 +592,14 @@ export function useDeleteEvent() {
           label: translateUi('Undo'),
           onClick: () => {
             deferredDeleteQueue.cancel(getOfflineQueueScope(useAuthStore.getState()), 'event', id);
-            if (context?.deleted) {
-              queryClient.setQueryData<EventResponse[]>(queryKeys.events, (old) => [
-                context.deleted!,
-                ...(old ?? []),
-              ]);
-            }
+            restoreEvents(queryClient, context.previous);
+            void queryClient.invalidateQueries({ queryKey: queryKeys.events });
           },
         },
       });
     },
     onError: (_error, _id, context) => {
-      if (context?.previous) queryClient.setQueryData(queryKeys.events, context.previous);
+      if (context?.previous) restoreEvents(queryClient, context.previous);
       useToastStore.getState().addToast('error', translateUi('Failed to delete event on server'));
     },
     onSettled: () => {
