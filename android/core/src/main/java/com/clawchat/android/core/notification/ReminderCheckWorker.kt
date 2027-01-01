@@ -228,8 +228,8 @@ internal class ReminderRecoveryEngine(
         // LocalDate.ofInstant was only added to Android at API 34. The
         // equivalent Java 8 path keeps the WorkManager fallback valid on our
         // API 26 minimum.
-        val fromDate = now.minus(EVENT_START_GRACE).atZone(ZoneOffset.UTC).toLocalDate()
-        val toDate = eventHorizon.atZone(ZoneOffset.UTC).toLocalDate()
+        val fromDate = now.minus(EVENT_START_GRACE).atZone(zoneId).toLocalDate()
+        val toDate = eventHorizon.atZone(zoneId).toLocalDate()
 
         val remoteTodos = source.fetchTodos(todoFetchHorizon)
         if (remoteTodos.isAuthenticationFailure()) {

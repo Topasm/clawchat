@@ -194,14 +194,61 @@ class EventRepositoryTest {
         coVerify(exactly = 1) {
             eventDao.replaceRange(
                 "server:url:old",
-                "2026-08-01T00:00:00",
-                "2026-09-01T00:00:00",
+                "2026-07-31T15:00:00",
+                "2026-08-31T15:00:00",
                 match { rows ->
                     rows.singleOrNull()?.workspaceKey == "server:url:old" &&
                         rows.single().id == "shared-id"
                 },
             )
         }
+    }
+
+    @Test
+    fun `server month runs from local midnight and reads every page`() = runTest {
+        val serverRepository = serverRepository(
+            MutableStateFlow(serverRuntimeState("server:url:a", "https://a.example")),
+        )
+        val asked = mutableListOf<Map<String, String>>()
+        coEvery { api.listEvents(capture(asked), any()) } answers {
+            val page = asked.last()["page"] ?: "1"
+            PaginatedResponse(items = listOf(serverEvent("event-$page", "Page $page")), total = 201)
+        }
+
+        val result = serverRepository.listEvents(
+            LocalDate.parse("2026-08-01"),
+            LocalDate.parse("2026-08-31"),
+        )
+
+        assertEquals(
+            listOf("event-1", "event-2"),
+            (result as ApiResult.Success).data.map { it.id },
+        )
+        // 00:00 on the 1st in Seoul is still the day before in UTC.
+        assertTrue(asked.all { it["start_after"] == "2026-07-31T15:00:00Z" })
+        assertTrue(asked.all { it["start_before"] == "2026-08-31T14:59:59Z" })
+    }
+
+    @Test
+    fun `times typed on the phone reach the server as instants`() = runTest {
+        val serverRepository = serverRepository(
+            MutableStateFlow(serverRuntimeState("server:url:a", "https://a.example")),
+        )
+        val sent = mutableListOf<EventUpdate>()
+        coEvery { api.updateEvent(any(), capture(sent), any()) } returns serverEvent("e", "E")
+
+        serverRepository.updateEvent(
+            "e",
+            EventUpdate(startTime = "2026-08-31T15:00", endTime = "2026-08-31T16:00"),
+        )
+        serverRepository.updateEvent(
+            "e",
+            EventUpdate(startTime = "2026-08-31T00:00", isAllDay = true),
+        )
+
+        assertEquals("2026-08-31T06:00:00Z", sent[0].startTime)
+        assertEquals("2026-08-31T07:00:00Z", sent[0].endTime)
+        assertEquals("2026-08-31T00:00", sent[1].startTime)
     }
 
     private fun localEvent(id: String, title: String) = LocalEventEntity(

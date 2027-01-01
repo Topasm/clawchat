@@ -7,9 +7,12 @@ import com.clawchat.android.core.data.WorkspaceMode
 import com.clawchat.android.core.data.local.DeviceZoneProvider
 import com.clawchat.android.core.data.local.EventDao
 import com.clawchat.android.core.data.local.LocalEventDao
+import com.clawchat.android.core.data.local.cachedDayStart
+import com.clawchat.android.core.data.local.endOfDayInstant
 import com.clawchat.android.core.data.local.toEntity
 import com.clawchat.android.core.data.local.toLocalEntity
 import com.clawchat.android.core.data.local.toModel
+import com.clawchat.android.core.data.local.toServerInstant
 import com.clawchat.android.core.data.model.Event
 import com.clawchat.android.core.data.model.EventCreate
 import com.clawchat.android.core.data.model.EventUpdate
@@ -74,17 +77,21 @@ class EventRepositoryImpl @Inject constructor(
             ?: return workspaceNotConfigured()
         val expectedScope = runtimeState.activeServerRequestScope()
             ?: return workspaceNotConfigured()
+        val zoneId = deviceZoneProvider.current()
+        // Both bounds are required for the server to expand recurring events
+        // across the range. They are instants: the server stores UTC, so a bare
+        // local time would shift the range by the device's offset.
+        val range = mapOf(
+            "start_after" to from.atStartOfDay(zoneId).toInstant().toString(),
+            "start_before" to to.endOfDayInstant(zoneId).toString(),
+            "limit" to PAGE_LIMIT.toString(),
+        )
         val result = apiCall {
-            api.listEvents(
-                mapOf(
-                    // Both bounds are required for the server to expand
-                    // recurring events across the range.
-                    "start_after" to "${from}T00:00:00",
-                    "start_before" to "${to}T23:59:59",
-                    "limit" to PAGE_LIMIT.toString(),
-                ),
-                expectedScope,
-            ).items
+            val first = api.listEvents(range, expectedScope)
+            val pages = (first.total + PAGE_LIMIT - 1) / PAGE_LIMIT
+            first.items + (2..pages).flatMap { page ->
+                api.listEvents(range + ("page" to page.toString()), expectedScope).items
+            }
         }
         if (result is ApiResult.Success) {
             // Expanded repeats share the stored event's id, so caching them
@@ -92,8 +99,8 @@ class EventRepositoryImpl @Inject constructor(
             // events; offline, repeats are simply not shown.
             eventDao.replaceRange(
                 workspaceKey,
-                "${from}T00:00:00",
-                "${to.plusDays(1)}T00:00:00",
+                from.cachedDayStart(zoneId),
+                to.plusDays(1).cachedDayStart(zoneId),
                 result.data.filterNot { it.isOccurrence }.map { it.toEntity(workspaceKey) },
             )
         }
@@ -109,8 +116,8 @@ class EventRepositoryImpl @Inject constructor(
                     ?: return emptyList()
                 eventDao.getBetween(
                     workspaceKey,
-                    "${from}T00:00:00",
-                    "${to.plusDays(1)}T00:00:00",
+                    from.cachedDayStart(deviceZoneProvider.current()),
+                    to.plusDays(1).cachedDayStart(deviceZoneProvider.current()),
                 ).map { it.toModel() }
             }
             WorkspaceMode.LOCAL -> {
@@ -147,7 +154,7 @@ class EventRepositoryImpl @Inject constructor(
             ?: return workspaceNotConfigured()
         val expectedScope = runtimeState.activeServerRequestScope()
             ?: return workspaceNotConfigured()
-        val result = apiCall { api.createEvent(body, expectedScope) }
+        val result = apiCall { api.createEvent(body.withServerTimes(), expectedScope) }
         if (result is ApiResult.Success) {
             eventDao.upsertAll(listOf(result.data.toEntity(workspaceKey)))
         }
@@ -180,7 +187,7 @@ class EventRepositoryImpl @Inject constructor(
             ?: return workspaceNotConfigured()
         val expectedScope = runtimeState.activeServerRequestScope()
             ?: return workspaceNotConfigured()
-        val result = apiCall { api.updateEvent(id, body, expectedScope) }
+        val result = apiCall { api.updateEvent(id, body.withServerTimes(), expectedScope) }
         if (result is ApiResult.Success) {
             eventDao.upsertAll(listOf(result.data.toEntity(workspaceKey)))
         }
@@ -229,12 +236,31 @@ class EventRepositoryImpl @Inject constructor(
 
     private suspend fun currentRuntimeState(): AppRuntimeState = sessionStore.runtimeState.first()
 
+    // An all-day event is stored as midnight UTC of its day, so it goes as typed.
+    private fun EventCreate.withServerTimes(): EventCreate {
+        if (isAllDay) return this
+        val zoneId = deviceZoneProvider.current()
+        return copy(
+            startTime = startTime.toServerInstant(zoneId),
+            endTime = endTime?.toServerInstant(zoneId),
+        )
+    }
+
+    private fun EventUpdate.withServerTimes(): EventUpdate {
+        if (isAllDay == true) return this
+        val zoneId = deviceZoneProvider.current()
+        return copy(
+            startTime = startTime?.toServerInstant(zoneId),
+            endTime = endTime?.toServerInstant(zoneId),
+        )
+    }
+
     private fun localRange(from: LocalDate, to: LocalDate, zoneId: ZoneId): Pair<Long, Long> =
         from.atStartOfDay(zoneId).toInstant().toEpochMilli() to
             to.plusDays(1).atStartOfDay(zoneId).toInstant().toEpochMilli()
 
     private companion object {
-        // The server caps a page at 200; a month of events stays well inside it.
+        // The most the server returns in one page.
         const val PAGE_LIMIT = 200
     }
 }
