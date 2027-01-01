@@ -7,6 +7,8 @@ import pytest
 
 from exceptions import NotFoundError
 from services.calendar import calendar_service
+from services.calendar.ical_import import occurrences
+from services.notifications import schedule_settings
 from utils import make_id
 
 UTC = timezone.utc
@@ -295,3 +297,26 @@ async def test_export_leaves_out_finished_and_undated_tasks(db_session):
     assert "Already done" not in ics
     assert "Abandoned" not in ics
     assert "No deadline" not in ics
+
+
+async def test_exported_repeats_match_what_the_calendar_shows(db_session):
+    """Weekday, deleted day and end date all have to survive the move to UTC."""
+    await schedule_settings.save(db_session, {"timezone": "Asia/Seoul"})
+    event = await _event(
+        db_session,
+        recurrence_rule="RRULE:FREQ=WEEKLY;BYDAY=MO",
+        start_time=datetime(2027, 1, 3, 23, 0, tzinfo=UTC),
+        end_time=None,
+    )
+    await calendar_service.delete_event_occurrence(db_session, event.id, "2027-01-10", "this_only")
+    await calendar_service.delete_event_occurrence(
+        db_session, event.id, "2027-01-24", "this_and_future"
+    )
+    window = (datetime(2027, 1, 1, tzinfo=UTC), datetime(2027, 3, 1, tzinfo=UTC))
+
+    shown = await calendar_service.events_between(db_session, *window)
+    exported = occurrences(await calendar_service.export_events_ical(db_session), *window)
+
+    starts = [r["start_time"] if isinstance(r, dict) else r.start_time for r in shown]
+    assert [s.replace(tzinfo=UTC) for s in starts] == [o.start for o in exported]
+    assert [o.start.day for o in exported] == [3, 17]

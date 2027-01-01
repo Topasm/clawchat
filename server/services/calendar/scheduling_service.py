@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from models.event import Event
 from services.ai.ai_service import AIService
 from services.calendar.recurrence_service import generate_occurrences
+from services.notifications import schedule_settings
 from utils import match_timezone, strip_markdown_fences
 
 logger = logging.getLogger(__name__)
@@ -63,6 +64,7 @@ async def _collect_busy_entries(
         or_(Event.recurrence_end.is_(None), Event.recurrence_end >= range_start),
     )
     recurring_events = (await db.execute(recurring_q)).scalars().all()
+    zone = (await schedule_settings.load(db)).zone
     for event in recurring_events:
         event_start = match_timezone(event.start_time, range_start)
         event_end = match_timezone(event.end_time, range_start) if event.end_time else None
@@ -75,6 +77,7 @@ async def _collect_busy_entries(
             event,
             range_start - duration,
             range_end,
+            zone,
         )
         for occurrence in occurrences:
             occurrence_start = match_timezone(occurrence["start_time"], range_start)

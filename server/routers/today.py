@@ -7,9 +7,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from auth.dependencies import get_current_user
 from database import get_db
 from domain.task import TaskStatus
-from models.event import Event
 from models.todo import Todo
-from schemas.calendar import EventResponse
+from routers.calendar import event_to_response
 from schemas.today import (
     TodayResponse,
     TodaySuggestion,
@@ -18,7 +17,7 @@ from schemas.today import (
 )
 from schemas.todo import TodoResponse
 from services.ai import resolve_active_ai
-from services.calendar import event_suggestion_service as suggestions
+from services.calendar import calendar_service, event_suggestion_service as suggestions
 from services.notifications.briefing_service import generate_briefing
 from utils import deserialize_tags
 from utils.inbox_display import get_next_action
@@ -62,13 +61,6 @@ def _todo_to_response(todo: Todo) -> TodoResponse:
         resp.project_label = (
             todo.source_id.replace("_", " ").replace("-", " ").strip().title()
         )
-    return resp
-
-
-def _event_to_response(event: Event) -> EventResponse:
-    resp = EventResponse.model_validate(event)
-    if event.tags:
-        resp.tags = deserialize_tags(event.tags)
     return resp
 
 
@@ -185,13 +177,12 @@ async def get_today(
     )
     today_tasks = (await db.execute(today_tasks_q)).scalars().all()
 
-    # Also include in-progress tasks not due today
+    # Also include in-progress tasks not due today; late ones are listed as overdue
     in_progress_q = select(Todo).where(
         Todo.status == TaskStatus.IN_PROGRESS,
         Todo.inbox_state == "none",
         or_(
             Todo.due_date == None,  # noqa: E711
-            Todo.due_date < today_start,
             Todo.due_date >= tomorrow_start,
         ),
     )
@@ -225,12 +216,9 @@ async def get_today(
     needs_date_tasks = (await db.execute(needs_date_q)).scalars().all()
 
     # Today's events
-    events_q = (
-        select(Event)
-        .where(Event.start_time >= today_start, Event.start_time < tomorrow_start)
-        .order_by(Event.start_time.asc())
+    today_events = await calendar_service.events_between(
+        db, today_start, tomorrow_start - timedelta(microseconds=1)
     )
-    today_events = (await db.execute(events_q)).scalars().all()
 
     # Inbox is a workflow state, not a synonym for every undated task.
     inbox_q = select(func.count(Todo.id)).where(
@@ -254,7 +242,7 @@ async def get_today(
     return TodayResponse(
         today_tasks=[_todo_to_response(t) for t in all_today],
         overdue_tasks=[_todo_to_response(t) for t in overdue_tasks],
-        today_events=[_event_to_response(e) for e in today_events],
+        today_events=[event_to_response(e) for e in today_events],
         needs_review=[_todo_to_response(t) for t in needs_review_todos],
         needs_date_tasks=[_todo_to_response(t) for t in needs_date_tasks],
         inbox_count=inbox_count,

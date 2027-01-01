@@ -2,6 +2,7 @@
 
 import logging
 from datetime import date, datetime, time, timedelta, timezone, tzinfo
+from types import SimpleNamespace
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -9,9 +10,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from domain.task import TaskStatus
 from exceptions import AIUnavailableError
 from models.agent_task import AgentTask
-from models.event import Event
 from models.todo import Todo
 from services.ai.ai_service import AIService
+from services.calendar import calendar_service
 from services.notifications import schedule_settings
 from utils import parse_json_object
 
@@ -23,6 +24,12 @@ def _in_zone(moment: datetime, zone: tzinfo) -> datetime:
     if moment.tzinfo is None:
         moment = moment.replace(tzinfo=timezone.utc)
     return moment.astimezone(zone)
+
+
+async def _events(db: AsyncSession, start: datetime, end: datetime) -> list:
+    """Events between two moments; repeats, which come as dicts, read like rows."""
+    rows = await calendar_service.events_between(db, start, end)
+    return [SimpleNamespace(**row) if isinstance(row, dict) else row for row in rows]
 
 
 async def gather_briefing_data(
@@ -43,20 +50,11 @@ async def gather_briefing_data(
     upcoming_end = today_start + timedelta(days=4)
 
     # Today's events
-    events_q = (
-        select(Event)
-        .where(Event.start_time >= today_start, Event.start_time < today_end)
-        .order_by(Event.start_time.asc())
-    )
-    events = list((await db.execute(events_q)).scalars().all())
+    last = timedelta(microseconds=1)
+    events = await _events(db, today_start, today_end - last)
 
     # Upcoming events (next 3 days, excluding today)
-    upcoming_events_q = (
-        select(Event)
-        .where(Event.start_time >= today_end, Event.start_time < upcoming_end)
-        .order_by(Event.start_time.asc())
-    )
-    upcoming_events = list((await db.execute(upcoming_events_q)).scalars().all())
+    upcoming_events = await _events(db, today_end, upcoming_end - last)
 
     # Pending todos due today
     pending_q = (
@@ -93,12 +91,11 @@ async def gather_briefing_data(
     )
     overdue_todos = list((await db.execute(overdue_q)).scalars().all())
 
-    # In-progress tasks (not due today)
+    # In-progress tasks (not due today; late ones are listed as overdue)
     in_progress_q = select(Todo).where(
         Todo.status == TaskStatus.IN_PROGRESS,
         or_(
             Todo.due_date == None,  # noqa: E711
-            Todo.due_date < today_start,
             Todo.due_date >= today_end,
         ),
     )
