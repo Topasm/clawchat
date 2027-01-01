@@ -3,12 +3,16 @@ import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
 
+import jwt
 from config import settings
 from exceptions import UnauthorizedError
-from jose import JWTError, jwt
 
 ALGORITHM = "HS256"
 
+
+# A device token carries when it was issued. Its signature and the pairing record
+# decide whether it is valid; a clock set back must not sign the phone out.
+_DECODE_OPTIONS = {"verify_iat": False}
 
 REFRESH_TOKEN_LIFETIME = timedelta(days=30)
 
@@ -78,8 +82,10 @@ def create_websocket_ticket(
 
 def decode_token(token: str, expected_type: str = "access") -> dict:
     try:
-        payload = jwt.decode(token, settings.jwt_secret, algorithms=[ALGORITHM])
-    except JWTError:
+        payload = jwt.decode(
+            token, settings.jwt_secret, algorithms=[ALGORITHM], options=_DECODE_OPTIONS
+        )
+    except jwt.PyJWTError:
         raise UnauthorizedError("Invalid or expired token")
     if payload.get("type") != expected_type:
         raise UnauthorizedError(f"Expected {expected_type} token")
@@ -95,9 +101,9 @@ def decode_token_any(token: str, allowed_types: set[str] | None = None) -> dict:
             token,
             settings.jwt_secret,
             algorithms=[ALGORITHM],
-            options={"verify_exp": True, "require": []},
+            options=_DECODE_OPTIONS,
         )
-    except JWTError:
+    except jwt.PyJWTError:
         raise UnauthorizedError("Invalid or expired token")
     if payload.get("type") not in allowed_types:
         raise UnauthorizedError(f"Expected one of {allowed_types} token types")

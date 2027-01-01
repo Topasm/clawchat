@@ -6,9 +6,9 @@ that the token unlocks the feed and *nothing else*, and that revoking or
 reissuing takes effect immediately.
 """
 
+import jwt
 import pytest
 from httpx import AsyncClient
-from jose import jwt
 from sqlalchemy import select
 
 from auth.dependencies import get_current_principal

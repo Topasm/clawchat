@@ -1,5 +1,9 @@
+from datetime import datetime, timedelta, timezone
+
+import jwt
 import pytest
-from auth.jwt import decode_token, hash_refresh_token_id
+from auth.jwt import decode_token, decode_token_any, hash_refresh_token_id
+from config import settings
 from httpx import AsyncClient
 from models.refresh_session import RefreshSession
 from sqlalchemy import select
@@ -199,3 +203,12 @@ async def test_api_description_is_hidden_outside_debug(client: AsyncClient):
 async def test_protected_endpoint_without_token(client: AsyncClient):
     resp = await client.get("/api/todos", headers={})
     assert resp.status_code == 401 or resp.status_code == 403
+
+
+def test_a_device_token_survives_the_server_clock_being_set_back():
+    issued = datetime.now(timezone.utc) + timedelta(days=1)
+    token = jwt.encode(
+        {"sub": "dev_1", "type": "device", "iat": issued}, settings.jwt_secret, algorithm="HS256"
+    )
+
+    assert decode_token_any(token)["sub"] == "dev_1"
