@@ -30,6 +30,7 @@ from services.agents import agent_run_service
 from services.automation import project_autonomy_service as policy
 from services.planning import plan_proposal_service
 from services.review import review_item_service, run_risk
+from services.tasks import graph_insights_service
 
 
 class ReportingAI:
@@ -382,6 +383,28 @@ async def test_auto_accept_adopts_a_low_risk_result_and_carries_on(db_session):
     task = await db_session.get(AgentTask, follow_up.agent_task_id)
     assert task.todo_id == "todo_blocked"
     await _settled(db_session, follow_up.id)
+
+
+async def test_a_graph_change_mid_read_does_not_break_the_review(db_session, monkeypatch):
+    """The snapshot retry rolls back; the review's loaded rows must survive it."""
+    project_id = await _project(db_session, leaves=1)
+    (run_id,) = await policy.start_ready_tasks(db_session, project_id, trigger="policy_enabled")
+    await _settled(db_session, run_id)
+    review = await _review_for(db_session, run_id)
+
+    load_snapshot = graph_insights_service._load_snapshot
+    attempts = []
+
+    async def changed_once(*args):
+        attempts.append(args)
+        return None if len(attempts) == 1 else await load_snapshot(*args)
+
+    monkeypatch.setattr(graph_insights_service, "_load_snapshot", changed_once)
+    response = await review_item_service.build_review_response(db_session, review)
+
+    assert len(attempts) == 2
+    assert response.metadata["run_id"] == run_id
+    assert response.metadata["approval_impact"]["newly_ready_tasks"]
 
 
 async def test_auto_accept_adopts_a_result_that_only_looked_things_up(

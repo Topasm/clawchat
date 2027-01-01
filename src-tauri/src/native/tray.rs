@@ -19,8 +19,8 @@ const TRAY_ICON: tauri::image::Image<'static> = tauri::include_image!("icons/tra
 pub(super) fn setup(app: &AppHandle) -> tauri::Result<()> {
     let menu = build_menu(app, super::labels::current())?;
     let builder = TrayIconBuilder::with_id(TRAY_ID)
-        .icon(TRAY_ICON)
-        .icon_as_template(cfg!(target_os = "macos"))
+        // A template image on macOS; the same as `icon` everywhere else.
+        .icon_templated(TRAY_ICON)
         .menu(&menu)
         .tooltip("ClawChat")
         .show_menu_on_left_click(false)
