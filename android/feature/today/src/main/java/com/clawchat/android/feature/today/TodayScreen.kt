@@ -1,5 +1,7 @@
 package com.clawchat.android.feature.today
 
+import com.clawchat.android.core.ui.ClawDueChip
+import com.clawchat.android.core.ui.ClawCheckbox
 import com.clawchat.android.core.ui.ClawSnackbarHost
 import com.clawchat.android.core.ui.ClawMobileLayout
 import com.clawchat.android.core.ui.plusContent
@@ -31,7 +33,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -605,7 +606,7 @@ private fun TodoRow(
             verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Checkbox(
+            ClawCheckbox(
                 checked = isCompleted,
                 modifier = Modifier.semantics {
                     contentDescription = checkboxDescription
@@ -640,10 +641,8 @@ private fun TodoRow(
                         )
                     }
                     todo.dueDate?.let {
-                        ClawStatusChip(
-                            text = localizedDateLabel(it),
-                            tone = if (todo.status == TaskStatus.COMPLETED) ClawTone.Default else ClawTone.Warning,
-                        )
+                        // The card around a late task already says it is late.
+                        ClawDueChip(it, completed = isCompleted, dateWhenOverdue = true)
                     }
                 }
             }
@@ -734,18 +733,6 @@ private fun suggestionActionLabel(action: String): String = when (action.lowerca
     "break_down" -> stringResource(R.string.today_suggestion_break_down)
     "prioritize" -> stringResource(R.string.today_suggestion_prioritize)
     else -> action.replace('_', ' ')
-}
-
-@Composable
-private fun localizedDateLabel(rawDate: String): String {
-    val locale = LocalLocale.current.platformLocale
-    return remember(rawDate, locale) {
-        runCatching {
-            LocalDate.parse(rawDate).format(
-                DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale),
-            )
-        }.getOrDefault(rawDate)
-    }
 }
 
 @Composable

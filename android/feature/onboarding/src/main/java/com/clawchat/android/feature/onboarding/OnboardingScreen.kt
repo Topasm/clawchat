@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -124,7 +123,7 @@ internal fun WelcomeStep(
         Button(
             onClick = onUseLocal,
             modifier = Modifier.fillMaxWidth().height(48.dp),
-            shape = RoundedCornerShape(6.dp),
+            shape = CircleShape,
             enabled = !isSelectingLocalMode,
         ) {
             if (isSelectingLocalMode) {
@@ -152,7 +151,7 @@ internal fun WelcomeStep(
         OutlinedButton(
             onClick = onScanQr,
             modifier = Modifier.fillMaxWidth().height(48.dp),
-            shape = RoundedCornerShape(6.dp),
+            shape = CircleShape,
             enabled = !isSelectingLocalMode,
             colors = ButtonDefaults.outlinedButtonColors(
                 contentColor = MaterialTheme.colorScheme.onSurface,
@@ -206,7 +205,7 @@ private fun ScanQrStep(
                 contentAlignment = Alignment.Center,
             ) {
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = MaterialTheme.shapes.large,
                     color = MaterialTheme.colorScheme.surface,
                     modifier = Modifier.padding(20.dp),
                 ) {
@@ -236,7 +235,7 @@ private fun ScanQrStep(
                     .align(Alignment.TopCenter)
                     .padding(16.dp),
                 color = MaterialTheme.colorScheme.errorContainer,
-                shape = RoundedCornerShape(6.dp),
+                shape = MaterialTheme.shapes.medium,
             ) {
                 Text(
                     onboardingErrorMessage(onboardingError),
@@ -288,7 +287,7 @@ private fun ServerStep(
             placeholder = { Text(stringResource(R.string.onboarding_server_url_example)) },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            shape = RoundedCornerShape(6.dp),
+            shape = MaterialTheme.shapes.medium,
             colors = TextFieldDefaults.colors(
                 focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -302,7 +301,7 @@ private fun ServerStep(
 
         if (isChecking) {
             LinearProgressIndicator(
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(2.dp)),
+                modifier = Modifier.fillMaxWidth().clip(CircleShape),
                 color = MaterialTheme.colorScheme.primary,
                 trackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             )
@@ -311,7 +310,7 @@ private fun ServerStep(
         if (serverReachable == true) {
             Spacer(Modifier.height(8.dp))
             Surface(
-                shape = RoundedCornerShape(4.dp),
+                shape = CircleShape,
                 color = MaterialTheme.colorScheme.primaryContainer,
             ) {
                 Row(
@@ -349,7 +348,7 @@ private fun ServerStep(
         Button(
             onClick = { if (serverReachable == true) onNext() else onCheck() },
             modifier = Modifier.fillMaxWidth().height(48.dp),
-            shape = RoundedCornerShape(6.dp),
+            shape = CircleShape,
             enabled = serverUrl.isNotBlank() && !isChecking && !isSelectingLocalMode,
         ) {
             Text(
@@ -370,7 +369,7 @@ private fun ServerStep(
         OutlinedButton(
             onClick = onManualLogin,
             modifier = Modifier.fillMaxWidth().height(48.dp),
-            shape = RoundedCornerShape(6.dp),
+            shape = CircleShape,
             enabled = serverReachable == true && !isSelectingLocalMode,
         ) {
             Text(stringResource(R.string.onboarding_login_with_pin_instead))
@@ -426,7 +425,7 @@ internal fun PairingStep(
             label = { Text(stringResource(R.string.onboarding_pairing_code)) },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            shape = RoundedCornerShape(6.dp),
+            shape = MaterialTheme.shapes.medium,
             colors = TextFieldDefaults.colors(
                 focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -451,7 +450,7 @@ internal fun PairingStep(
         Button(
             onClick = onSubmit,
             modifier = Modifier.fillMaxWidth().height(48.dp),
-            shape = RoundedCornerShape(6.dp),
+            shape = CircleShape,
             enabled = code.length == 6 && !isPairing,
         ) {
             if (isPairing) {
@@ -519,7 +518,7 @@ private fun ManualLoginStep(
             label = { Text(stringResource(R.string.onboarding_pin)) },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            shape = RoundedCornerShape(6.dp),
+            shape = MaterialTheme.shapes.medium,
             colors = TextFieldDefaults.colors(
                 focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -545,7 +544,7 @@ private fun ManualLoginStep(
         Button(
             onClick = onSubmit,
             modifier = Modifier.fillMaxWidth().height(48.dp),
-            shape = RoundedCornerShape(6.dp),
+            shape = CircleShape,
             enabled = pin.isNotBlank() && !isLoggingIn,
         ) {
             if (isLoggingIn) {
@@ -615,7 +614,7 @@ private fun ReadyStep(onComplete: () -> Unit) {
         Button(
             onClick = onComplete,
             modifier = Modifier.fillMaxWidth().height(48.dp),
-            shape = RoundedCornerShape(6.dp),
+            shape = CircleShape,
         ) {
             Text(
                 stringResource(R.string.onboarding_enter_clawchat),

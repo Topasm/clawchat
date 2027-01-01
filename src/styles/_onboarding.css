@@ -95,7 +95,7 @@
 .cc-onboarding__card {
   background: var(--cc-surface);
   border: 1px solid var(--cc-border);
-  border-radius: var(--cc-radius-lg);
+  border-radius: var(--cc-radius-card);
   padding: 32px;
 }
 
@@ -121,7 +121,7 @@
   gap: 10px;
   padding: 10px 12px;
   background: var(--cc-surface-secondary);
-  border-radius: var(--cc-radius-md);
+  border-radius: var(--cc-radius-row);
   margin-bottom: 10px;
 }
 
@@ -192,7 +192,7 @@
   width: 100%;
   padding: 10px 12px;
   border: 1px solid var(--cc-border);
-  border-radius: var(--cc-radius-md);
+  border-radius: var(--cc-radius-row);
   font-size: 14px;
   background: var(--cc-background);
   color: var(--cc-text);
@@ -281,7 +281,7 @@
   gap: 14px;
   padding: 16px;
   border: 2px solid var(--cc-border);
-  border-radius: var(--cc-radius-lg);
+  border-radius: var(--cc-radius-card);
   background: var(--cc-surface-secondary);
   cursor: pointer;
   transition:

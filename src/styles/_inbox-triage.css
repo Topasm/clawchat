@@ -39,7 +39,7 @@
   gap: var(--cc-space-2);
   margin: 0;
   padding-bottom: 2px;
-  color: var(--cc-link);
+  color: var(--cc-text-secondary);
   font-size: 13px;
   font-weight: 600;
 }

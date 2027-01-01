@@ -91,7 +91,7 @@
   gap: 8px;
   margin: 0 0 10px;
   padding: 0 4px;
-  color: var(--cc-link);
+  color: var(--cc-text-secondary);
   font-size: 13px;
   font-weight: 700;
 }
@@ -193,7 +193,6 @@
 }
 
 .cc-root--dark .cc-attention-view--active {
-  background: var(--cc-surface);
   box-shadow: none;
 }
 
@@ -202,10 +201,14 @@
 }
 
 .cc-review-filters {
-  display: flex;
-  gap: 0;
+  display: inline-flex;
+  gap: 2px;
+  max-width: 100%;
+  padding: 3px;
+  border: 0;
+  border-radius: var(--cc-radius-pill);
+  background: var(--cc-surface-secondary);
   overflow-x: auto;
-  border-bottom: 1px solid var(--cc-border);
 }
 
 .cc-review-page__filter-note {
@@ -214,21 +217,20 @@
   font-size: 12px;
 }
 .cc-review-filter {
-  padding: 8px 12px;
+  min-height: 28px;
+  padding: 4px 12px;
   border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: var(--cc-radius-panel);
+  border-radius: var(--cc-radius-pill);
   background: transparent;
   color: var(--cc-text-secondary);
   font-size: 12px;
-  cursor: pointer;
+  font-weight: 500;
   white-space: nowrap;
+  cursor: pointer;
 }
 .cc-review-filter--active {
-  border-bottom-color: var(--cc-primary);
-  background: transparent;
-  color: var(--cc-primary);
-  font-weight: 600;
+  background: var(--cc-background);
+  color: var(--cc-text);
 }
 .cc-review-list {
   display: grid;

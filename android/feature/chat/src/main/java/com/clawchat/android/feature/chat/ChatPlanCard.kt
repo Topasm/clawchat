@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.unit.dp
+import com.clawchat.android.core.ui.dueLabel
 import com.clawchat.android.core.data.model.ChatPlanProposal
 
 /** A proposal stays read-only until the user explicitly applies its revision. */
@@ -57,7 +58,7 @@ internal fun ChatPlanCard(
             plan.subtasks.forEachIndexed { index, step ->
                 Text("${index + 1}. ${step.title}", style = MaterialTheme.typography.titleSmall)
                 step.description?.let { Text(it) }
-                val details = listOfNotNull(step.priority, step.dueDate,
+                val details = listOfNotNull(step.priority, step.dueDate?.let { dueLabel(it, dateWhenOverdue = true) },
                     step.minutes?.let { stringResource(R.string.chat_plan_minutes, it) })
                 if (details.isNotEmpty()) Text(details.joinToString(" · "))
                 if (step.dependencies.isNotEmpty()) {
@@ -75,7 +76,8 @@ internal fun ChatPlanCard(
                         else -> R.string.chat_plan_other
                     })
                     val value = when (field) {
-                        "due_date" -> plan.rootDueDate ?: plan.subtasks.mapNotNull { it.dueDate }.maxOrNull()
+                        "due_date" -> (plan.rootDueDate ?: plan.subtasks.mapNotNull { it.dueDate }.maxOrNull())
+                            ?.let { dueLabel(it, dateWhenOverdue = true) }
                         "assignee", "enabled_skills" -> plan.skills?.takeIf { it.isNotEmpty() }?.joinToString(", ") ?: plan.assignee
                         "source", "source_id" -> plan.projectTitle
                         else -> field

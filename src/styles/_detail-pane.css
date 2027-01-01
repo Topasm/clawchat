@@ -24,7 +24,7 @@
   flex: 1;
   gap: 2px;
   padding: 2px;
-  border-radius: var(--cc-radius-sm);
+  border-radius: var(--cc-radius-pill);
   background: var(--cc-surface-secondary);
   max-width: 220px;
 }
@@ -37,7 +37,7 @@
   gap: 6px;
   padding: 4px 10px;
   border: 0;
-  border-radius: var(--cc-radius-sm);
+  border-radius: var(--cc-radius-pill);
   background: transparent;
   color: var(--cc-text-secondary);
   font-size: 12px;
@@ -53,7 +53,11 @@
 .cc-detail-pane__segment--active {
   background: var(--cc-surface);
   color: var(--cc-text);
-  box-shadow: 0 1px 2px var(--cc-shadow);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.cc-root--dark .cc-detail-pane__segment--active {
+  box-shadow: none;
 }
 
 .cc-detail-pane__segment:focus-visible {
@@ -76,7 +80,7 @@
   height: 28px;
   border: none;
   background: transparent;
-  border-radius: var(--cc-radius-sm);
+  border-radius: var(--cc-radius-pill);
   cursor: pointer;
   display: flex;
   align-items: center;

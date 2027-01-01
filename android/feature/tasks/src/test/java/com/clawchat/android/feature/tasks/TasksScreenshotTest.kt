@@ -7,12 +7,14 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.clawchat.android.core.ui.LocalDueToday
 import com.clawchat.android.core.data.model.TaskStatus
 import com.clawchat.android.core.data.model.TodoPath
 import com.clawchat.android.core.data.model.Todo
 import com.clawchat.android.core.ui.theme.ClawChatTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import java.util.TimeZone
+import java.time.LocalDate
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -79,7 +81,11 @@ class TasksScreenshotTest {
         composeRule.setContent {
             ClawChatTheme(themeModeKey = theme) {
                 val density = LocalDensity.current
-                CompositionLocalProvider(LocalDensity provides if (largeFont) Density(density.density, fontScale = 2f) else density) {
+                CompositionLocalProvider(
+                    LocalDensity provides if (largeFont) Density(density.density, fontScale = 2f) else density,
+                    // The fixture's day, so "Today" reads the same every run.
+                    LocalDueToday provides { LocalDate.of(2026, 10, 3) },
+                ) {
                     TaskListView(
                         onOpenProjects = {},
                         tasks = tasks,
@@ -102,7 +108,11 @@ class TasksScreenshotTest {
         composeRule.setContent {
             ClawChatTheme(themeModeKey = theme) {
                 val density = LocalDensity.current
-                CompositionLocalProvider(LocalDensity provides if (largeFont) Density(density.density, fontScale = 2f) else density) {
+                CompositionLocalProvider(
+                    LocalDensity provides if (largeFont) Density(density.density, fontScale = 2f) else density,
+                    // The fixture's day, so "Today" reads the same every run.
+                    LocalDueToday provides { LocalDate.of(2026, 10, 3) },
+                ) {
                     TaskDetailView(
                         steps = TaskStepsState(
                             items = listOf(

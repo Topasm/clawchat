@@ -48,23 +48,36 @@
   flex-wrap: wrap;
 }
 
-/* Sections are separated by a rule, not boxed: borders and shadows are for popovers. */
+/* Sections are the same rounded cards as on Today and Progress. */
 .cc-exec-panel__section {
-  margin: 0;
-  padding: 16px 0;
-  border-top: 1px solid var(--cc-border-subtle);
+  margin: 0 0 12px;
+  padding: 14px 18px;
+  border: 1px solid var(--cc-border-subtle);
+  border-radius: var(--cc-radius-card);
+  background: var(--cc-card-surface);
 }
 
 .cc-exec-panel__section-title {
   display: flex;
   align-items: baseline;
   gap: 10px;
-  margin: 0 0 10px;
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--cc-border);
-  color: var(--cc-link);
+  margin: 0 0 8px;
+  color: var(--cc-text-secondary);
   font-size: 13px;
   font-weight: 700;
+}
+
+/* The card is the box: the description writes straight into it. */
+.cc-exec-panel__section > .cc-detail__textarea {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.cc-exec-panel__section:focus-within:has(> .cc-detail__textarea) {
+  border-color: var(--cc-primary);
 }
 
 .cc-exec-panel__run-fact {
@@ -374,7 +387,7 @@
 
 @media (max-width: 768px) {
   .cc-exec-panel__section {
-    padding: 12px 0;
+    padding: 12px 14px;
   }
 
   .cc-exec-panel__info-grid {
@@ -395,6 +408,12 @@
   flex: 1;
   min-width: 0;
   line-height: 28px;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.cc-exec-panel__top-row .cc-detail__title-input:focus {
+  box-shadow: inset 0 -1px 0 var(--cc-primary);
 }
 
 .cc-exec-panel__meta-line {
@@ -455,4 +474,9 @@
 
 .cc-task-paths__more:hover {
   color: var(--cc-link);
+}
+
+/* First line of its card: the card's own inset is enough. */
+.cc-exec-panel__agent .cc-project-workspace__machine {
+  margin-top: 0;
 }

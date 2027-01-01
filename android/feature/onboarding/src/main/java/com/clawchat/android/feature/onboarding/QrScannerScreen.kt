@@ -14,6 +14,7 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -131,7 +132,7 @@ private fun CameraPermissionContent(
         Button(
             onClick = onManualEntry,
             modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.medium,
+            shape = CircleShape,
         ) {
             Text(stringResource(R.string.onboarding_connect_manually))
         }
@@ -139,7 +140,7 @@ private fun CameraPermissionContent(
         OutlinedButton(
             onClick = onCancel,
             modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.medium,
+            shape = CircleShape,
         ) {
             Text(stringResource(R.string.onboarding_cancel))
         }
@@ -166,7 +167,7 @@ private fun CameraFailureContent(
         Button(
             onClick = onRetry,
             modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.medium,
+            shape = CircleShape,
         ) {
             Text(stringResource(R.string.onboarding_retry_camera))
         }
@@ -174,7 +175,7 @@ private fun CameraFailureContent(
         OutlinedButton(
             onClick = onManualEntry,
             modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.medium,
+            shape = CircleShape,
         ) {
             Text(stringResource(R.string.onboarding_connect_manually))
         }

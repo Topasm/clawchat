@@ -1,5 +1,10 @@
 package com.clawchat.android.feature.tasks
 
+import com.clawchat.android.core.ui.DueState
+import com.clawchat.android.core.ui.parseDueMoment
+import com.clawchat.android.core.ui.ClawDueInputChip
+import com.clawchat.android.core.ui.ClawDueChip
+import com.clawchat.android.core.ui.ClawCheckbox
 import com.clawchat.android.core.ui.ClawSnackbarHost
 import com.clawchat.android.core.ui.ClawMobileLayout
 import com.clawchat.android.core.ui.plusContent
@@ -36,7 +41,6 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -45,7 +49,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -65,7 +68,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -600,7 +602,7 @@ private fun TaskRow(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Checkbox(
+            ClawCheckbox(
                 checked = isCompleted,
                 modifier = Modifier.semantics {
                     contentDescription = checkboxDescription
@@ -664,10 +666,7 @@ private fun TaskRow(
                         )
                     }
                     task.dueDate?.let {
-                        ClawStatusChip(
-                            text = localizedDateLabel(it),
-                            tone = ClawTone.Warning,
-                        )
+                        ClawDueChip(it, completed = isCompleted)
                     }
                     tags.forEach { tag ->
                         ClawStatusChip(
@@ -683,7 +682,7 @@ private fun TaskRow(
 }
 
 private fun isPastDue(rawDate: String?): Boolean =
-    rawDate != null && runCatching { LocalDate.parse(rawDate).isBefore(LocalDate.now()) }.getOrDefault(false)
+    rawDate != null && parseDueMoment(rawDate)?.state(LocalDate.now()) == DueState.Overdue
 
 /** List marker for an item that has not reached a workspace. */
 @Composable
@@ -878,7 +877,7 @@ internal fun TaskDetailView(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Checkbox(
+                        ClawCheckbox(
                             checked = isCompleted,
                             modifier = Modifier.semantics {
                                 contentDescription = checkboxDescription
@@ -899,11 +898,7 @@ internal fun TaskDetailView(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         task.dueDate?.let {
-                            InputChip(
-                                selected = true,
-                                onClick = { showDatePicker = true },
-                                label = { Text(localizedDateLabel(it)) },
-                            )
+                            ClawDueInputChip(it, onClick = { showDatePicker = true }, completed = isCompleted)
                         } ?: TextButton(onClick = { showDatePicker = true }) {
                             Text(stringResource(CoreR.string.task_add_due_date))
                         }
@@ -1002,17 +997,5 @@ internal fun TaskDetailView(
         ) {
             DatePicker(state = datePickerState)
         }
-    }
-}
-
-@Composable
-private fun localizedDateLabel(rawDate: String): String {
-    val locale = LocalLocale.current.platformLocale
-    return remember(rawDate, locale) {
-        runCatching {
-            LocalDate.parse(rawDate).format(
-                DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale),
-            )
-        }.getOrDefault(rawDate)
     }
 }

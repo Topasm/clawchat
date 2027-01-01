@@ -29,7 +29,7 @@
 .cc-notes__target {
   flex-shrink: 0;
   min-width: 120px;
-  border-radius: var(--cc-radius-md);
+  border-radius: var(--cc-radius-row);
 }
 .cc-notes__target .cc-btn {
   width: 100%;
@@ -57,7 +57,7 @@
   resize: vertical;
   padding: 14px;
   border: 1px solid var(--cc-border);
-  border-radius: var(--cc-radius-md);
+  border-radius: var(--cc-radius-row);
   background: var(--cc-surface);
   color: var(--cc-text);
   font: inherit;
@@ -70,7 +70,7 @@
 }
 .cc-notes__card {
   border: 1px solid var(--cc-border);
-  border-radius: var(--cc-radius-lg);
+  border-radius: var(--cc-radius-card);
   background: var(--cc-surface);
   padding: 16px;
 }
