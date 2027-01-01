@@ -33,7 +33,8 @@ Intents:
 - weekly_review: User wants to do a weekly review of tasks and projects (e.g., "let's do a weekly review", "review my week")
 
 Extract relevant parameters from the message when applicable.
-For update_event, start_time and end_time are the new times. For delete_event, start_time is the day of the event to cancel, when the user names one."""
+For update_event, start_time and end_time are the new times. For delete_event, start_time is the day of the event to cancel, when the user names one.
+When a repeating event is to be cancelled, set repeat_scope from the user's own words: "all" only when they ask for the whole series ("delete the whole series", "반복 일정 전부 삭제") and then leave start_time out, "this_and_future" when it should stop from a day on ("from next Monday on", "다음 주부터"), "this_only" for one day. Leave it out when they did not say."""
 
 _CLOCK_PROMPT = """
 
@@ -117,6 +118,11 @@ INTENT_TOOLS_SCHEMA = [
                     "preferred_date": {
                         "type": "string",
                         "description": "Preferred date in ISO 8601 format for scheduling",
+                    },
+                    "repeat_scope": {
+                        "type": "string",
+                        "enum": ["this_only", "this_and_future", "all"],
+                        "description": "For delete_event on a repeating event: how much of it to cancel, when the user says",
                     },
                     "recurrence_rule": {
                         "type": "string",

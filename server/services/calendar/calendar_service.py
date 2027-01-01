@@ -98,6 +98,21 @@ async def events_between(
     return results
 
 
+async def occurrence_starts(
+    db: AsyncSession, event: Event, start: datetime, end: datetime
+) -> list[datetime]:
+    """When ``event`` takes place between two aware moments, in UTC, oldest first.
+
+    Deleted days are left out, and the first day of a series is included. The
+    UTC date of a start is the ``occurrence_date`` that names it.
+    """
+    zone = (await schedule_settings.load(db)).zone
+    starts = [item["start_time"] for item in generate_occurrences(event, start, end, zone)]
+    if start <= _utc(event.start_time) <= end and not first_occurrence_deleted(event):
+        starts.append(event.start_time)
+    return sorted(_utc(moment) for moment in starts)
+
+
 async def get_event(db: AsyncSession, event_id: str) -> Event:
     event = await db.get(Event, event_id)
     if not event:
