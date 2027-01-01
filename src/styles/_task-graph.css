@@ -443,7 +443,7 @@
 }
 
 /* A row is a check, the step, and a few grey words on where it stands. Done
-   is dim with a filled check, the step in progress has a blue check, a
+   is dim with a filled check, the step in progress has an accent check, a
    waiting step says what it waits for in amber. */
 .cc-flow__box {
   position: relative;

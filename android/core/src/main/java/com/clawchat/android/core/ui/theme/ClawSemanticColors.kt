@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.Color
 
 /**
  * Colours that carry one meaning each. Everything else on a list is grey, or
- * the primary blue when it can be tapped.
+ * the primary accent when it can be tapped.
  */
 @Immutable
 data class ClawSemanticColors(

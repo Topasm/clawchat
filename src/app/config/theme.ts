@@ -23,11 +23,11 @@ export interface ColorPalette {
   connector: string;
   disabled: string;
 
-  /** Filled blue: done checks, the + button, progress rings, the running box. */
+  /** Filled accent (plum): done checks, the + button, progress rings, the running box. */
   primary: string;
   primaryLight: string;
   primaryDark: string;
-  /** Blue as text: links and section titles. */
+  /** The accent as text: links and section titles. */
   link: string;
   /** The task list icon. */
   secondary: string;
@@ -65,10 +65,10 @@ export const lightColors: ColorPalette = {
   connector: '#AEAEB2',
   disabled: '#AEAEB2',
 
-  primary: '#3A82F7',
-  primaryLight: '#E2EDFE',
-  primaryDark: '#2F6FE0',
-  link: '#2F6FE0',
+  primary: '#8B4BB8',
+  primaryLight: '#F1E6F8',
+  primaryDark: '#753BA0',
+  link: '#753BA0',
   secondary: '#1F8F8C',
 
   success: '#2F9A5F',
@@ -76,7 +76,7 @@ export const lightColors: ColorPalette = {
   error: '#D23B40',
 
   assistantBubble: '#F4F4F6',
-  userBubble: '#3A82F7',
+  userBubble: '#8B4BB8',
   streaming: '#2F9A5F',
   actionCard: '#FFFFFF',
 
@@ -104,10 +104,10 @@ export const darkColors: ColorPalette = {
   connector: '#6E6E73',
   disabled: '#6E6E73',
 
-  primary: '#4A8DFA',
-  primaryLight: '#273B5E',
-  primaryDark: '#6EA6FF',
-  link: '#6EA6FF',
+  primary: '#A268D2',
+  primaryLight: '#3D2A4C',
+  primaryDark: '#C797EA',
+  link: '#C797EA',
   secondary: '#4CC2BE',
 
   success: '#5CC98A',
@@ -115,7 +115,7 @@ export const darkColors: ColorPalette = {
   error: '#F0676B',
 
   assistantBubble: '#28282B',
-  userBubble: '#4A8DFA',
+  userBubble: '#A268D2',
   streaming: '#5CC98A',
   actionCard: '#28282B',
 

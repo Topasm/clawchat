@@ -521,20 +521,20 @@ private fun TodoRow(
             contentAlignment = Alignment.Center,
         ) {
             if (done) {
-                // Just checked: a filled blue disc with a tick, until the list drops it.
+                // Just checked: a filled accent disc with a tick, until the list drops it.
                 Box(
                     modifier = GlanceModifier
                         .size(18.dp)
                         .background(
                             imageProvider = ImageProvider(R.drawable.ic_widget_dot),
-                            colorFilter = ColorFilter.tint(WidgetColors.Blue),
+                            colorFilter = ColorFilter.tint(WidgetColors.Accent),
                         ),
                     contentAlignment = Alignment.Center,
                 ) {
                     Image(
                         provider = ImageProvider(R.drawable.ic_widget_check),
                         contentDescription = context.getString(R.string.widget_marked_done, todo.title),
-                        colorFilter = ColorFilter.tint(WidgetColors.OnBlue),
+                        colorFilter = ColorFilter.tint(WidgetColors.OnAccent),
                         modifier = GlanceModifier.size(12.dp),
                     )
                 }
@@ -609,7 +609,7 @@ private fun RunwayBar(fraction: Float, overdue: Boolean) {
                 modifier = GlanceModifier
                     .width(filled)
                     .height(3.dp)
-                    .background(if (overdue) WidgetColors.Red else WidgetColors.Blue),
+                    .background(if (overdue) WidgetColors.Red else WidgetColors.Accent),
                 content = {},
             )
         }

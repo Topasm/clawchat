@@ -49,7 +49,7 @@ test('ships a canonical vector app icon and generated desktop assets', () => {
   const source = fs.readFileSync(path.join(iconsDirectory, 'agent-todo-icon.svg'), 'utf8');
   assert.match(source, /viewBox="0 0 1024 1024"/);
   assert.match(source, /<path/);
-  assert.match(source, /#102E35/);
+  assert.match(source, /#7A3EA6/);
 
   const appPng = readPngHeader(path.join(iconsDirectory, 'icon.png'));
   assert.deepEqual({ width: appPng.width, height: appPng.height }, { width: 512, height: 512 });
@@ -169,10 +169,10 @@ test('keeps web, mobile, and tray branding synchronized with platform-safe asset
     path.join(repositoryRoot, 'android/app/src/main/res/mipmap-anydpi-v33/ic_launcher.xml'),
     'utf8',
   );
-  assert.match(androidBackground, /#102E35/);
+  assert.match(androidBackground, /#7A3EA6/);
   assert.doesNotMatch(`${androidBackground}${androidForeground}`, /#6C5CE7/i);
-  assert.match(androidForeground, /#16876A/);
-  assert.match(androidForeground, /#83E6B3/);
+  assert.match(androidForeground, /#FBF6FF/);
+  assert.match(androidForeground, /#E3B8FF/);
   assert.match(
     androidThemedIcon,
     /<monochrome android:drawable="@drawable\/ic_launcher_monochrome"/,
@@ -191,7 +191,9 @@ test('keeps web, mobile, and tray branding synchronized with platform-safe asset
   );
   assert.match(notificationHelper, /R\.drawable\.ic_stat_clawchat/);
   assert.doesNotMatch(notificationHelper, /android\.R\.drawable\.ic_dialog_info/);
-  assert.match(notificationIcon, /android:fillType="evenOdd"/);
+  // Android tints this by alpha alone, so only the mark may be painted.
+  assert.match(notificationIcon, /android:strokeColor="#FFFFFFFF"/);
+  assert.doesNotMatch(notificationIcon, /#(?!FFFFFFFF)[0-9A-F]{6,8}"/i);
 
   const generationScript = fs.readFileSync(
     path.join(repositoryRoot, 'scripts', 'generate-brand-icons.js'),

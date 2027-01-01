@@ -490,7 +490,7 @@ private fun BranchLine() {
     }
 }
 
-/** A blue circle filled like a pie for the share of tasks that are done, as on the desktop sidebar. */
+/** An accent circle filled like a pie for the share of tasks that are done, as on the desktop sidebar. */
 @Composable
 private fun ProgressPie(fraction: Float, modifier: Modifier = Modifier) {
     val fill = MaterialTheme.colorScheme.primary
