@@ -12,6 +12,7 @@ import okhttp3.sse.EventSource
 import okhttp3.sse.EventSourceListener
 import okhttp3.sse.EventSources
 import org.json.JSONObject
+import java.time.ZoneId
 
 /** Events emitted by the SSE chat stream. */
 sealed interface SseEvent {
@@ -46,6 +47,8 @@ fun streamChat(
     val json = JSONObject().apply {
         put("conversation_id", conversationId)
         put("content", content)
+        // What "tomorrow at 3pm" is read in.
+        put("timezone", ZoneId.systemDefault().id)
     }
 
     val request = Request.Builder()

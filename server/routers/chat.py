@@ -33,6 +33,7 @@ from services.ai import resolve_active_ai
 from services.chat.chat_tools import reply_events, phase
 from services.chat.conversation_context import build_conversation_context
 from services.chat.intent_classifier import classify_intent
+from services.chat.user_time import resolve_user_zone
 from utils import make_id
 
 def _activity_line(event) -> str:
@@ -343,7 +344,8 @@ async def stream_chat(
             yield _activity_line(phase("intent", "reading your message"))
             try:
                 async with session_factory() as intent_db:
-                    intent_result = await classify_intent(body.content, ai_service)
+                    zone = await resolve_user_zone(intent_db, body.timezone)
+                    intent_result = await classify_intent(body.content, ai_service, zone=zone)
                     resolved_intent = intent_result.intent
                     resolved = await orchestrator.resolve_intent_response(
                         intent_db,
@@ -353,6 +355,7 @@ async def stream_chat(
                         body.content,
                         user_id=user_id,
                         message_id=user_msg_id,
+                        zone=zone,
                     )
                     if resolved is not None:
                         action_text, action_metadata = resolved
@@ -447,6 +450,7 @@ async def send_message(
             conversation_id=body.conversation_id,
             message_id=msg.id,
             content=body.content,
+            timezone_name=body.timezone,
         )
 
     return SendMessageResponse(

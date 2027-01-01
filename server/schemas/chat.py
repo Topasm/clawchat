@@ -1,6 +1,6 @@
 import json as _json
 
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, Field, model_validator
 from schemas._utc import UtcDatetime
 
 
@@ -102,6 +102,10 @@ class SendMessageRequest(BaseModel):
     # that fails after the server committed the message does not create a
     # second copy. Optional: older clients omit it.
     idempotency_key: str | None = None
+    # The sender's IANA zone ("Asia/Seoul"): what "tomorrow at 3pm" is read in.
+    # Without it, or with a name the server does not know, the schedule
+    # settings' zone is used.
+    timezone: str | None = Field(default=None, max_length=64)
 
 
 class SendMessageResponse(BaseModel):

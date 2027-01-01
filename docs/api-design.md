@@ -125,7 +125,8 @@ This is the primary endpoint. Sending a message triggers intent classification a
 // Request
 {
   "conversation_id": "conv_abc123",
-  "content": "Schedule a meeting with Haechan tomorrow at 3 PM about VLA model review"
+  "content": "Schedule a meeting with Haechan tomorrow at 3 PM about VLA model review",
+  "timezone": "Asia/Seoul"
 }
 
 // Response 202 (Accepted — full response streams via WebSocket)
@@ -144,7 +145,8 @@ Primary endpoint for chat. Sends a message and streams the AI response via Serve
 // Request
 {
   "conversation_id": "conv_abc123",
-  "content": "Explain the difference between SSE and WebSocket"
+  "content": "Explain the difference between SSE and WebSocket",
+  "timezone": "Asia/Seoul"
 }
 
 // Response: text/event-stream
@@ -1388,6 +1390,8 @@ runs in the background.
 ## AI Intent Classification
 
 When a user message is sent via `POST /api/chat/send`, the backend classifies the intent before routing to the appropriate handler.
+
+Relative dates and clock times are read in the optional `timezone` (an IANA name) the client sends, otherwise in the schedule settings' zone, and stored in UTC. A name that fits several tasks or events is answered with a question instead of an action.
 
 ### Supported Intents
 

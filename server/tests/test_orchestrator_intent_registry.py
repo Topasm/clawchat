@@ -18,10 +18,10 @@ from services.chat.intent_handlers import (
     MODULE_INTENTS,
     IntentContext,
     IntentHandlerDef,
-    find_by_title,
     get_intent_handler,
     intent_ids,
     is_module_intent,
+    match_by_title,
     register_intent_handler,
 )
 from services.chat.intent_handlers import event_intents, general_intents, todo_intents
@@ -167,20 +167,19 @@ class _Titled:
         self.title = title
 
 
-def test_find_by_title_prefers_an_exact_match():
+def _titles(items, title):
+    return [item.title for item in match_by_title(items, title)]
+
+
+def test_an_exact_title_is_the_only_match():
     items = [_Titled("Report draft"), _Titled("Report")]
-    assert find_by_title(items, "report").title == "Report"
+    assert _titles(items, " report ") == ["Report"]
 
 
-def test_find_by_title_returns_the_only_substring_match():
-    items = [_Titled("Report draft"), _Titled("Other")]
-    assert find_by_title(items, "report").title == "Report draft"
+def test_every_partial_match_is_returned():
+    items = [_Titled("Report draft"), _Titled("Other"), _Titled("Report final")]
+    assert _titles(items, "report") == ["Report draft", "Report final"]
 
 
-def test_find_by_title_returns_the_first_of_several_inexact_matches():
-    items = [_Titled("Report draft"), _Titled("Report final")]
-    assert find_by_title(items, "report").title == "Report draft"
-
-
-def test_find_by_title_returns_none_when_nothing_matches():
-    assert find_by_title([_Titled("Report")], "invoice") is None
+def test_no_match_is_empty():
+    assert match_by_title([_Titled("Report")], "invoice") == []

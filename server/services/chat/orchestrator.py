@@ -1,6 +1,6 @@
 import json
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timezone, tzinfo
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -19,6 +19,7 @@ from services.ai.ai_service import AIService
 from services.chat.chat_tools import reply_events
 from services.chat.conversation_context import build_conversation_context
 from services.chat.intent_classifier import classify_intent
+from services.chat.user_time import resolve_user_zone
 from services.chat.intent_handlers import (
     MODULE_INTENTS,
     IntentContext,
@@ -72,6 +73,7 @@ class Orchestrator:
         *,
         user_id: str = "user",
         message_id: str | None = None,
+        zone: tzinfo | None = None,
     ) -> tuple[str, dict | None] | None:
         """Produce the reply for an already-classified intent, without delivering it.
 
@@ -113,6 +115,7 @@ class Orchestrator:
             content=content,
             conversation_id=conversation_id,
             session_factory=self.session_factory,
+            zone=zone or await resolve_user_zone(db, None),
         )
         if not definition.module_intent:
             return await definition.handle(ctx)
@@ -139,11 +142,13 @@ class Orchestrator:
         conversation_id: str,
         message_id: str,
         content: str,
+        timezone_name: str | None = None,
     ):
         async with self.session_factory() as db:
             try:
+                zone = await resolve_user_zone(db, timezone_name)
                 # 1. Classify intent (uses the active AI provider)
-                intent_result = await classify_intent(content, self.active_ai)
+                intent_result = await classify_intent(content, self.active_ai, zone=zone)
                 intent = intent_result.intent
                 params = intent_result.params
 
@@ -161,7 +166,7 @@ class Orchestrator:
                     )
                 elif get_intent_handler(intent) is not None or intent in MODULE_INTENTS:
                     await self._handle_resolved_intent(
-                        db, user_id, conversation_id, intent, params, content
+                        db, user_id, conversation_id, intent, params, content, zone
                     )
                 else:
                     # general_chat and anything unrecognised
@@ -201,10 +206,11 @@ class Orchestrator:
         intent: str,
         params: dict,
         content: str,
+        zone: tzinfo | None = None,
     ):
         """Deliver a registry-resolved reply as an assistant message."""
         resolved = await self.resolve_intent_response(
-            db, conversation_id, intent, params, content
+            db, conversation_id, intent, params, content, zone=zone
         )
         if resolved is None:
             # A handler that declines leaves nothing to say; fall back to chat.

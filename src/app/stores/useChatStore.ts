@@ -10,6 +10,7 @@ import type { StreamEventMeta } from '../types/api';
 import { queryClient } from '../config/queryClient';
 import { invalidateModuleQueries } from '../hooks/queries/invalidateModuleQueries';
 import { translateUi } from '../i18n';
+import { deviceTimezone } from '../utils/deviceTimezone';
 const MAX_MESSAGES = 500;
 // Streaming tokens, task progress and draft keystrokes all set state, so the
 // persisted slice is written at most once a second (and when the page hides).
@@ -312,6 +313,7 @@ export const useChatStore = create<ChatState>()(
               conversation_id: conversationId,
               content: text,
               idempotency_key: idempotencyKey,
+              timezone: deviceTimezone(),
             });
             if (optimisticMessageId && typeof response.data?.message_id === 'string') {
               get().updateStreamingMessageId(
@@ -350,7 +352,12 @@ export const useChatStore = create<ChatState>()(
           armPendingRunTimeout();
           const abortController = connectSSE(
             url,
-            { conversation_id: conversationId, content: text, idempotency_key: idempotencyKey },
+            {
+              conversation_id: conversationId,
+              content: text,
+              idempotency_key: idempotencyKey,
+              timezone: deviceTimezone(),
+            },
             token ?? '',
             {
               onMeta: (meta: StreamEventMeta) => {

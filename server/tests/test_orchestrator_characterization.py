@@ -108,7 +108,7 @@ async def resolve(
     orchestrator, db, intent, params=None, content="", conversation_id=None
 ):
     return await orchestrator.resolve_intent_response(
-        db, conversation_id, intent, params or {}, content
+        db, conversation_id, intent, params or {}, content, zone=timezone.utc
     )
 
 
@@ -232,7 +232,7 @@ async def test_query_todos_lists_five_and_counts_the_rest(orchestrator, db_sessi
     text, metadata = await resolve(orchestrator, db_session, "query_todos")
     assert metadata is None
     lines = text.split("\n")
-    assert lines[0] == "You have 7 task(s):"
+    assert lines[0] == "You have 7 open task(s):"
     assert len(lines) == 7  # header + 5 items + "and more"
     assert lines[-1] == "...and 2 more."
 
@@ -347,7 +347,7 @@ async def test_create_event_reply_and_metadata(orchestrator, db_session):
             "location": "Room 1",
         },
     )
-    assert text == "Created event: 'Standup' starting at 2026-09-01 09:00:00+00:00."
+    assert text == "Created event: 'Standup' starting at 2026-09-01 09:00."
     assert metadata["action_type"] == "event_created"
     assert metadata["module"] == "events"
     assert metadata["event_title"] == "Standup"
@@ -375,20 +375,22 @@ async def test_create_event_inherits_the_conversation_project(orchestrator, db_s
 
 async def test_query_events_when_empty(orchestrator, db_session):
     text, metadata = await resolve(orchestrator, db_session, "query_events")
-    assert text == "You don't have any upcoming events."
+    assert text == "You don't have any events in the next 30 days."
     assert metadata is None
 
 
 async def test_query_events_lists_five_and_counts_the_rest(orchestrator, db_session):
-    base = datetime(2026, 9, 1, 9, 0, tzinfo=timezone.utc)
+    base = datetime.now(timezone.utc).replace(
+        hour=9, minute=0, second=0, microsecond=0
+    ) + timedelta(days=1)
     for i in range(6):
         await _event(db_session, f"Event {i}", base + timedelta(days=i))
 
     text, metadata = await resolve(orchestrator, db_session, "query_events")
     assert metadata is None
     lines = text.split("\n")
-    assert lines[0] == "You have 6 event(s):"
-    assert lines[1] == f"- Event 0 at {base.replace(tzinfo=None)}"
+    assert lines[0] == "You have 6 event(s) in the next 30 days:"
+    assert lines[1] == f"- Event 0 at {base:%Y-%m-%d %H:%M}"
     assert lines[-1] == "...and 1 more."
 
 
@@ -501,7 +503,7 @@ async def test_suggest_time_formats_the_slots(
         {"start": "2026-09-02T14:00:00+00:00", "reason": "after lunch"},
     ]
 
-    async def _suggest(db, ai_service, title, duration, preferred):
+    async def _suggest(db, ai_service, title, duration, preferred, *, zone):
         captured.update(
             {
                 "ai": ai_service,
@@ -545,7 +547,7 @@ async def test_suggest_time_formats_the_slots(
 async def test_suggest_time_defaults(orchestrator, db_session, monkeypatch):
     captured = {}
 
-    async def _suggest(db, ai_service, title, duration, preferred):
+    async def _suggest(db, ai_service, title, duration, preferred, *, zone):
         captured.update({"title": title, "duration": duration, "preferred": preferred})
         return []
 
@@ -592,7 +594,7 @@ async def test_check_conflicts_defaults_the_window_to_one_hour(
         {"start_time": "2026-09-01T09:00:00+00:00"},
     )
     assert captured["end"] - captured["start"] == timedelta(hours=1)
-    assert text == "You have 1 conflict(s):\n- Standup (2026-09-01T09:00:00+00:00)"
+    assert text == "You have 1 conflict(s):\n- Standup (2026-09-01 09:00)"
     assert metadata["action_type"] == "conflicts_found"
     assert metadata["conflicts"] == [
         {"title": "Standup", "start_time": "2026-09-01T09:00:00+00:00"}
@@ -645,10 +647,12 @@ async def test_module_intent_failure_falls_back_to_a_generic_apology(
     async def _boom(*args, **kwargs):
         raise RuntimeError("db down")
 
-    monkeypatch.setattr("services.tasks.todo_service.get_todos", _boom, raising=True)
-    text, metadata = await resolve(orchestrator, db_session, "query_todos")
+    monkeypatch.setattr("services.tasks.todo_service.create_todo", _boom, raising=True)
+    text, metadata = await resolve(
+        orchestrator, db_session, "create_todo", {"title": "Buy milk"}
+    )
     assert (
-        text == "I tried to list your todos but something went wrong. Please try again."
+        text == "I tried to create a todo but something went wrong. Please try again."
     )
     assert metadata is None
 
@@ -841,7 +845,7 @@ async def test_delegate_task_has_a_one_shot_answer(
 
 
 def _stub_classifier(monkeypatch, intent: str, params: dict | None = None):
-    async def _classify(content, ai_service):
+    async def _classify(content, ai_service, *, zone):
         return SimpleNamespace(intent=intent, params=params or {})
 
     monkeypatch.setattr(orchestrator_module, "classify_intent", _classify, raising=True)
@@ -1012,7 +1016,7 @@ async def test_an_unavailable_ai_reports_a_specific_message(
 ):
     conv_id, msg_id = await _seeded_conversation(session_factory, title="Existing")
 
-    async def _classify(content, ai_service):
+    async def _classify(content, ai_service, *, zone):
         raise AIUnavailableError("down")
 
     monkeypatch.setattr(orchestrator_module, "classify_intent", _classify, raising=True)

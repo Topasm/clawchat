@@ -757,6 +757,7 @@ export const SendMessageRequestSchema = z.object({
   conversation_id: z.string(),
   content: z.string().min(1, 'Message is required'),
   idempotency_key: z.string().nullable().optional(),
+  timezone: z.string().nullable().optional(),
 });
 
 // -- SSE stream events ------------------------------------------------------

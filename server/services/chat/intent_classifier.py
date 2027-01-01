@@ -1,8 +1,10 @@
 import json
 import logging
 from dataclasses import dataclass, field
+from datetime import timezone, tzinfo
 
 from services.ai.ai_service import AIService
+from services.chat.user_time import describe_now
 
 logger = logging.getLogger(__name__)
 
@@ -30,7 +32,13 @@ Intents:
 - analyze_schedule: User wants schedule analysis (e.g., "how busy am I this week?")
 - weekly_review: User wants to do a weekly review of tasks and projects (e.g., "let's do a weekly review", "review my week")
 
-Extract relevant parameters from the message when applicable."""
+Extract relevant parameters from the message when applicable.
+For update_event, start_time and end_time are the new times. For delete_event, start_time is the day of the event to cancel, when the user names one."""
+
+_CLOCK_PROMPT = """
+
+The user's local time is {now}. Work out relative dates ("tomorrow", "next Friday", "내일") from it.
+Write times as the user's local wall-clock time in ISO 8601 with no offset and no "Z" (e.g. 2026-03-05T15:00:00). When only a day is given, write just the date (e.g. 2026-03-05)."""
 
 INTENT_TOOLS_SCHEMA = [
     {
@@ -128,10 +136,12 @@ class IntentResult:
     params: dict = field(default_factory=dict)
 
 
-async def classify_intent(message: str, ai_service: AIService) -> IntentResult:
+async def classify_intent(
+    message: str, ai_service: AIService, *, zone: tzinfo = timezone.utc
+) -> IntentResult:
     try:
         response = await ai_service.function_call(
-            system_prompt=CLASSIFIER_SYSTEM_PROMPT,
+            system_prompt=CLASSIFIER_SYSTEM_PROMPT + _CLOCK_PROMPT.format(now=describe_now(zone)),
             user_message=message,
             tools=INTENT_TOOLS_SCHEMA,
             tool_choice={"type": "function", "function": {"name": "classify_intent"}},
