@@ -451,6 +451,8 @@ CREATE VIRTUAL TABLE events_fts USING fts5(id UNINDEXED, title, description, loc
 
 FTS tables are backfilled at startup and kept in sync with SQLite triggers.
 
+Each search term matches the start of a word, so `교수님` finds `교수님과`. Text in the middle of a word is not matched (`회의` does not find `연구실회의`).
+
 ---
 
 ## Migration Strategy

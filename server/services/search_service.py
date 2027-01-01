@@ -9,14 +9,19 @@ ALL_TYPES = ["messages", "todos", "events"]
 
 
 def _to_fts_expression(query: str) -> str:
-    """Quote each token so FTS5 treats it as a literal, not as syntax.
+    """Quote each token as a literal and match it as the start of a word.
+
+    Korean attaches particles to the word, and the index splits on spaces
+    only, so an exact match for "교수님" misses "교수님과". The ``*`` after the
+    closing quote is FTS5's prefix operator; one typed by the user stays inside
+    the quotes as a literal.
 
     A double quote inside a token has to be doubled: leaving it raw closed the
     quoted string early and made SQLite reject the whole expression, so any
     search containing a quote character failed outright.
     """
     tokens = [token.replace('"', '""') for token in query.split() if token]
-    return " ".join(f'"{token}"' for token in tokens)
+    return " ".join(f'"{token}"*' for token in tokens)
 
 
 async def search(

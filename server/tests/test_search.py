@@ -23,14 +23,14 @@ async def fts(db_session):
 # --- query sanitisation ---------------------------------------------------
 
 
-def test_tokens_are_quoted_as_literals():
-    assert _to_fts_expression("buy milk") == '"buy" "milk"'
+def test_tokens_are_quoted_as_literal_prefixes():
+    assert _to_fts_expression("buy milk") == '"buy"* "milk"*'
 
 
 def test_embedded_quotes_are_escaped():
     """A raw quote closed the FTS string early and made SQLite reject the
     whole expression, so any search containing one returned a 500."""
-    assert _to_fts_expression('say"hi') == '"say""hi"'
+    assert _to_fts_expression('say"hi') == '"say""hi"*'
 
 
 def test_blank_query_produces_no_expression():
@@ -78,6 +78,48 @@ async def test_finds_a_todo_by_title(fts):
     assert total == 1
     assert hits[0].type == "todo"
     assert hits[0].title == "Buy oat milk"
+
+
+@pytest.mark.parametrize(
+    ("query", "titles"),
+    [
+        ("교수님", ["교수님과 논문 미팅"]),
+        ("논문", ["교수님과 논문 미팅", "논문을 수정하기"]),
+        ("회의", ["회의록 정리"]),
+        ("논문 미팅", ["교수님과 논문 미팅"]),
+        ("논문 회의", []),
+    ],
+)
+async def test_a_korean_word_is_found_with_its_particle_attached(fts, query, titles):
+    for title in ("교수님과 논문 미팅", "논문을 수정하기", "회의록 정리"):
+        await _todo(fts, title)
+
+    assert await _todo_titles(fts, query) == titles
+
+
+async def test_korean_prefixes_match_messages_and_events(fts):
+    from datetime import datetime, timezone
+
+    from models.conversation import Conversation
+    from models.event import Event
+    from models.message import Message
+
+    fts.add(Conversation(id="conv_ko", title="연구"))
+    await fts.flush()
+    fts.add(Message(conversation_id="conv_ko", role="user", content="교수님께 메일 보내기"))
+    fts.add(
+        Event(
+            id=make_id("evt_"),
+            title="면담",
+            location="교수님의 연구실",
+            start_time=datetime(2027, 1, 4, 5, tzinfo=timezone.utc),
+        )
+    )
+    await fts.commit()
+
+    hits, _total = await search_service.search(fts, "교수님")
+
+    assert sorted(hit.type for hit in hits) == ["event", "message"]
 
 
 async def test_a_quote_in_the_query_no_longer_errors(fts):
