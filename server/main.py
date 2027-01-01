@@ -11,6 +11,7 @@ from exceptions import AppError, app_error_handler
 from auth.dependencies import AuthPrincipal, get_optional_principal
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from routers import admin as admin_router
 from routers import note as note_router
 from routers import inbox as inbox_router
@@ -326,6 +327,11 @@ if _cors_origins == ["*"]:
         "CORS_ALLOW_ORIGINS is '*': any website can call this server's API "
         "from a browser. Set an explicit origin list for any exposed deployment."
     )
+
+# Task lists and run logs are JSON that shrinks several times over, which a
+# phone on mobile data feels. Starlette leaves event streams and already
+# compressed files alone. Added before CORS so CORS stays outermost.
+app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=5)
 
 app.add_middleware(
     CORSMiddleware,
