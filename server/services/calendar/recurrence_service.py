@@ -1,20 +1,53 @@
 """Recurrence service — RRULE parsing and occurrence expansion."""
 
 import json
+import re
 from datetime import datetime, timedelta
 
 from dateutil.rrule import rrulestr
 
 from utils import match_timezone
 
+_UNTIL = re.compile(r"UNTIL=(\d{8})(T\d{6})?Z?", re.IGNORECASE)
+
+
+def _align_until(rule_string: str, dtstart: datetime) -> str:
+    """Write UNTIL in the same awareness as *dtstart*, which dateutil insists on.
+
+    Clients send ``UNTIL=...Z`` while SQLite returns the start naive (in UTC);
+    left alone the rule is refused and every repeat disappears. A day without a
+    time means through the end of that day.
+    """
+    suffix = "Z" if dtstart.tzinfo else ""
+    return _UNTIL.sub(lambda m: f"UNTIL={m[1]}{m[2] or 'T235959'}{suffix}", rule_string)
+
 
 def parse_rrule(rule_string: str, dtstart: datetime, range_start: datetime, range_end: datetime) -> list[datetime]:
     """Parse an RRULE string and return occurrence datetimes within the given range."""
     try:
-        rule = rrulestr(rule_string, dtstart=dtstart)
+        rule = rrulestr(_align_until(rule_string, dtstart), dtstart=dtstart)
         return list(rule.between(range_start, range_end, inc=True))
     except (ValueError, TypeError):
         return []
+
+
+def _exception_dates(event) -> set[str]:
+    if not event.recurrence_exceptions:
+        return set()
+    try:
+        return set(json.loads(event.recurrence_exceptions))
+    except (json.JSONDecodeError, TypeError):
+        return set()
+
+
+def first_occurrence_deleted(event) -> bool:
+    """True when the series' own first day was deleted, which leaves its row in place."""
+    if not event.recurrence_rule:
+        return False
+    if event.start_time.date().isoformat() in _exception_dates(event):
+        return True
+    end = event.recurrence_end
+    return end is not None and match_timezone(end, event.start_time) < event.start_time
 
 
 def generate_occurrences(event, range_start: datetime, range_end: datetime) -> list[dict]:
@@ -26,13 +59,7 @@ def generate_occurrences(event, range_start: datetime, range_end: datetime) -> l
     if not event.recurrence_rule:
         return []
 
-    # Parse exception dates
-    exceptions: set[str] = set()
-    if event.recurrence_exceptions:
-        try:
-            exceptions = set(json.loads(event.recurrence_exceptions))
-        except (json.JSONDecodeError, TypeError):
-            pass
+    exceptions = _exception_dates(event)
 
     # SQLite may return naive datetimes even for timezone-aware columns. Match
     # the query range to the series timezone before dateutil comparisons.

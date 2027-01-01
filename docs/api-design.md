@@ -501,6 +501,8 @@ GET    /api/events/feed/:token.ics # The subscribable feed itself (no header)
 
 ```json
 // Query params: ?start_after=2026-02-21&start_before=2026-02-28&page=1&limit=50
+// Oldest first. Repeats of recurring events are included only when both bounds are
+// given; limit is at most 200, so read `total` and ask for the remaining pages.
 
 // Response 200
 {

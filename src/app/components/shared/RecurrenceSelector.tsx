@@ -1,3 +1,4 @@
+import { toDateKey } from '../../utils/calendarUtils';
 import { useState, useEffect } from 'react';
 import { translateUi } from '../../i18n';
 import DateField from './DateField';
@@ -27,8 +28,11 @@ interface ParsedRrule {
 }
 
 function parseUntilDate(value: string | undefined): string {
-  const match = value?.match(/^(\d{4})(\d{2})(\d{2})/);
-  return match ? `${match[1]}-${match[2]}-${match[3]}` : '';
+  const match = value?.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})Z)?/);
+  if (!match) return '';
+  const [, year, month, day, hour, minute, second] = match;
+  const date = `${year}-${month}-${day}`;
+  return hour ? toDateKey(new Date(`${date}T${hour}:${minute}:${second}Z`)) : date;
 }
 
 function parseRrule(value: string | undefined): ParsedRrule {
@@ -71,7 +75,8 @@ function buildRrule(
     parts.push(`BYDAY=${byDay.join(',')}`);
   }
   if (endsType === 'on_date' && endDate) {
-    const d = new Date(endDate);
+    // Through the end of the chosen day here, so that day's repeat still counts.
+    const d = new Date(`${endDate}T23:59:59`);
     const until = d.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
     parts.push(`UNTIL=${until}`);
   } else if (endsType === 'after_count' && count > 0) {

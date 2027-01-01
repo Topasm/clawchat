@@ -19,9 +19,9 @@ describe('RecurrenceSelector', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Tu' }));
 
-    expect(onChange).toHaveBeenLastCalledWith(
-      'RRULE:FREQ=WEEKLY;BYDAY=MO,TU;UNTIL=20260930T000000Z',
-    );
+    // Through the end of that day here, so its own repeat is kept.
+    const until = new Date('2026-09-30T23:59:59').toISOString().replace(/[-:]|\.\d+/g, '');
+    expect(onChange).toHaveBeenLastCalledWith(`RRULE:FREQ=WEEKLY;BYDAY=MO,TU;UNTIL=${until}`);
   });
 
   it('synchronizes local controls when the value prop changes', () => {

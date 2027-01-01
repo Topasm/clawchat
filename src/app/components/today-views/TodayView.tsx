@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react';
 import AiSetupBanner from '../shared/AiSetupBanner';
 import { useNavigate } from 'react-router-dom';
+import { eventPath } from '../../utils/calendarUtils';
 import { useToggleTodoComplete } from '../../hooks/queries';
 import usePlatform from '../../hooks/usePlatform';
 import { useOpenTask, useSelectedTaskId } from '../../hooks/useTaskPane';
@@ -118,9 +119,9 @@ export default function TodayView({
             <div className="cc-today-list">
               {events.map((event) => (
                 <EventCard
-                  key={event.id}
+                  key={`${event.id}|${event.start_time}`}
                   event={event}
-                  onClick={() => navigate(`/events/${event.id}`)}
+                  onClick={() => navigate(eventPath(event))}
                 />
               ))}
             </div>

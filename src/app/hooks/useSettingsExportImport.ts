@@ -2,8 +2,11 @@ import { useRef } from 'react';
 import { useToastStore } from '../stores/useToastStore';
 import { queryClient } from '../config/queryClient';
 import { queryKeys } from './queries/queryKeys';
+import { cachedEvents } from './queries/eventCache';
+import { useAuthStore } from '../stores/useAuthStore';
 import apiClient from '../services/apiClient';
-import type { TodoResponse, EventResponse, ConversationResponse } from '../types/api';
+import { fetchAllTodos, fetchEvents } from '../services/fetchAllPages';
+import type { TodoResponse, ConversationResponse } from '../types/api';
 import { invalidateTaskDerivedQueries } from './queries/invalidateTaskDerivedQueries';
 import { translateUi } from '../i18n';
 interface BackupData {
@@ -27,9 +30,19 @@ function isValidBackup(obj: unknown): obj is BackupData {
 }
 export default function useSettingsExportImport() {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const handleExport = () => {
-    const todos = queryClient.getQueryData<TodoResponse[]>(queryKeys.todos) ?? [];
-    const events = queryClient.getQueryData<EventResponse[]>(queryKeys.events) ?? [];
+  const handleExport = async () => {
+    let todos: unknown[] = queryClient.getQueryData<TodoResponse[]>(queryKeys.todos) ?? [];
+    let events: unknown[] = cachedEvents(queryClient);
+    if (useAuthStore.getState().serverUrl) {
+      try {
+        // The cache holds only the calendar ranges opened so far.
+        [todos, events] = await Promise.all([fetchAllTodos(), fetchEvents()]);
+      } catch {
+        // A partial file would pass for a backup, so write none.
+        useToastStore.getState().addToast('error', translateUi('Failed to export data'));
+        return;
+      }
+    }
     const conversations =
       queryClient.getQueryData<ConversationResponse[]>(queryKeys.conversations) ?? [];
     const backup: BackupData = {

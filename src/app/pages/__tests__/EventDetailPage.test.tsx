@@ -1,18 +1,17 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import type { EventResponse } from '../../types/api';
 import EventDetailPage from '../EventDetailPage';
 
-const mocks = vi.hoisted(() => ({ events: [] as EventResponse[] }));
+const mocks = vi.hoisted(() => ({ events: [] as EventResponse[], deleteOccurrence: vi.fn() }));
 
 vi.mock('../../hooks/queries', () => ({
-  queryKeys: { events: ['events'] },
-  useEventsQuery: () => ({ data: mocks.events }),
+  useEventQuery: (id: string) => ({ data: mocks.events.find((e) => e.id === id) }),
   useUpdateEvent: () => ({ mutate: vi.fn() }),
   useDeleteEvent: () => ({ mutate: vi.fn() }),
-  useDeleteEventOccurrence: () => ({ mutate: vi.fn() }),
+  useDeleteEventOccurrence: () => ({ mutate: mocks.deleteOccurrence }),
 }));
 
 function event(overrides: Partial<EventResponse>): EventResponse {
@@ -27,10 +26,10 @@ function event(overrides: Partial<EventResponse>): EventResponse {
   } as EventResponse;
 }
 
-function renderPage() {
+function renderPage(path = '/events/evt-1') {
   return render(
     <QueryClientProvider client={new QueryClient()}>
-      <MemoryRouter initialEntries={['/events/evt-1']}>
+      <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="/events/:eventId" element={<EventDetailPage />} />
         </Routes>
@@ -55,5 +54,17 @@ describe('EventDetailPage', () => {
     renderPage();
     expect(screen.getByDisplayValue('Team planning')).not.toHaveAttribute('readonly');
     expect(screen.getByRole('button', { name: /Delete Event/ })).toBeInTheDocument();
+  });
+
+  it('deletes the repeat that was opened, not the first day of the series', () => {
+    mocks.events = [event({ recurrence_rule: 'RRULE:FREQ=WEEKLY' })];
+    renderPage('/events/evt-1?date=2026-10-16');
+    fireEvent.click(screen.getByRole('button', { name: /Delete Event/ }));
+    fireEvent.click(screen.getByRole('button', { name: /This occurrence only/ }));
+    expect(mocks.deleteOccurrence).toHaveBeenCalledWith({
+      eventId: 'evt-1',
+      date: '2026-10-16',
+      mode: 'this_only',
+    });
   });
 });

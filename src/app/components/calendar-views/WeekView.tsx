@@ -77,7 +77,7 @@ export default function WeekView({
               <div className="cc-calendar__week-day-items">
                 {dayEvents.map((ev) => (
                   <button
-                    key={ev.id}
+                    key={`${ev.id}|${ev.start_time}`}
                     type="button"
                     className="cc-calendar__week-event"
                     onClick={(e) => onEventClick(ev, e)}

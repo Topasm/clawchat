@@ -98,3 +98,19 @@ def test_malformed_rule_expands_to_nothing():
         )
         == []
     )
+
+
+def test_an_until_in_utc_ends_a_series_read_back_from_sqlite():
+    """Clients write ``UNTIL=...Z``; SQLite hands the start back without a zone."""
+    start = datetime(2026, 8, 28, 9, 0)
+    window = (datetime(2026, 8, 28), datetime(2026, 9, 30))
+
+    assert len(parse_rrule("RRULE:FREQ=DAILY;UNTIL=20260830T145959Z", start, *window)) == 3
+    assert len(parse_rrule("RRULE:FREQ=DAILY;UNTIL=20260830", start, *window)) == 3
+
+
+def test_an_until_without_a_time_works_for_an_aware_start():
+    start = datetime(2026, 8, 28, 9, 0, tzinfo=timezone.utc)
+    dates = parse_rrule("FREQ=DAILY;UNTIL=20260830", start, start, start + timedelta(days=30))
+
+    assert len(dates) == 3

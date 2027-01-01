@@ -9,6 +9,8 @@ export const queryKeys = {
   latestPlanProposal: (todoId: string) => ['plan-proposals', 'latest', todoId] as const,
   planProposal: (proposalId: string) => ['plan-proposals', 'detail', proposalId] as const,
   events: ['events'] as const,
+  eventRange: (from: string, to: string) => ['events', 'range', from, to] as const,
+  event: (id: string) => ['events', 'detail', id] as const,
   calendarSubscription: ['calendar-subscription'] as const,
   scheduledJobs: ['scheduled-jobs'] as const,
   agentToolSettings: ['agent-tools', 'settings'] as const,

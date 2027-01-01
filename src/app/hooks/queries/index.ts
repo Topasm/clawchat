@@ -11,7 +11,8 @@ export {
 export type { ExecutionHost, ProjectWorkspace } from './useExecutionHostQueries';
 export {
   useTodosQuery,
-  useEventsQuery,
+  useEventsInRangeQuery,
+  useEventQuery,
   useCreateTodo,
   useUpdateTodo,
   usePlaceTodo,
