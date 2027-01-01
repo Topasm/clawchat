@@ -14,8 +14,8 @@ internal object WidgetColors {
     val Ink3 = ColorProvider(day = Color(0xFF6E6E73), night = Color(0xFF9A9A9F))
     /** Fields and the runway's empty track. */
     val Raised = ColorProvider(day = Color(0xFFECECEF), night = Color(0xFF2C2C2F))
-    val Blue = ColorProvider(day = Color(0xFF3A82F7), night = Color(0xFF4A8DFA))
-    /** Marks drawn on a blue fill. */
-    val OnBlue = ColorProvider(day = Color.White, night = Color.White)
+    val Accent = ColorProvider(day = Color(0xFF8B4BB8), night = Color(0xFFA268D2))
+    /** Marks drawn on an accent fill. */
+    val OnAccent = ColorProvider(day = Color.White, night = Color.White)
     val Red = ColorProvider(day = Color(0xFFD23B40), night = Color(0xFFF0676B))
 }

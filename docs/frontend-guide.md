@@ -287,7 +287,7 @@ The All Tasks page (`/tasks`) renders a 3-column kanban board:
 
 | Column      | Status        | Color                         |
 | ----------- | ------------- | ----------------------------- |
-| Todo        | `pending`     | Blue highlight on drag-over   |
+| Todo        | `pending`     | Accent highlight on drag-over   |
 | In Progress | `in_progress` | Yellow highlight on drag-over |
 | Done        | `completed`   | Green highlight on drag-over  |
 

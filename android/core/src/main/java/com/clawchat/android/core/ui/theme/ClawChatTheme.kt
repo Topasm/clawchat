@@ -23,15 +23,15 @@ import androidx.compose.ui.unit.sp
 
 // Most of the screen is grey; colour is kept for meaning. Dark is grey, not
 // black, so surfaces part by brightness instead of lines.
-private val ClawPrimary = Color(0xFF3A82F7)
+private val ClawPrimary = Color(0xFF8B4BB8)
 private val ClawSecondary = Color(0xFF2F9A5F)
 private val ClawTertiary = Color(0xFFA86F00)
 
 private val LightColorScheme = lightColorScheme(
     primary = ClawPrimary,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFE2EDFE),
-    onPrimaryContainer = Color(0xFF2F6FE0),
+    primaryContainer = Color(0xFFF1E6F8),
+    onPrimaryContainer = Color(0xFF753BA0),
     secondary = ClawSecondary,
     onSecondary = Color.White,
     secondaryContainer = Color(0xFFE2F3E9),
@@ -59,10 +59,10 @@ private val LightColorScheme = lightColorScheme(
 )
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Color(0xFF4A8DFA),
+    primary = Color(0xFFA268D2),
     onPrimary = Color.White,
-    primaryContainer = Color(0xFF273B5E),
-    onPrimaryContainer = Color(0xFF6EA6FF),
+    primaryContainer = Color(0xFF3D2A4C),
+    onPrimaryContainer = Color(0xFFC797EA),
     secondary = Color(0xFF5CC98A),
     onSecondary = Color(0xFF123A24),
     secondaryContainer = Color(0xFF24402F),
@@ -220,7 +220,7 @@ fun ClawChatTheme(
             val base = if (darkTheme) DarkColorScheme else LightColorScheme
             val primary = Color(if (darkTheme) accent.darkPrimary else accent.lightPrimary)
             // Selected tabs and icon circles use the container pair; derive it
-            // from the accent too, or they stay blue beside an orange accent.
+            // from the accent too, or they stay plum beside an orange accent.
             base.copy(
                 primary = primary,
                 primaryContainer = primary
