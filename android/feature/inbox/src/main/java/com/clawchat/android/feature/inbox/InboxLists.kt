@@ -1,5 +1,6 @@
 package com.clawchat.android.feature.inbox
 
+import com.clawchat.android.core.ui.plusContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -84,6 +85,7 @@ internal fun InboxLists(
     onOpenTask: (String) -> Unit,
     onOpenNotes: () -> Unit,
     modifier: Modifier = Modifier,
+    padding: PaddingValues = PaddingValues(),
 ) {
     val selection = state.selection
     val locale = LocalConfiguration.current.locales[0]
@@ -100,7 +102,8 @@ internal fun InboxLists(
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         state = listState,
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        contentPadding = padding.plusContent(top = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (state.routings.isNotEmpty()) {
             item(key = "organized") {
@@ -125,7 +128,7 @@ internal fun InboxLists(
                 InboxSectionTitle(
                     stringResource(R.string.inbox_review_title),
                     state.captures.size,
-                    Modifier.padding(top = if (state.routings.isEmpty()) 0.dp else 24.dp),
+                    Modifier.padding(top = if (state.routings.isEmpty()) 0.dp else 16.dp),
                 ) {
                     if (selection.isNotEmpty()) {
                         TextButton(onClick = { onAction(InboxAction.SelectAll) }) {
@@ -173,7 +176,7 @@ internal fun InboxLists(
         }
         if (state.snapshot.candidates.isNotEmpty()) {
             item(key = "candidates") {
-                InboxSectionTitle(stringResource(R.string.inbox_candidates_title), null, Modifier.padding(top = 24.dp))
+                InboxSectionTitle(stringResource(R.string.inbox_candidates_title), null, Modifier.padding(top = 16.dp))
             }
             items(state.snapshot.candidates, key = { "candidate:${it.sourceName}:${it.folder}" }) { candidate ->
                 InboxCandidateRow(candidate, state.busy) { onAction(InboxAction.Import(candidate)) }
@@ -205,7 +208,7 @@ private fun InboxSectionTitle(
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
-            modifier = Modifier.padding(vertical = 8.dp).semantics(mergeDescendants = true) { heading() },
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).semantics(mergeDescendants = true) { heading() },
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
@@ -359,7 +362,7 @@ private fun InboxSelectionBar(count: Int, busy: Boolean, onAction: (InboxAction)
     ) {
         Text(
             stringResource(R.string.inbox_selected, count),
-            modifier = Modifier.weight(1f, fill = false).padding(end = 8.dp),
+            modifier = Modifier.weight(1f, fill = false).padding(start = 16.dp, end = 8.dp),
             style = MaterialTheme.typography.bodyMedium,
         )
         OutlinedButton(onClick = { onAction(InboxAction.FileSelection(asTask = true)) }, enabled = !busy) {

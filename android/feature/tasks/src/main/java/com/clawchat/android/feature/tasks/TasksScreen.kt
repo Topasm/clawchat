@@ -1,5 +1,9 @@
 package com.clawchat.android.feature.tasks
 
+import com.clawchat.android.core.ui.ClawSnackbarHost
+import com.clawchat.android.core.ui.ClawMobileLayout
+import com.clawchat.android.core.ui.plusContent
+import com.clawchat.android.core.ui.ClawTopBar
 import android.os.Build
 import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
@@ -12,10 +16,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -29,8 +31,6 @@ import com.clawchat.android.core.ui.ClawExpand
 import com.clawchat.android.core.ui.RegisterPrimaryAction
 import com.clawchat.android.core.ui.ClawLoadingState
 import com.clawchat.android.core.ui.ClawComposer
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -52,11 +52,8 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.SmallFloatingActionButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -101,7 +98,6 @@ import com.clawchat.android.core.ui.ClawSectionCard
 import com.clawchat.android.core.ui.ClawSectionHeader
 import com.clawchat.android.core.ui.ClawStatusChip
 import com.clawchat.android.core.ui.ClawTone
-import com.clawchat.android.core.ui.ClawTopBarColors
 import com.clawchat.android.core.ui.SwipeToDismissCard
 import com.clawchat.android.core.ui.TaskCreateSheet
 import com.clawchat.android.core.ui.datePickerDate
@@ -325,10 +321,10 @@ internal fun TaskListView(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { ClawSnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                navigationIcon = { com.clawchat.android.core.ui.HomeBackButton() },
+            ClawTopBar(
+                navigationIcon = { com.clawchat.android.core.ui.ClawMenuButton() },
                 title = {
                     Text(
                         text = stringResource(R.string.tasks_title),
@@ -347,12 +343,11 @@ internal fun TaskListView(
                         )
                     }
                 },
-                colors = ClawTopBarColors(),
             )
         },
     ) { padding ->
         TaskStatusPage(
-            modifier = Modifier.padding(padding),
+            padding = padding,
             tasks = taskCandidates,
             isLoading = isLoading,
             onSelect = onSelect,
@@ -378,7 +373,7 @@ internal fun TaskListView(
 
 @Composable
 private fun TaskStatusPage(
-    modifier: Modifier = Modifier,
+    padding: PaddingValues,
     tasks: List<Todo>,
     isLoading: Boolean,
     onSelect: (Todo) -> Unit,
@@ -390,12 +385,12 @@ private fun TaskStatusPage(
     stageOf: (Todo) -> TaskStageState,
 ) {
     if (isLoading && tasks.isEmpty()) {
-        ClawLoadingState(modifier = modifier, message = stringResource(R.string.tasks_loading))
+        ClawLoadingState(modifier = Modifier.padding(padding), message = stringResource(R.string.tasks_loading))
     } else if (tasks.isEmpty()) {
         Box(
-            modifier = modifier
+            modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 12.dp),
+                .padding(padding.plusContent(bottom = ClawMobileLayout.TabBarClearance)),
             contentAlignment = Alignment.Center,
         ) {
             ClawEmptyState(
@@ -411,15 +406,10 @@ private fun TaskStatusPage(
         var showFinished by rememberSaveable { mutableStateOf(false) }
 
         LazyColumn(
-            modifier = modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize(),
             state = lazyListState,
-            contentPadding = PaddingValues(
-                start = 12.dp,
-                end = 12.dp,
-                top = 0.dp,
-                bottom = 88.dp,
-            ),
-            verticalArrangement = Arrangement.Top,
+            contentPadding = padding.plusContent(bottom = ClawMobileLayout.TabBarClearance),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             items(sections.active, key = { it.id }) { task ->
                 SwipeableTaskRow(
@@ -831,7 +821,7 @@ internal fun TaskDetailView(
             }
         },
         topBar = {
-            TopAppBar(
+            ClawTopBar(
                 title = {
                     Text(
                         text = stringResource(R.string.tasks_detail_title),
@@ -872,16 +862,13 @@ internal fun TaskDetailView(
                         }
                     }
                 },
-                colors = ClawTopBarColors(),
             )
         },
     ) { padding ->
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = padding.plusContent(top = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
                 ClawSectionCard {

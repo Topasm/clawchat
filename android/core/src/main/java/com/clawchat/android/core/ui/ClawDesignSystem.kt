@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -21,7 +22,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButtonDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
@@ -31,13 +31,16 @@ import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarColors
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -62,9 +65,11 @@ data class ClawToneColors(
 )
 
 @Composable
-fun rememberClawToneColors(tone: ClawTone): ClawToneColors {
+fun rememberClawToneColors(
+    tone: ClawTone,
+    baseSurface: Color = MaterialTheme.colorScheme.surface,
+): ClawToneColors {
     val scheme = MaterialTheme.colorScheme
-    val baseSurface = scheme.surface
 
     fun overlay(color: Color, alpha: Float): Color = color.copy(alpha = alpha).compositeOver(baseSurface)
 
@@ -101,15 +106,20 @@ fun rememberClawToneColors(tone: ClawTone): ClawToneColors {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * What a row stands on. On its own it is a rounded card; in a
+ * [ClawListSection] it is a flat part of that card, and in a [ClawSectionCard]
+ * a smaller card one step brighter. The colour stays opaque because a swipe
+ * reveals the action behind the row.
+ */
+@Immutable
+internal data class ClawRowContainer(val color: Color, val shape: Shape)
+
+private val LocalClawRowContainer = compositionLocalOf<ClawRowContainer?> { null }
+
 @Composable
-fun ClawTopBarColors(): TopAppBarColors = TopAppBarDefaults.topAppBarColors(
-    containerColor = Color.Transparent,
-    scrolledContainerColor = MaterialTheme.colorScheme.background.copy(alpha = 0.96f),
-    navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-    titleContentColor = MaterialTheme.colorScheme.onSurface,
-    actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-)
+internal fun clawRowContainer(): ClawRowContainer = LocalClawRowContainer.current
+    ?: ClawRowContainer(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.large)
 
 @Composable
 fun ClawSectionCard(
@@ -118,39 +128,34 @@ fun ClawSectionCard(
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val colors = rememberClawToneColors(tone)
+    val colors = rememberClawToneColors(tone, MaterialTheme.colorScheme.surfaceContainer)
+    val shape = MaterialTheme.shapes.large
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
+            .clip(shape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
-        shape = MaterialTheme.shapes.extraSmall,
+        shape = shape,
         color = colors.container,
         contentColor = colors.onContainer,
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
+        CompositionLocalProvider(
+            LocalClawRowContainer provides ClawRowContainer(
+                MaterialTheme.colorScheme.surfaceContainerHighest,
+                MaterialTheme.shapes.medium,
+            ),
         ) {
             Column(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
                 content = content,
-            )
-            HorizontalDivider(
-                color = colors.outline.copy(alpha = colors.outline.alpha * 0.72f),
             )
         }
     }
 }
 
-/**
- * A flat section whose heading and rows form one continuous pane. Unlike
- * [ClawSectionCard], row content is not wrapped in a second content inset, so
- * list dividers and touch surfaces can span the pane without nested-card
- * spacing.
- */
+/** One rounded card with a heading and the rows that belong to it. */
 @Composable
 fun ClawListSection(
     modifier: Modifier = Modifier,
@@ -158,27 +163,26 @@ fun ClawListSection(
     header: @Composable ColumnScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val colors = rememberClawToneColors(tone)
+    val colors = rememberClawToneColors(tone, MaterialTheme.colorScheme.surfaceContainer)
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp),
-        shape = MaterialTheme.shapes.extraSmall,
+        shape = MaterialTheme.shapes.large,
         color = colors.container,
         contentColor = colors.onContainer,
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                content = header,
-            )
-            HorizontalDivider(
-                color = colors.outline.copy(alpha = colors.outline.alpha * 0.72f),
-            )
-            Column(content = content)
+        CompositionLocalProvider(
+            LocalClawRowContainer provides ClawRowContainer(colors.container, RectangleShape),
+        ) {
+            Column(modifier = Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 8.dp)) {
+                Column(
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    content = header,
+                )
+                content()
+            }
         }
     }
 }
@@ -190,10 +194,12 @@ fun ClawListItemSurface(
     onLongClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val container = clawRowContainer()
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
+            .clip(container.shape)
             .then(
                 when {
                     onLongClick != null -> Modifier.combinedClickable(onClick = onClick ?: {}, onLongClick = onLongClick)
@@ -201,23 +207,15 @@ fun ClawListItemSurface(
                     else -> Modifier
                 },
             ),
-        shape = MaterialTheme.shapes.extraSmall,
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
+        shape = container.shape,
+        color = container.color,
+        contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-                content = content,
-            )
-            HorizontalDivider(
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f),
-            )
-        }
+            modifier = Modifier.heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+            content = content,
+        )
     }
 }
 
@@ -314,11 +312,7 @@ fun ClawMetricPill(
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.small,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
-        ),
+        color = MaterialTheme.colorScheme.surface,
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
     ) {
@@ -401,9 +395,9 @@ fun ClawFab(
     icon: ImageVector = Icons.Default.Add,
 ) {
     SmallFloatingActionButton(
-        modifier = modifier.size(48.dp),
+        modifier = modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
         onClick = onClick,
-        shape = MaterialTheme.shapes.medium,
+        shape = CircleShape,
         containerColor = MaterialTheme.colorScheme.primary,
         contentColor = MaterialTheme.colorScheme.onPrimary,
         elevation = FloatingActionButtonDefaults.elevation(

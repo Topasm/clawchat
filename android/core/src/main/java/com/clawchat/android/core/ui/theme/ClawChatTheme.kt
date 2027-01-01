@@ -183,15 +183,14 @@ private val ClawTypography = Typography(
     ),
 )
 
-// Shapes shared with the desktop design language: rows and controls are only
-// gently rounded, and the larger radii are reserved for transient surfaces
-// such as dialogs and sheets.
+// Rows and sections are generously rounded cards (large); controls inside them
+// step down so a corner never looks rounder than the card around it.
 private val ClawShapes = Shapes(
-    extraSmall = RoundedCornerShape(6.dp),
-    small = RoundedCornerShape(8.dp),
-    medium = RoundedCornerShape(12.dp),
-    large = RoundedCornerShape(14.dp),
-    extraLarge = RoundedCornerShape(18.dp),
+    extraSmall = RoundedCornerShape(12.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(28.dp),
 )
 
 @Composable

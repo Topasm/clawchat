@@ -1,5 +1,13 @@
 package com.clawchat.android.feature.chat
 
+import androidx.compose.foundation.layout.widthIn
+import com.clawchat.android.core.ui.ClawSectionCard
+import com.clawchat.android.core.ui.ClawListItemSurface
+import com.clawchat.android.core.ui.ClawSnackbarHost
+import com.clawchat.android.core.ui.ClawMobileLayout
+import com.clawchat.android.core.ui.plusContent
+import com.clawchat.android.core.ui.ClawPullToRefresh
+import com.clawchat.android.core.ui.ClawTopBar
 import com.clawchat.android.core.data.model.ReviewDecision
 import com.clawchat.android.core.data.model.ChatPlanProposal
 import kotlinx.serialization.json.jsonPrimitive
@@ -12,13 +20,10 @@ import android.text.format.DateFormat
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -32,17 +37,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,8 +52,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.TextField
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
@@ -62,13 +62,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -86,7 +84,6 @@ import com.clawchat.android.core.ui.RegisterPrimaryAction
 import com.clawchat.android.core.ui.ClawLetterTile
 import com.clawchat.android.core.ui.ClawLoadingState
 import com.clawchat.android.core.ui.ClawEmptyState
-import com.clawchat.android.core.ui.ClawTopBarColors
 import com.clawchat.android.core.ui.SwipeToDismissCard
 import com.clawchat.android.core.ui.icons.ClawIcons
 import java.time.Duration
@@ -96,7 +93,6 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import com.clawchat.android.core.ui.localizedErrorMessage
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -297,10 +293,10 @@ internal fun ConversationListView(
     RegisterPrimaryAction("chat", stringResource(R.string.chat_new_chat), onCreate)
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { ClawSnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                navigationIcon = { com.clawchat.android.core.ui.HomeBackButton() },
+            ClawTopBar(
+                navigationIcon = { com.clawchat.android.core.ui.ClawMenuButton() },
                 title = {
                     Text(
                         text = stringResource(R.string.chat_title),
@@ -316,17 +312,14 @@ internal fun ConversationListView(
                         )
                     }
                 },
-                colors = ClawTopBarColors(),
             )
         },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
-        PullToRefreshBox(
+        ClawPullToRefresh(
             isRefreshing = isLoading && conversations.isNotEmpty(),
             onRefresh = onRefresh,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
+            topInset = padding.calculateTopPadding(),
         ) {
             if (isLoading && conversations.isEmpty()) {
                 ClawLoadingState(message = stringResource(R.string.chat_loading_conversations))
@@ -334,7 +327,7 @@ internal fun ConversationListView(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(16.dp),
+                        .padding(padding.plusContent(bottom = ClawMobileLayout.TabBarClearance)),
                     contentAlignment = Alignment.Center,
                 ) {
                     ClawEmptyState(
@@ -354,8 +347,8 @@ internal fun ConversationListView(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 0.dp, bottom = 72.dp),
-                    verticalArrangement = Arrangement.spacedBy(0.dp),
+                    contentPadding = padding.plusContent(bottom = ClawMobileLayout.TabBarClearance),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items(regularConversations, key = { it.id }) { convo ->
                         Box(Modifier.animateItem()) {
@@ -371,7 +364,7 @@ internal fun ConversationListView(
                         item(key = "task-thread-conversations-heading") {
                             Text(
                                 text = stringResource(R.string.chat_task_threads),
-                                modifier = Modifier.padding(start = 2.dp, top = 16.dp, bottom = 4.dp),
+                                modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 2.dp),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -391,7 +384,7 @@ internal fun ConversationListView(
                         item(key = "agent-run-conversations-heading") {
                             Text(
                                 text = stringResource(R.string.chat_agent_run_conversations),
-                                modifier = Modifier.padding(start = 2.dp, top = 16.dp, bottom = 4.dp),
+                                modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 2.dp),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -419,15 +412,11 @@ private fun ConversationCard(
     onClick: () -> Unit,
 ) {
     val locale = LocalLocale.current.platformLocale
-    Column(modifier = Modifier.fillMaxWidth()) {
+    ClawListItemSurface(onClick = onClick) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .defaultMinSize(minHeight = 60.dp)
-                .padding(horizontal = 2.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             ClawLetterTile(text = conversation.title.firstOrNull()?.uppercase(locale) ?: "?")
             Column(
@@ -454,7 +443,6 @@ private fun ConversationCard(
                 modifier = Modifier.size(18.dp),
             )
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 
@@ -513,7 +501,7 @@ internal fun ChatDetailView(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
+            ClawTopBar(
                 title = {
                     Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
                         Text(
@@ -533,6 +521,8 @@ internal fun ChatDetailView(
                             ),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 },
@@ -566,7 +556,6 @@ internal fun ChatDetailView(
                         }
                     }
                 },
-                colors = ClawTopBarColors(),
             )
         },
         bottomBar = {
@@ -604,12 +593,10 @@ internal fun ChatDetailView(
             )
         } else {
             LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
+                modifier = Modifier.fillMaxSize(),
                 state = listState,
-                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = padding.plusContent(top = 8.dp, bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 if (messages.isEmpty() && streamingText.isBlank()) {
                     item {
@@ -690,27 +677,21 @@ private fun MessageBubble(
 ) {
     val isUser = message.role == "user"
     val alignment = if (isUser) Alignment.End else Alignment.Start
-    val bubbleColor = if (isUser) {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
-    } else {
-        Color.Transparent
-    }
     val timeLabel = if (streaming) {
         stringResource(R.string.chat_streaming)
     } else {
         formatMessageTime(message.createdAt)
     }
-    val contentWidth = if (isUser) 0.88f else 1f
 
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = alignment,
-        verticalArrangement = Arrangement.spacedBy(3.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(contentWidth),
+            modifier = Modifier.padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
                 text = stringResource(if (isUser) R.string.chat_you else R.string.chat_assistant),
@@ -732,30 +713,21 @@ private fun MessageBubble(
         }
         if (isUser) {
             Surface(
-                modifier = Modifier.fillMaxWidth(contentWidth),
-                shape = RoundedCornerShape(8.dp),
-                color = bubbleColor,
-                border = androidx.compose.foundation.BorderStroke(
-                    1.dp,
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                ),
+                modifier = Modifier.widthIn(max = 320.dp),
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSurface,
             ) {
                 Text(
                     text = message.content,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    style = MaterialTheme.typography.bodyLarge,
                 )
             }
         } else {
-            Text(
-                text = message.content,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 2.dp, vertical = 4.dp),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+            ClawSectionCard {
+                Text(text = message.content, style = MaterialTheme.typography.bodyLarge)
+            }
             message.runUpdate?.let { update ->
                 RunUpdateCard(
                     update = update,

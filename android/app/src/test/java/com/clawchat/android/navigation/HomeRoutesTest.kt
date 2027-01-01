@@ -49,9 +49,22 @@ class HomeRoutesTest {
     }
 
     @Test
-    fun `home is the start destination once a workspace exists`() {
-        assertEquals(NavRoute.Home.route, NavigationCapabilities.startRoute(WorkspaceMode.LOCAL))
-        assertEquals(NavRoute.Home.route, NavigationCapabilities.startRoute(WorkspaceMode.SERVER))
+    fun `today is the start destination once a workspace exists`() {
+        assertEquals(NavRoute.Today.route, NavigationCapabilities.startRoute(WorkspaceMode.LOCAL))
+        assertEquals(NavRoute.Today.route, NavigationCapabilities.startRoute(WorkspaceMode.SERVER))
         assertEquals(NavRoute.Onboarding.route, NavigationCapabilities.startRoute(WorkspaceMode.UNCONFIGURED))
+    }
+
+    @Test
+    fun `tabs open in their own workspace and the schedule belongs to today`() {
+        for (mode in WorkspaceMode.entries) {
+            NavigationCapabilities.tabRoutes(mode).forEach {
+                assertTrue("$mode $it", NavigationCapabilities.canOpen(mode, it))
+            }
+        }
+        assertEquals("today", NavigationCapabilities.tabOf(WorkspaceMode.SERVER, "calendar"))
+        assertEquals("tasks", NavigationCapabilities.tabOf(WorkspaceMode.LOCAL, "tasks?todo_id={todo_id}"))
+        assertEquals(null, NavigationCapabilities.tabOf(WorkspaceMode.LOCAL, "chat"))
+        assertEquals(null, NavigationCapabilities.tabOf(WorkspaceMode.SERVER, "settings"))
     }
 }

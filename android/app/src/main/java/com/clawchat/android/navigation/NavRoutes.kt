@@ -6,8 +6,7 @@ import android.net.Uri
 sealed class NavRoute(val route: String) {
     data object Onboarding : NavRoute("onboarding")
 
-    /** The list every other screen is one tap from; the start destination once a workspace exists. */
-    data object Home : NavRoute("home")
+    /** The start destination once a workspace exists; the drawer's list opens over any screen. */
     data object Today : NavRoute("today")
     data object Calendar : NavRoute("calendar")
     data object Chat : NavRoute("chat") {

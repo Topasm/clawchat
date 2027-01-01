@@ -3,6 +3,8 @@ package com.clawchat.android.feature.today
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.clawchat.android.core.data.model.AgentRunStatus
+import com.clawchat.android.core.data.model.awaitingRetry
 import com.clawchat.android.core.data.model.BriefingResponse
 import com.clawchat.android.core.data.model.Event
 import com.clawchat.android.core.data.model.TaskStatus
@@ -40,6 +42,10 @@ data class TodayUiState(
     val todayEvents: List<Event> = emptyList(),
     /** Agent results waiting for review, folded into one line at the top. */
     val reviewCount: Int = 0,
+    /** Agent runs stopped on a question for the user. */
+    val waitingCount: Int = 0,
+    /** Failed agent runs the user can still retry. */
+    val retryCount: Int = 0,
     /** Agent runs queued or running now. */
     val runCount: Int = 0,
     val briefing: BriefingResponse? = null,
@@ -356,6 +362,9 @@ class TodayViewModel @Inject constructor(
             _uiState.update { state ->
                 state.copy(
                     reviewCount = (reviewResult as? ApiResult.Success)?.data?.size ?: state.reviewCount,
+                    waitingCount = (runResult as? ApiResult.Success)?.data
+                        ?.count { it.status == AgentRunStatus.WAITING_INPUT } ?: state.waitingCount,
+                    retryCount = (runResult as? ApiResult.Success)?.data?.awaitingRetry()?.size ?: state.retryCount,
                     runCount = (runResult as? ApiResult.Success)?.data?.count { it.status.isExecuting } ?: state.runCount,
                 )
             }

@@ -9,7 +9,7 @@ import com.clawchat.android.core.data.WorkspaceMode
  */
 internal object NavigationCapabilities {
     /**
-     * The rows of the home list, top to bottom: where work comes in, the
+     * The rows of the home list in the drawer, top to bottom: where work comes in, the
      * day and the calendar, the tasks, then what is being followed and set up.
      * Settings is always last.
      */
@@ -34,9 +34,32 @@ internal object NavigationCapabilities {
         WorkspaceMode.UNCONFIGURED -> emptyList()
     }
 
+    /**
+     * The places in the floating tab bar, in the order of the daily loop: see
+     * the day, work the tasks, answer what the agents ask, talk. Everything
+     * else is a row of the drawer.
+     */
+    fun tabRoutes(mode: WorkspaceMode): List<String> = when (mode) {
+        WorkspaceMode.SERVER -> listOf(
+            NavRoute.Today.route,
+            NavRoute.Tasks.route,
+            NavRoute.Progress.route,
+            NavRoute.Chat.route,
+        )
+        WorkspaceMode.LOCAL -> listOf(NavRoute.Today.route, NavRoute.Tasks.route)
+        WorkspaceMode.UNCONFIGURED -> emptyList()
+    }
+
+    /** The tab a destination belongs to, or null where the tab bar stays away. */
+    fun tabOf(mode: WorkspaceMode, route: String?): String? {
+        val base = route?.substringBefore('?') ?: return null
+        // The schedule is a page of the same planner as Today.
+        val tab = if (base == NavRoute.Calendar.route) NavRoute.Today.route else base
+        return tab.takeIf { it in tabRoutes(mode) }
+    }
+
     /** Reached from every workspace that has a home list. */
     private val commonRoutes = listOf(
-        NavRoute.Home.route,
         NavRoute.Search.route,
         NavRoute.Onboarding.route,
     )
@@ -54,7 +77,7 @@ internal object NavigationCapabilities {
 
     fun startRoute(mode: WorkspaceMode): String = when (mode) {
         WorkspaceMode.UNCONFIGURED -> NavRoute.Onboarding.route
-        WorkspaceMode.LOCAL, WorkspaceMode.SERVER -> NavRoute.Home.route
+        WorkspaceMode.LOCAL, WorkspaceMode.SERVER -> NavRoute.Today.route
     }
 
     fun canOpen(mode: WorkspaceMode, route: String): Boolean {

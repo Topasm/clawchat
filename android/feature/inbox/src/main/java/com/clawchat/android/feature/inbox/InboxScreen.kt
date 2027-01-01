@@ -1,5 +1,7 @@
 package com.clawchat.android.feature.inbox
 
+import com.clawchat.android.core.ui.ClawPullToRefresh
+import com.clawchat.android.core.ui.ClawTopBar
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,8 +24,6 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,7 +42,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.clawchat.android.core.ui.ClawLoadingState
-import com.clawchat.android.core.ui.ClawTopBarColors
 import com.clawchat.android.core.ui.localizedErrorMessage
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -101,7 +100,7 @@ fun InboxScreen(
             }
         },
         topBar = {
-            TopAppBar(
+            ClawTopBar(
                 title = {
                     Text(
                         text = stringResource(R.string.inbox_title),
@@ -110,8 +109,8 @@ fun InboxScreen(
                     )
                 },
                 navigationIcon = {
-                    if (com.clawchat.android.core.ui.LocalNavigateHome.current != null) {
-                        com.clawchat.android.core.ui.HomeBackButton()
+                    if (com.clawchat.android.core.ui.LocalClawMenu.current != null) {
+                        com.clawchat.android.core.ui.ClawMenuButton()
                     } else IconButton(onClick = onBack) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
@@ -119,14 +118,13 @@ fun InboxScreen(
                         )
                     }
                 },
-                colors = ClawTopBarColors(),
             )
         },
     ) { padding ->
-        PullToRefreshBox(
+        ClawPullToRefresh(
             isRefreshing = state.isRefreshing,
             onRefresh = viewModel::refresh,
-            modifier = Modifier.fillMaxSize().padding(padding),
+            topInset = padding.calculateTopPadding(),
         ) {
             if (state.isLoading) {
                 ClawLoadingState(message = stringResource(R.string.inbox_loading))
@@ -136,12 +134,14 @@ fun InboxScreen(
                     onAction = viewModel::onAction,
                     onOpenTask = onTaskClick,
                     onOpenNotes = { showNotes = true },
+                    padding = padding,
                 )
             }
 
             state.error?.let { error ->
                 Snackbar(
                     modifier = Modifier
+                        .padding(padding)
                         .padding(12.dp)
                         .align(Alignment.BottomCenter),
                 ) {

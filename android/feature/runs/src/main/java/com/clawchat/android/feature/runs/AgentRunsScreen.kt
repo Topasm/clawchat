@@ -1,5 +1,6 @@
 package com.clawchat.android.feature.runs
 
+import com.clawchat.android.core.ui.ClawTopBar
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,7 +39,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -72,7 +72,6 @@ import com.clawchat.android.core.ui.ClawSectionCard
 import com.clawchat.android.core.ui.ClawSectionHeader
 import com.clawchat.android.core.ui.ClawStatusChip
 import com.clawchat.android.core.ui.ClawTone
-import com.clawchat.android.core.ui.ClawTopBarColors
 import com.clawchat.android.core.ui.TaskStageBar
 import com.clawchat.android.core.ui.TaskStageDots
 import com.clawchat.android.core.ui.localizedErrorMessage
@@ -125,7 +124,7 @@ fun AgentRunsScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
+            ClawTopBar(
                 title = {
                     Text(
                         text = stringResource(R.string.runs_title),
@@ -151,7 +150,6 @@ fun AgentRunsScreen(
                         )
                     }
                 },
-                colors = ClawTopBarColors(),
             )
         },
     ) { padding ->

@@ -162,13 +162,22 @@ class NowModelsTest {
     }
 
     @Test
+    fun `failed run disappears after its task is delegated again`() {
+        val failed = run("old", AgentRunStatus.FAILED).copy(todoId = "same-todo")
+        val again = run("new", AgentRunStatus.RUNNING)
+            .copy(todoId = "same-todo", createdAt = "2026-09-01T00:05:00Z")
+
+        assertTrue(buildNowContent(emptyList(), emptyList(), listOf(again, failed)).attentionItems.isEmpty())
+    }
+
+    @Test
     fun `older failed attempt disappears after a newer attempt starts`() {
         val content = buildNowContent(
             todos = emptyList(),
             reviews = emptyList(),
             runs = listOf(
-                run("failed-attempt", AgentRunStatus.FAILED, agentTaskId = "same-task", attempt = 1),
-                run("new-attempt", AgentRunStatus.RUNNING, agentTaskId = "same-task", attempt = 2),
+                run("failed-attempt", AgentRunStatus.FAILED, agentTaskId = "same-task", attempt = 1).copy(todoId = "same-todo"),
+                run("new-attempt", AgentRunStatus.RUNNING, agentTaskId = "same-task", attempt = 2).copy(todoId = "same-todo"),
             ),
         )
 

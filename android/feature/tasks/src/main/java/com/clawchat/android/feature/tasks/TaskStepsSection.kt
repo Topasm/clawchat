@@ -212,6 +212,7 @@ internal fun TaskStepsSection(
             actionIcon = Icons.Default.Add,
             actionLabel = stringResource(R.string.tasks_step_add),
             onAction = onAdd,
+            floating = false,
         ) {
             if (state.saving) LinearProgressIndicator(Modifier.fillMaxWidth())
         }

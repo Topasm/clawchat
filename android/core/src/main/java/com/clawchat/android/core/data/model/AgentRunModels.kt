@@ -113,6 +113,21 @@ data class AgentRun(
         get() = wasUnsuccessful && (todoId == null || todoStatus == TaskStatus.IN_PROGRESS)
 }
 
+/**
+ * Unsuccessful runs that still wait for a retry. The server refuses to retry anything but a
+ * task's newest run, so one replaced by a later run is history even if it was delegated anew.
+ */
+fun List<AgentRun>.awaitingRetry(): List<AgentRun> =
+    groupBy { it.todoId ?: it.agentTaskId }
+        .mapNotNull { (_, runs) ->
+            runs.maxWithOrNull(compareBy(AgentRun::createdAt, AgentRun::attempt, AgentRun::id))
+        }
+        .filter { it.status == AgentRunStatus.FAILED && it.canRetry }
+
+/** How many runs stopped for the user: a question to answer or a failure to retry. */
+fun List<AgentRun>.countNeedingUser(): Int =
+    count { it.status == AgentRunStatus.WAITING_INPUT } + awaitingRetry().size
+
 /** An ordered event in the execution log for an agent run. */
 @Serializable
 data class AgentRunEvent(

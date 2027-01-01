@@ -1,5 +1,6 @@
 package com.clawchat.android.feature.tasks
 
+import com.clawchat.android.core.ui.ClawTopBar
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
@@ -92,10 +93,10 @@ fun ProjectPlanScreen(
     val back = { if (initialProjectId != null) onBack() else if (state.project != null) viewModel.select(null) else onBack() }
     BackHandler { if (!state.busy) back() }
     Scaffold(topBar = {
-        TopAppBar(title = { Text(state.project?.title?.takeIf { it.isNotBlank() } ?: stringResource(R.string.projects_title),
+        ClawTopBar(title = { Text(state.project?.title?.takeIf { it.isNotBlank() } ?: stringResource(R.string.projects_title),
             style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis) },
             navigationIcon = {
-                if (state.project == null && initialProjectId == null) com.clawchat.android.core.ui.HomeBackButton()
+                if (state.project == null && initialProjectId == null) com.clawchat.android.core.ui.ClawMenuButton()
                 else IconButton(onClick = back, enabled = !state.busy) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.projects_back))
                 }
@@ -173,7 +174,7 @@ fun ProjectPlanScreen(
             }
         }
     }) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp), state = listState, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 12.dp), state = listState, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (state.loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
             state.error?.let { error ->
                 item { ClawStatusChip(text = localizedErrorMessage(error), tone = ClawTone.Error) }
@@ -187,8 +188,8 @@ fun ProjectPlanScreen(
                     )
                 }
                 items(state.projects, key = { it.id }) { entry ->
-                    Card(Modifier.fillMaxWidth().clickable { viewModel.select(entry) }) {
-                        Row(Modifier.padding(ClawMobileLayout.PageInset), horizontalArrangement = Arrangement.spacedBy(ClawMobileLayout.ItemGap)) {
+                    ClawListItemSurface(onClick = { viewModel.select(entry) }) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(ClawMobileLayout.ItemGap)) {
                             Icon(ClawIcons.Folder, contentDescription = null,
                                 modifier = Modifier.size(ClawMobileLayout.IconSize), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             Column(Modifier.weight(1f)) {

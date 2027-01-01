@@ -14,6 +14,7 @@
     <string name="progress_sync_delayed_description">변경 내용은 안전하게 저장되어 있으며 자동으로 다시 시도합니다.</string>
     <string name="progress_sync_retry">다시 시도</string>
     <string name="progress_sync_retrying">재시도 중…</string>
+    <string name="progress_empty_action">오늘로 돌아가기</string>
     <string name="progress_empty_title">지금 확인할 항목이 없습니다</string>
     <string name="progress_empty_description">답변·검토·실패 처리 등 내 결정이 필요한 요청이 여기에 표시됩니다.</string>
 

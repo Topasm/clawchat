@@ -16,6 +16,20 @@
   disconnection, pending synchronization and retry errors visible.
 - The schedule's Open Inbox actions now actually open Inbox, not progress.
 
+## Floating chrome and drawer
+
+- Today is the start destination. The home list (rows, counts, projects) is now a
+  drawer that pushes the current screen aside; the menu button opens it and shows
+  a dot while an agent waits for an answer or a review.
+- The daily loop sits in a floating tab bar: Today, Tasks, Progress, Chat, with
+  the one + button beside it. A local workspace has Today and Tasks. The bar
+  leaves when a detail opens. Inbox, Schedule, Projects and Settings are drawer rows.
+- Today opens with "Needs you N", which leads to Progress; an empty Progress
+  leads back to Today.
+- Lists scroll under the floating top bar, so screens pass the scaffold padding as
+  content padding (`plusContent`). Rows outside a section are their own rounded
+  card, rows in a `ClawListSection` are flat parts of it.
+
 ## Project conversation panel
 
 - Project and selected-task discussions, including run threads with a conversation,
