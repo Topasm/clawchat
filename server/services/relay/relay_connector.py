@@ -151,6 +151,8 @@ class RelayHostConnector:
             # The relay reaches this server over loopback; say so, or the
             # request would pass for one made on this machine.
             headers["x-forwarded-for"] = "relay"
+            # httpx would unpack a compressed answer before it is relayed.
+            headers["accept-encoding"] = "identity"
             body = base64.b64decode(payload.get("body", "")) if payload.get("body") else b""
             response = await self._http.request(
                 str(payload.get("method", "GET")).upper(),
