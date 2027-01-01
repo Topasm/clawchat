@@ -154,7 +154,7 @@ test('keeps web, mobile, and tray branding synchronized with platform-safe asset
     /include_image!\("icons\/tray-template-macos\.png"\)/,
   );
   assert.match(nativeTraySource, /include_image!\("icons\/tray-color\.png"\)/);
-  assert.match(nativeTraySource, /\.icon_as_template\(cfg!\(target_os = "macos"\)\)/);
+  assert.match(nativeTraySource, /\.icon_templated\(TRAY_ICON\)/);
   assert.doesNotMatch(nativeTraySource, /default_window_icon/);
 
   const androidBackground = fs.readFileSync(
