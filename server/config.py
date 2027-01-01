@@ -4,7 +4,7 @@ import secrets
 import tempfile
 from pathlib import Path
 
-from pydantic import field_validator, model_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings
 from services.ai.model_settings import MODEL_FIELDS, read_models
 
@@ -146,6 +146,10 @@ class Settings(BaseSettings):
 
     # Database
     database_url: str = "sqlite+aiosqlite:///./data/clawchat.db"
+    # A copy per day, and one before a new version changes the schema, in
+    # `backups` beside the database. `keep` is how many daily copies stay.
+    auto_backup_enabled: bool = True
+    auto_backup_keep: int = Field(default=7, ge=1)
 
     # Authentication
     jwt_secret: str = _DEFAULT_JWT_SECRET

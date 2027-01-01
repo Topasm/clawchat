@@ -204,6 +204,12 @@ async def lifespan(app: FastAPI):
         await expire_abandoned_approvals(tools_db)
     agent_tools_endpoint = agent_mcp_endpoint.serve()
     await agent_tools_endpoint.__aenter__()
+    # Backups protect every install, so they do not wait for ENABLE_SCHEDULER.
+    from services.database_backup import daily_backup_loop
+
+    app.state.daily_backup_task = asyncio.create_task(
+        daily_backup_loop(), name="daily-backup"
+    )
     # Connected calendars sync whether or not the feature scheduler runs.
     from services.calendar.calendar_sync_service import sync_loop as calendar_sync_loop
 
@@ -255,6 +261,9 @@ async def lifespan(app: FastAPI):
     with suppress(asyncio.CancelledError):
         await app.state.scheduled_job_task
     await agent_tools_endpoint.__aexit__(None, None, None)
+    app.state.daily_backup_task.cancel()
+    with suppress(asyncio.CancelledError):
+        await app.state.daily_backup_task
     app.state.calendar_sync_task.cancel()
     with suppress(asyncio.CancelledError):
         await app.state.calendar_sync_task
