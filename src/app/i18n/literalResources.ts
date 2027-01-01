@@ -1852,4 +1852,6 @@ export const koreanUiTranslations: Record<string, string> = {
   Rejected: '거부됨',
   'Set date': '날짜 선택',
   'after · {{title}}': '{{title}} 다음',
+  'See all': '모두 보기',
+  'Back to Today': '오늘로 돌아가기',
 };

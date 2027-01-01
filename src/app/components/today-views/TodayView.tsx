@@ -10,6 +10,7 @@ import AutoApprovedLine from './AutoApprovedLine';
 import EventCard from '../shared/EventCard';
 import TodaySuggestions from './TodaySuggestions';
 import TodayNext from './TodayNext';
+import NeedsYouCard from './NeedsYouCard';
 import { ChevronRightIcon } from '../shared/Icons';
 import { GearIcon, TodayIcon } from '../shared/NavIcons';
 import { TodayPageSkeleton, BriefingSkeleton } from '../shared/PageSkeletons';
@@ -32,8 +33,10 @@ interface TodayViewProps {
 const MOBILE_VISIBLE_TASKS = 6;
 
 /**
- * Today is one line of counts and one list, in the order the day asks for
- * them: what is late, then what is due. Events lead the list on desktop.
+ * Today is where the loop starts and ends: what agents stopped on, then the
+ * day's tasks in the order the day asks for them (what is late, then what is
+ * due) with its events beside them on a wide screen, then what comes next
+ * once the tasks are done.
  * Suggestions (from the calendar and the briefing) fold into one line above
  * it, and the summary the server writes stays folded until asked for.
  */
@@ -73,7 +76,7 @@ export default function TodayView({
     .filter(Boolean)
     .join(' · ');
   return (
-    <div>
+    <div className="cc-today">
       <div className="cc-page-header cc-page-header--flush cc-today-header">
         <div>
           <h1 className="cc-page-header__title cc-page-header__title--icon">
@@ -101,44 +104,57 @@ export default function TodayView({
       </div>
 
       <AiSetupBanner />
+      <NeedsYouCard />
       <AutoApprovedLine />
 
       <TodaySuggestions briefingSuggestions={briefingData?.suggestions} />
 
       {isLoading && !hasAnything && <TodayPageSkeleton />}
 
-      {!isLoading && !hasAnything && (
-        <>
-          <p className="cc-today-empty">{translateUi('Nothing left today')}</p>
-          <TodayNext />
-        </>
-      )}
-
-      {(events.length > 0 || visibleTasks.length > 0) && (
-        <div className="cc-today-list">
-          {events.map((event) => (
-            <EventCard
-              key={event.id}
-              event={event}
-              onClick={() => navigate(`/events/${event.id}`)}
-            />
-          ))}
-          {visibleTasks.map((task) => (
-            <TaskCard
-              key={task.id}
-              task={task}
-              onToggle={() => toggleTodoComplete(task.id)}
-              onClick={() => openTask(task.id)}
-              selected={task.id === selectedTaskId}
-            />
-          ))}
-        </div>
-      )}
-      {tasks.length > visibleTasks.length && (
-        <button type="button" className="cc-link-btn" onClick={() => navigate('/tasks')}>
-          {translateUi('See all tasks')}
-        </button>
-      )}
+      <div className={`cc-today-columns${events.length > 0 ? ' cc-today-columns--events' : ''}`}>
+        {events.length > 0 && (
+          <section className="cc-today-card" aria-label={translateUi('Events')}>
+            <h2 className="cc-today-card__title">{translateUi('Events')}</h2>
+            <div className="cc-today-list">
+              {events.map((event) => (
+                <EventCard
+                  key={event.id}
+                  event={event}
+                  onClick={() => navigate(`/events/${event.id}`)}
+                />
+              ))}
+            </div>
+          </section>
+        )}
+        {(visibleTasks.length > 0 || !isLoading) && (
+          <section className="cc-today-card" aria-label={translateUi('Tasks')}>
+            <h2 className="cc-today-card__title">{translateUi('Tasks')}</h2>
+            {visibleTasks.length > 0 ? (
+              <div className="cc-today-list">
+                {visibleTasks.map((task) => (
+                  <TaskCard
+                    key={task.id}
+                    task={task}
+                    onToggle={() => toggleTodoComplete(task.id)}
+                    onClick={() => openTask(task.id)}
+                    selected={task.id === selectedTaskId}
+                  />
+                ))}
+              </div>
+            ) : (
+              <>
+                <p className="cc-today-empty">{translateUi('Nothing left today')}</p>
+                <TodayNext />
+              </>
+            )}
+            {tasks.length > visibleTasks.length && (
+              <button type="button" className="cc-link-btn" onClick={() => navigate('/tasks')}>
+                {translateUi('See all tasks')}
+              </button>
+            )}
+          </section>
+        )}
+      </div>
 
       {briefingData && !isMobile && (
         <div className="cc-briefing-collapsible">

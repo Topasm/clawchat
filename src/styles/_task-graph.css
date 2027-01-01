@@ -18,7 +18,10 @@
 .cc-task-rows {
   display: flex;
   flex-direction: column;
-  margin: 0 -8px;
+  padding: 8px;
+  border: 1px solid var(--cc-border-subtle);
+  border-radius: var(--cc-radius-card);
+  background: var(--cc-card-surface);
 }
 
 .cc-task-row {
@@ -26,7 +29,7 @@
   align-items: flex-start;
   gap: 6px;
   padding: 0 8px;
-  border-radius: var(--cc-radius-md);
+  border-radius: var(--cc-radius-row);
   transition: background var(--cc-transition-fast);
 }
 

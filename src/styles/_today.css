@@ -1,6 +1,127 @@
 /* --- Today ---------------------------------------------- */
+.cc-today {
+  max-width: 1120px;
+  margin: 0 auto;
+  container-type: inline-size;
+}
+
+.cc-today-header {
+  margin-bottom: var(--cc-space-4);
+}
+
+.cc-today-card {
+  min-width: 0;
+  padding: 14px 18px;
+  border: 1px solid var(--cc-border-subtle);
+  border-radius: var(--cc-radius-card);
+  background: var(--cc-card-surface);
+}
+
+.cc-today-card__title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 6px;
+  color: var(--cc-text-secondary);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.cc-today-card__more.cc-link-btn {
+  margin: 0 0 0 auto;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.cc-today-columns {
+  display: grid;
+  gap: 12px;
+  align-items: start;
+}
+
+/* With room, the day's tasks lead and its events keep them company. */
+@container (min-width: 820px) {
+  .cc-today-columns--events {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+
+  .cc-today-columns--events > :first-child {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+
+/* What agents stopped on: the first thing the day shows. */
+.cc-needs-you {
+  margin-bottom: 12px;
+  border-color: color-mix(in srgb, var(--cc-warning) 45%, var(--cc-border));
+}
+
+.cc-needs-you__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: calc(100% + 16px);
+  margin: 0 -8px;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--cc-radius-row);
+  background: none;
+  color: var(--cc-text-tertiary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cc-needs-you__row:hover {
+  background: var(--cc-surface-secondary);
+}
+
+.cc-needs-you__row:focus-visible {
+  outline: 2px solid var(--cc-primary);
+}
+
+.cc-needs-you__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cc-warning);
+}
+
+.cc-needs-you__dot--review {
+  background: var(--cc-primary);
+}
+
+.cc-needs-you__dot--decision {
+  background: var(--cc-error);
+}
+
+.cc-needs-you__text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.cc-needs-you__title {
+  overflow: hidden;
+  color: var(--cc-text);
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cc-needs-you__fact {
+  overflow: hidden;
+  color: var(--cc-text-secondary);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .cc-today-empty {
-  margin: 24px 0;
+  margin: 8px 0 12px;
   color: var(--cc-text-secondary);
   font-size: 14px;
 }
@@ -53,8 +174,10 @@
 /* Suggestions: one folded line above the list; one button per row. */
 .cc-today-suggestions {
   margin-bottom: 12px;
-  border-top: 1px solid var(--cc-border-subtle);
-  border-bottom: 1px solid var(--cc-border-subtle);
+  padding: 4px 14px;
+  border: 1px solid var(--cc-border-subtle);
+  border-radius: var(--cc-radius-card);
+  background: var(--cc-card-surface);
 }
 
 .cc-today-suggestions__line {
@@ -158,7 +281,6 @@
   display: flex;
   flex-direction: column;
   max-width: 420px;
-  margin-top: -12px;
 }
 
 .cc-today-next__row {

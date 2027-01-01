@@ -15,18 +15,10 @@ import { skillChainLabel } from '../../utils/skillLabels';
 import { formatTime, relativeTime } from '../../utils/formatters';
 import { agentName, getRunStage } from '../../utils/taskStage';
 import TaskStageIndicator from '../shared/TaskStageIndicator';
+import { isUnsuccessfulRun } from '../../utils/runRecovery';
 import { runFailureReason } from '../../utils/runFailure';
 
 const ACTIVE_STATUSES = new Set(['queued', 'starting', 'running', 'waiting_input']);
-
-/** A run that ended without an adopted result: failed, cancelled, or rejected. */
-export function isUnsuccessfulRun(run: AgentRunResponse): boolean {
-  return (
-    run.status === 'failed' ||
-    run.status === 'cancelled' ||
-    (run.status === 'completed' && !run.is_adopted)
-  );
-}
 
 /** An approved branch that can still be merged or sent as a pull request. */
 export function isLandable(landing: RunLanding | null | undefined): landing is RunLanding {
@@ -66,11 +58,6 @@ function landingOutcome(landing: RunLanding): { text: string; tone: string } {
         tone: 'quiet',
       };
   }
-}
-
-/** Whether the user can still do something about an unsuccessful run. */
-export function needsRecoveryDecision(run: AgentRunResponse): boolean {
-  return isUnsuccessfulRun(run) && (!run.todo_id || run.todo_status === 'in_progress');
 }
 
 interface RunCardProps {

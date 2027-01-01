@@ -427,7 +427,9 @@
   padding: 10px 20px;
   min-height: var(--cc-control-height);
   border: 1px solid transparent;
-  border-radius: var(--cc-radius-control);
+  border-radius: var(--cc-radius-pill);
+  background: var(--cc-surface-secondary);
+  color: var(--cc-text);
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;

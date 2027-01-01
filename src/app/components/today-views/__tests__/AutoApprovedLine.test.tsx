@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReviewItemResponse } from '../../../types/api';
+import { useVisitStore } from '../../../stores/useVisitStore';
 import AutoApprovedLine from '../AutoApprovedLine';
 
 const mocks = vi.hoisted(() => ({ reviews: vi.fn(), updateJob: vi.fn(), navigate: vi.fn() }));
@@ -50,6 +51,31 @@ describe('AutoApprovedLine', () => {
   beforeEach(() => {
     mocks.updateJob.mockReset();
     mocks.navigate.mockReset();
+    useVisitStore.setState({ lastActive: null, previousVisit: null });
+  });
+
+  it('reports what was settled since the last visit before today', () => {
+    const twoDaysAgo = Date.now() - 2 * 24 * 60 * 60 * 1000;
+    mocks.reviews.mockReturnValue({
+      data: [item({ reviewed_at: new Date(twoDaysAgo + 1000).toISOString() })],
+    });
+    expect(renderLine().container).toBeEmptyDOMElement();
+    act(() => useVisitStore.setState({ previousVisit: twoDaysAgo }));
+    expect(screen.getByText('Approved without asking · 1 · Course notices')).toBeInTheDocument();
+  });
+
+  it("includes what a project's policy adopted, which is switched in the project", () => {
+    mocks.reviews.mockReturnValue({
+      data: [
+        item({
+          project_title: 'Thesis',
+          metadata: { conversation_id: 'conv-2', policy: { auto_approved: true } },
+        }),
+      ],
+    });
+    renderLine();
+    expect(screen.getByText('Approved without asking · 1 · Thesis')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ask next time' })).not.toBeInTheDocument();
   });
 
   it('is silent when nothing was approved without asking today', () => {

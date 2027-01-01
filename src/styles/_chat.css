@@ -457,8 +457,8 @@
   flex: 1;
   resize: none;
   border: 1px solid var(--cc-border);
-  border-radius: var(--cc-radius-lg);
-  padding: 10px 14px;
+  border-radius: var(--cc-radius-bar);
+  padding: 10px 18px;
   font-size: var(--cc-font-size, 16px);
   line-height: 1.4;
   color: var(--cc-text);
@@ -483,7 +483,7 @@
   width: 36px;
   height: 36px;
   border: none;
-  border-radius: var(--cc-radius-md);
+  border-radius: var(--cc-radius-pill);
   cursor: pointer;
   display: flex;
   align-items: center;

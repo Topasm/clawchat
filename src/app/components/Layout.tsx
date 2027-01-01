@@ -21,6 +21,8 @@ import usePlatform from '../hooks/usePlatform';
 import useMediaQuery from '../hooks/useMediaQuery';
 import useDataSync from '../hooks/useDataSync';
 import useWebSocket from '../hooks/useWebSocket';
+import useNeedsYou from '../hooks/useNeedsYou';
+import useVisitTracker from '../hooks/useVisitTracker';
 import useNetworkStatus from '../hooks/useNetworkStatus';
 import useDataSourceSharing from '../hooks/useDataSourceSharing';
 import useWorkerRunner from '../hooks/useWorkerRunner';
@@ -38,13 +40,7 @@ import FloatingActionButton from './shared/FloatingActionButton';
 import PullToRefresh from './shared/PullToRefresh';
 import { ChatBubbleIcon, ChevronLeftIcon, ChevronRightIcon } from './shared/Icons';
 import { useQuickCaptureStore } from '../stores/useQuickCaptureStore';
-import {
-  useAgentRunsQuery,
-  useCapabilitiesQuery,
-  useReviewsQuery,
-  useRunsAwaitingInputQuery,
-  useTodosQuery,
-} from '../hooks/queries';
+import { useCapabilitiesQuery, useTodosQuery } from '../hooks/queries';
 import { setAppBadge } from '../services/badgeService';
 import useCommandPalette from '../hooks/useCommandPalette';
 import useProjectRootIds from '../hooks/useProjectRootIds';
@@ -248,9 +244,8 @@ export default function Layout() {
   );
   const { data: { inboxCount, dueCount, attentionBadgeCount, openTaskCount } = NO_TODO_COUNTS } =
     useTodosQuery(true, selectTodoCounts);
-  const { data: pendingReviews = [] } = useReviewsQuery();
-  const { data: runsAwaitingInput = [] } = useRunsAwaitingInputQuery();
-  const { data: agentRuns = [] } = useAgentRunsQuery();
+  const { items: needsYou, runs: agentRuns } = useNeedsYou();
+  const agentAttentionCount = needsYou.length;
   const runningCount = useMemo(
     () => agentRuns.filter((run) => isRunExecuting(run.status)).length,
     [agentRuns],
@@ -331,6 +326,7 @@ export default function Layout() {
   // Collects the work addressed to this machine while the app is open.
   useWorkerRunner();
   useDataSourceSharing();
+  useVisitTracker();
   const connectionStatus = useAuthStore((s) => s.connectionStatus);
   const workspaceName = useWorkspaceStore(activeWorkspaceName);
   const connectionLabel = isFlushing
@@ -342,14 +338,13 @@ export default function Layout() {
       '/schedule/today': dueCount,
       '/inbox': inboxCount,
       '/tasks': openTaskCount,
-      '/attention': pendingReviews.length + runsAwaitingInput.length,
+      '/attention': agentAttentionCount,
     }),
-    [dueCount, inboxCount, openTaskCount, pendingReviews.length, runsAwaitingInput.length],
+    [agentAttentionCount, dueCount, inboxCount, openTaskCount],
   );
   // The OS icon badge stands for "needs you now": unfiled work, anything due
-  // or overdue, and every agent that has stopped for your input or review --
+  // or overdue, and every agent that has stopped for an answer, review or decision --
   // not the whole open backlog.
-  const agentAttentionCount = runsAwaitingInput.length + pendingReviews.length;
   useEffect(() => {
     void setAppBadge(attentionBadgeCount + agentAttentionCount);
   }, [attentionBadgeCount, agentAttentionCount]);

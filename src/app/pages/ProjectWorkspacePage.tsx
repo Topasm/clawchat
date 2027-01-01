@@ -342,12 +342,11 @@ export default function ProjectWorkspacePage() {
         <ProjectActivity project={project} todos={projectTasks} />
       ) : (
         <>
-          {/* The first screen: the project's folder on each device, its work,
-              then its notes. */}
-          <ProjectWorkspaceHosts key={project.id} projectId={project.id} />
+          {/* The first screen: what waits on the user, the project's folder on
+              each device, its work, then its notes. */}
           {overview && <p className="cc-project-workspace__summary">{overview}</p>}
-
           <ProjectActivity project={project} todos={projectTasks} attentionOnly />
+          <ProjectWorkspaceHosts key={project.id} projectId={project.id} />
           <ProjectPlan project={project} todos={projectTasks} onDiscussTask={openTaskAgent} />
           <section className="cc-project-workspace__section" aria-label={translateUi('Notes')}>
             <div className="cc-project-workspace__section-header">

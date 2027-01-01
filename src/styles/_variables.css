@@ -5,10 +5,12 @@
   --cc-radius-md: 8px;
   --cc-radius-lg: 12px;
   --cc-radius-pill: 9999px;
-  --cc-radius-row: 6px;
-  --cc-radius-control: 8px;
+  --cc-radius-row: 12px;
+  --cc-radius-control: 10px;
   --cc-radius-panel: 0px;
-  --cc-radius-overlay: 14px;
+  --cc-radius-card: 20px;
+  --cc-radius-bar: 23px;
+  --cc-radius-overlay: 18px;
   --cc-space-1: 4px;
   --cc-space-2: 8px;
   --cc-space-3: 12px;
@@ -36,6 +38,8 @@
   --cc-border-strong: color-mix(in srgb, var(--cc-border) 78%, var(--cc-text-tertiary));
   --cc-hover-surface: color-mix(in srgb, var(--cc-text) 4%, var(--cc-surface));
   --cc-selected-surface: var(--cc-surface-secondary);
+  /* A content card sits one small step off the page. */
+  --cc-card-surface: color-mix(in srgb, var(--cc-text) 3%, var(--cc-background));
 }
 
 /* Dark has no shadows: a floating card is a step lighter instead. */
