@@ -185,17 +185,7 @@ export default function ChatPage() {
       <AiSetupBanner />
 
       {project && (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 10,
-            padding: '8px 16px',
-            background: 'var(--cc-primary-light)',
-            borderBottom: '1px solid var(--cc-border)',
-            fontSize: 13,
-          }}
-        >
+        <div className="cc-chat-page__scope">
           <span style={{ fontSize: 16, lineHeight: 1 }}>{getProjectIcon(project.id)}</span>
           <span style={{ fontWeight: 500, color: 'var(--cc-text)' }}>{project.title}</span>
           {project.execution_host_label && (
@@ -216,18 +206,7 @@ export default function ChatPage() {
       )}
 
       {scopedTask && (
-        <div
-          className="cc-chat-page__scope"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 10,
-            padding: '8px 16px',
-            background: 'var(--cc-primary-light)',
-            borderBottom: '1px solid var(--cc-border)',
-            fontSize: 13,
-          }}
-        >
+        <div className="cc-chat-page__scope">
           <span style={{ color: 'var(--cc-text-tertiary)' }}>{translateUi('Task thread')}</span>
           <span style={{ fontWeight: 500, color: 'var(--cc-text)' }}>{scopedTask.title}</span>
           <button

@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Card
@@ -135,7 +135,7 @@ class QuickAddActivity : ComponentActivity() {
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 12.dp),
-                        shape = RoundedCornerShape(8.dp),
+                        shape = MaterialTheme.shapes.large,
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.surface,
                         ),
@@ -167,7 +167,7 @@ class QuickAddActivity : ComponentActivity() {
                                 placeholder = { Text(stringResource(R.string.quick_add_hint)) },
                                 singleLine = true,
                                 enabled = !isSubmitting,
-                                shape = RoundedCornerShape(6.dp),
+                                shape = MaterialTheme.shapes.medium,
                                 keyboardOptions = KeyboardOptions(
                                     capitalization = KeyboardCapitalization.Sentences,
                                     imeAction = ImeAction.Done,
@@ -200,7 +200,7 @@ class QuickAddActivity : ComponentActivity() {
                                     enabled = request != null &&
                                         !isSubmitting &&
                                         runtimeState?.workspaceKey != null,
-                                    shape = RoundedCornerShape(6.dp),
+                                    shape = CircleShape,
                                 ) {
                                     Text(stringResource(R.string.quick_add_add))
                                 }

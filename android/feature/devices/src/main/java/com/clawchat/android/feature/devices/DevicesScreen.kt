@@ -1,5 +1,7 @@
 package com.clawchat.android.feature.devices
 
+import com.clawchat.android.core.ui.dueLabel
+import com.clawchat.android.core.ui.ClawCheckbox
 import com.clawchat.android.core.ui.ClawTopBar
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +22,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -333,11 +334,11 @@ private fun FileContent(result: DataSourceQueryResult) {
     ) {
         result.tasks?.takeIf { it.isNotEmpty() }?.forEach { task ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = task.status == "completed", onCheckedChange = null, enabled = false)
+                ClawCheckbox(checked = task.status == "completed", onCheckedChange = null, enabled = false)
                 Text(task.title, style = MaterialTheme.typography.bodyMedium)
                 task.dueDate?.let {
                     Text(
-                        "  $it",
+                        "  ${dueLabel(it)}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

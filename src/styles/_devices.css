@@ -20,8 +20,8 @@
   gap: 2px;
   padding: var(--cc-space-2) var(--cc-space-3);
   border: 1px solid var(--cc-border-subtle);
-  border-radius: var(--cc-radius-control);
-  background: var(--cc-surface);
+  border-radius: var(--cc-radius-card);
+  background: var(--cc-card-surface);
   color: var(--cc-text);
   text-align: left;
   cursor: pointer;
@@ -90,8 +90,10 @@
   margin: 0;
   padding: 0;
   list-style: none;
+  overflow: hidden;
   border: 1px solid var(--cc-border-subtle);
-  border-radius: var(--cc-radius-panel);
+  border-radius: var(--cc-radius-card);
+  background: var(--cc-card-surface);
 }
 
 .cc-devices__entries li + li {
@@ -105,7 +107,7 @@
   justify-content: space-between;
   gap: var(--cc-space-1) var(--cc-space-3);
   width: 100%;
-  padding: var(--cc-space-2) var(--cc-space-3);
+  padding: 10px 18px;
   border: none;
   background: none;
   color: var(--cc-text);
@@ -187,10 +189,10 @@
 
 .cc-devices__content {
   margin: 0;
-  padding: var(--cc-space-3);
+  padding: 14px 18px;
   border: 1px solid var(--cc-border-subtle);
-  border-radius: var(--cc-radius-panel);
-  background: var(--cc-surface-secondary);
+  border-radius: var(--cc-radius-card);
+  background: var(--cc-card-surface);
   color: var(--cc-text);
   font: inherit;
   white-space: pre-wrap;

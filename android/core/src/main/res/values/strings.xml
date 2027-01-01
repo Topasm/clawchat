@@ -22,6 +22,9 @@
     <string name="task_notes_label">Notes</string>
     <string name="task_notes_hint">Add details…</string>
     <string name="task_clear_due_date">Clear due date</string>
+    <string name="due_today">Today</string>
+    <string name="due_tomorrow">Tomorrow</string>
+    <string name="due_overdue">Overdue</string>
     <string name="task_add_due_date">Add due date</string>
     <string name="task_create_action">Create</string>
     <string name="task_swipe_due_today">Set due today</string>

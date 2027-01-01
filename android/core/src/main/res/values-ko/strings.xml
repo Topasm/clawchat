@@ -22,6 +22,9 @@
     <string name="task_notes_label">메모</string>
     <string name="task_notes_hint">세부 내용을 추가하세요…</string>
     <string name="task_clear_due_date">마감일 지우기</string>
+    <string name="due_today">오늘</string>
+    <string name="due_tomorrow">내일</string>
+    <string name="due_overdue">기한 지남</string>
     <string name="task_add_due_date">마감일 추가</string>
     <string name="task_create_action">만들기</string>
     <string name="task_swipe_due_today">오늘 마감으로 설정</string>

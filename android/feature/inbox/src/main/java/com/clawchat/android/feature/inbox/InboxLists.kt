@@ -1,5 +1,6 @@
 package com.clawchat.android.feature.inbox
 
+import com.clawchat.android.core.ui.ClawCheckbox
 import com.clawchat.android.core.ui.plusContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,7 +23,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
@@ -407,7 +407,7 @@ private fun InboxCaptureRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (selecting) Checkbox(checked = selected, onCheckedChange = null, enabled = !todo.isOrganizing)
+                if (selecting) ClawCheckbox(checked = selected, onCheckedChange = null, enabled = !todo.isOrganizing)
                 Text(
                     todo.title,
                     modifier = Modifier.weight(1f),

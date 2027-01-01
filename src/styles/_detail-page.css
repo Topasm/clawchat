@@ -45,7 +45,7 @@
   width: 100%;
   min-height: 80px;
   border: 1px solid var(--cc-border);
-  border-radius: var(--cc-radius-md);
+  border-radius: var(--cc-radius-row);
   padding: 10px 12px;
   font-size: 13px;
   color: var(--cc-text);
@@ -68,16 +68,16 @@
 }
 
 .cc-detail__section {
-  margin-top: 16px;
-  padding-top: 12px;
-  border-top: 1px solid color-mix(in srgb, var(--cc-border) 50%, transparent);
+  margin-top: 12px;
+  padding: 14px 18px;
+  border: 1px solid var(--cc-border-subtle);
+  border-radius: var(--cc-radius-card);
+  background: var(--cc-card-surface);
 }
 
 .cc-detail__section-title {
   margin-bottom: 8px;
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--cc-border);
-  color: var(--cc-link);
+  color: var(--cc-text-secondary);
   font-size: 13px;
   font-weight: 700;
 }

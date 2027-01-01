@@ -114,9 +114,9 @@
   gap: var(--cc-space-3);
   padding: var(--cc-space-4);
   cursor: default;
-  background: var(--cc-surface);
+  background: var(--cc-card-surface);
   border: 1px solid var(--cc-border-subtle);
-  border-radius: var(--cc-radius-panel);
+  border-radius: var(--cc-radius-card);
 }
 
 .cc-job-editor__field {

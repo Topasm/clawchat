@@ -94,10 +94,9 @@ fun TaskCreateSheet(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (dueDate != null) {
-                    InputChip(
-                        selected = true,
+                    ClawDueInputChip(
+                        raw = dueDate!!,
                         onClick = { showDatePicker = true },
-                        label = { Text(dueDate!!) },
                         trailingIcon = {
                             IconButton(
                                 onClick = { dueDate = null },

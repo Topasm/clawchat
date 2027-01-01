@@ -1,5 +1,6 @@
 package com.clawchat.android.feature.planner
 
+import com.clawchat.android.core.ui.ClawCheckbox
 import com.clawchat.android.core.ui.ClawSnackbarHost
 import com.clawchat.android.core.ui.ClawMobileLayout
 import com.clawchat.android.core.ui.plusContent
@@ -20,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -310,7 +310,7 @@ private fun WeekTaskRow(task: Todo, onToggle: () -> Unit, onOpen: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Checkbox(
+            ClawCheckbox(
                 checked = false,
                 modifier = Modifier.semantics { contentDescription = checkboxDescription },
                 onCheckedChange = {
