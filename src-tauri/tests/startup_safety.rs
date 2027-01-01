@@ -24,7 +24,7 @@ fn optional_native_integrations_do_not_fail_application_setup() {
 fn tray_uses_platform_specific_assets_without_reusing_the_app_icon() {
     assert!(NATIVE_TRAY_SOURCE.contains("icons/tray-template-macos.png"));
     assert!(NATIVE_TRAY_SOURCE.contains("icons/tray-color.png"));
-    assert!(NATIVE_TRAY_SOURCE.contains(".icon_as_template(cfg!(target_os = \"macos\"))"));
+    assert!(NATIVE_TRAY_SOURCE.contains(".icon_templated(TRAY_ICON)"));
     assert!(!NATIVE_TRAY_SOURCE.contains("default_window_icon()"));
 }
 

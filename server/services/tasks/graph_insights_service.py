@@ -30,6 +30,7 @@ from schemas.graph_insights import (
     GraphInsightSummary,
 )
 from sqlalchemy import func, or_, select
+from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 DEFAULT_GRAPH_INSIGHT_LIMIT = 2_000
@@ -1198,6 +1199,23 @@ def _analyze_snapshot(
     )
 
 
+async def _restart_read(db: AsyncSession) -> None:
+    """Drop the stale read snapshot, keeping the caller's loaded rows usable.
+
+    A rollback expires every object in the session, and an async session
+    cannot reload one on attribute access, so reload them here.
+    """
+    held = list(db)
+    await db.rollback()
+    for instance in held:
+        if instance not in db:
+            continue  # Never flushed, so the rollback dropped it.
+        try:
+            await db.refresh(instance)
+        except InvalidRequestError:
+            continue  # Deleted by the same change that forced the retry.
+
+
 async def get_graph_insights(
     db: AsyncSession,
     *,
@@ -1217,7 +1235,7 @@ async def get_graph_insights(
         if snapshot is not None:
             return _analyze_snapshot(snapshot, generated_at=as_of)
         if attempt + 1 < _SNAPSHOT_ATTEMPTS:
-            await db.rollback()
+            await _restart_read(db)
     raise ConflictError(
         "Task graph changed repeatedly while computing insights; retry the request"
     )
