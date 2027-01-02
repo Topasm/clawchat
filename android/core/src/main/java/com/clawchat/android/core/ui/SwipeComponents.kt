@@ -1,5 +1,6 @@
 package com.clawchat.android.core.ui
 
+import com.clawchat.android.core.ui.icons.ClawIcons
 import android.os.Build
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.animateColorAsState
@@ -110,7 +111,7 @@ fun SwipeToDismissCard(
         if (side > 0) {
             SwipeTile(
                 modifier = Modifier.matchParentSize().swipeTile(offset, inset, atStart = true),
-                icon = if (completed) Icons.Default.Refresh else Icons.Default.Check,
+                icon = if (completed) ClawIcons.Refresh else ClawIcons.Check,
                 label = stringResource(
                     if (completed) R.string.common_swipe_reopen else R.string.common_swipe_complete,
                 ),
@@ -121,7 +122,7 @@ fun SwipeToDismissCard(
         if (side < 0) {
             SwipeTile(
                 modifier = Modifier.matchParentSize().swipeTile(offset, inset, atStart = false),
-                icon = Icons.Default.Delete,
+                icon = ClawIcons.Delete,
                 label = stringResource(R.string.common_swipe_delete),
                 color = MaterialTheme.colorScheme.error,
                 armed = swipeState.targetValue == SwipeCardAnchor.DeleteRevealed,
@@ -142,8 +143,9 @@ fun SwipeToDismissCard(
                 ),
         ) {
             CompositionLocalProvider(
+                LocalClawRowSliding provides (side != 0 && inSection),
                 LocalClawRowContainer provides if (side != 0 && inSection) {
-                    ClawRowContainer(MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.shapes.large)
+                    ClawRowContainer(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.large)
                 } else {
                     container
                 },
@@ -178,7 +180,7 @@ private fun SwipeTile(
     onClick: (() -> Unit)? = null,
 ) {
     // The tile deepens once letting go would act.
-    val background by animateColorAsState(color.copy(alpha = if (armed) 0.22f else 0.12f), label = "swipe_tile")
+    val background by animateColorAsState(color.copy(alpha = if (armed) 0.20f else 0.12f), label = "swipe_tile")
     // Beside large text only the icon fits a one-line row.
     val showLabel = LocalDensity.current.fontScale < 1.5f
     Box(
@@ -195,13 +197,13 @@ private fun SwipeTile(
             Icon(
                 icon,
                 contentDescription = if (showLabel) null else label,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(22.dp),
                 tint = color,
             )
             if (showLabel) {
                 Text(
                     label,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = color,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
@@ -218,4 +220,4 @@ private enum class SwipeCardAnchor { Settled, DeleteRevealed, Complete }
 private val COMPLETE_REVEAL = 120.dp
 private val DELETE_REVEAL = 88.dp
 private val TILE_GAP = 8.dp
-private val SECTION_INSET = 8.dp
+private val SECTION_INSET = PlainRowInset

@@ -1,5 +1,7 @@
 package com.clawchat.android.feature.runs
 
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import com.clawchat.android.core.ui.ClawGroupTitle
 import android.text.format.DateUtils
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -111,25 +113,7 @@ fun SessionsScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            ClawTopBar(
-                title = {
-                    Text(
-                        stringResource(R.string.sessions_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onClose) {
-                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.runs_close))
-                    }
-                },
-                actions = {
-                    IconButton(onClick = refresh) {
-                        Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.runs_refresh_action))
-                    }
-                },
-            )
+            SessionsTopBar(onClose = onClose, onRefresh = refresh)
         },
     ) { padding ->
         SessionsContent(
@@ -145,6 +129,29 @@ fun SessionsScreen(
         )
     }
     CliSessionSheet(cli, cliViewModel)
+}
+
+@Composable
+internal fun SessionsTopBar(onClose: () -> Unit, onRefresh: () -> Unit) {
+    ClawTopBar(
+        title = {
+            Text(
+                stringResource(R.string.sessions_title),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+            )
+        },
+        navigationIcon = {
+            IconButton(onClick = onClose) {
+                Icon(ClawIcons.Close, contentDescription = stringResource(R.string.runs_close))
+            }
+        },
+        actions = {
+            IconButton(onClick = onRefresh) {
+                Icon(ClawIcons.Refresh, contentDescription = stringResource(R.string.runs_refresh_action))
+            }
+        },
+    )
 }
 
 @Composable
@@ -180,9 +187,14 @@ internal fun SessionsContent(
                 onValueChange = { search = it },
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = { Text(stringResource(R.string.cli_sessions_search)) },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                leadingIcon = { Icon(ClawIcons.Search, contentDescription = null) },
                 singleLine = true,
                 shape = CircleShape,
+                colors = OutlinedTextFieldDefaults.colors(
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                ),
             )
         }
         if (loading) item(key = "loading") { LinearProgressIndicator(Modifier.fillMaxWidth()) }
@@ -267,12 +279,7 @@ private fun LazyListScope.sessionGroup(
 
 @Composable
 private fun GroupTitle(text: String) {
-    Text(
-        text = text,
-        modifier = Modifier.padding(start = 16.dp, top = 14.dp).semantics { heading() },
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    ClawGroupTitle(text, Modifier.padding(start = 16.dp, top = 18.dp, bottom = 2.dp))
 }
 
 @Composable
@@ -422,7 +429,7 @@ private fun PageRow(
             }
             if (onClick != null) {
                 Icon(
-                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    ClawIcons.ChevronRight,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
                     tint = scheme.onSurfaceVariant,

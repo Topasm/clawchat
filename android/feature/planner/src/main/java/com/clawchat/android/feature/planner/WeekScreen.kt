@@ -236,7 +236,6 @@ internal fun WeekContent(
                     title = stringResource(R.string.week_overdue_title),
                     subtitle = stringResource(R.string.week_overdue_subtitle),
                     tasks = state.overdue,
-                    tone = ClawTone.Error,
                     onToggle = onToggle,
                     onDelete = onDelete,
                     onOpen = onOpenTask,
@@ -289,7 +288,6 @@ private fun WeekTaskSection(
     title: String,
     tasks: List<Todo>,
     subtitle: String? = null,
-    tone: ClawTone = ClawTone.Default,
     onToggle: (String) -> Unit,
     onDelete: (String) -> Unit,
     onOpen: (String) -> Unit,
@@ -297,7 +295,6 @@ private fun WeekTaskSection(
 ) {
     ClawListSection(
         modifier = modifier,
-        tone = tone,
         header = { ClawSectionHeader(title = title, subtitle = subtitle, count = tasks.size) },
     ) {
         ClawAnimatedRows(tasks, key = { it.id }) { task ->

@@ -1,5 +1,11 @@
 package com.clawchat.android.feature.today
 
+import androidx.compose.foundation.layout.heightIn
+import com.clawchat.android.core.ui.DueState
+import com.clawchat.android.core.ui.LocalDueToday
+import com.clawchat.android.core.ui.parseDueMoment
+import com.clawchat.android.core.ui.ClawGroupTitle
+import com.clawchat.android.core.ui.ClawTaskText
 import com.clawchat.android.core.ui.ClawDueChip
 import com.clawchat.android.core.ui.ClawAnimatedRows
 import com.clawchat.android.core.ui.ClawCheckbox
@@ -196,7 +202,7 @@ internal fun TodayContent(
                 actions = {
                     IconButton(onClick = onNavigateToSearch) {
                         Icon(
-                            Icons.Default.Search,
+                            ClawIcons.Search,
                             contentDescription = stringResource(R.string.today_cd_search),
                         )
                     }
@@ -262,7 +268,6 @@ internal fun TodayContent(
                             modifier = Modifier.animateItem(),
                             title = stringResource(R.string.today_overdue_title),
                             todos = state.overdueTodos,
-                            tone = ClawTone.Error,
                             onToggle = onToggle,
                             onDelete = onDelete,
                             onOpen = onOpenTask,
@@ -276,7 +281,6 @@ internal fun TodayContent(
                             modifier = Modifier.animateItem(),
                             title = stringResource(R.string.today_focus_title),
                             todos = state.todayTodos,
-                            tone = ClawTone.Primary,
                             onToggle = onToggle,
                             onDelete = onDelete,
                             onOpen = onOpenTask,
@@ -337,6 +341,33 @@ private fun AgentLine(
 ) {
     var open by rememberSaveable { mutableStateOf(initiallyOpen) }
     val openState = stringResource(if (open) R.string.today_agent_line_open else R.string.today_agent_line_closed)
+    if (!open) {
+        // Folded it is one quiet line, not a card beside the cards that matter.
+        Row(
+            modifier = modifier
+                .fillMaxWidth()
+                .clickable { open = true }
+                .semantics { stateDescription = openState }
+                .heightIn(min = 48.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val suggestionCount = suggestions.size + (briefing?.suggestions?.size ?: 0)
+            ClawGroupTitle(
+                listOfNotNull(
+                    suggestionCount.takeIf { it > 0 }?.let { stringResource(R.string.today_suggestion_count, it) },
+                    stringResource(R.string.today_agent_line, runCount),
+                ).joinToString(" · "),
+            )
+            Icon(
+                ClawIcons.ChevronRight,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        return
+    }
     ClawSectionCard(
         modifier = modifier.semantics { stateDescription = openState },
         // Open, only its heading folds it: a near miss on "Add" must not.
@@ -362,7 +393,7 @@ private fun AgentLine(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Icon(
-                if (open) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                if (open) ClawIcons.ChevronUp else ClawIcons.ChevronDown,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -399,21 +430,21 @@ private fun NeedsYouCard(
         reviewCount.takeIf { it > 0 }?.let { stringResource(R.string.today_needs_review, it) },
         retryCount.takeIf { it > 0 }?.let { stringResource(R.string.today_needs_decision, it) },
     )
-    ClawSectionCard(modifier = modifier, tone = ClawTone.Warning, onClick = onClick) {
+    ClawSectionCard(modifier = modifier, onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     stringResource(R.string.today_needs_you, waitingCount + reviewCount + retryCount),
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.titleMedium,
                 )
                 Text(
                     parts.joinToString(" · "),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.tertiary,
                 )
             }
             Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                ClawIcons.ChevronRight,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -556,7 +587,6 @@ private fun BriefingLines(briefing: BriefingResponse) {
 private fun TodoSectionCard(
     title: String,
     todos: List<Todo>,
-    tone: ClawTone,
     onToggle: (String) -> Unit,
     onDelete: (String) -> Unit,
     onOpen: (String) -> Unit,
@@ -564,12 +594,8 @@ private fun TodoSectionCard(
 ) {
     ClawListSection(
         modifier = modifier,
-        tone = tone,
         header = {
-            ClawSectionHeader(
-                title = title,
-                count = todos.size,
-            )
+            ClawGroupTitle(title, count = todos.size)
         },
     ) {
         ClawAnimatedRows(todos, key = { it.id }) { todo ->
@@ -619,7 +645,7 @@ private fun TodoRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .graphicsLayer { alpha = rowAlpha },
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             ClawCheckbox(
@@ -636,32 +662,19 @@ private fun TodoRow(
                     onToggle()
                 },
             )
-            Column(
+            ClawTaskText(
+                title = todo.title,
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = todo.title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                    textDecoration = if (isCompleted) TextDecoration.LineThrough else null,
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    if (todo.status == TaskStatus.CANCELLED) {
-                        ClawStatusChip(
-                            text = stringResource(R.string.today_status_cancelled),
-                            tone = ClawTone.Default,
-                        )
-                    }
-                    todo.dueDate?.let {
-                        // The card around a late task already says it is late.
-                        ClawDueChip(it, completed = isCompleted, dateWhenOverdue = true)
-                    }
-                }
-            }
+                completed = isCompleted,
+                // The heading over the row already says "Today".
+                dueDate = todo.dueDate?.takeIf {
+                    val due = parseDueMoment(it)
+                    due?.time != null || due?.state(LocalDueToday.current()) != DueState.Today
+                },
+                dateWhenOverdue = true,
+                status = if (todo.status == TaskStatus.CANCELLED) stringResource(R.string.today_status_cancelled) else null,
+                statusColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -671,10 +684,7 @@ private fun EventSectionCard(events: List<Event>, modifier: Modifier = Modifier)
     ClawListSection(
         modifier = modifier,
         header = {
-            ClawSectionHeader(
-                title = stringResource(R.string.today_calendar_title),
-                count = events.size,
-            )
+            ClawGroupTitle(stringResource(R.string.today_calendar_title), count = events.size)
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
@@ -688,34 +698,18 @@ private fun EventSectionCard(events: List<Event>, modifier: Modifier = Modifier)
 @Composable
 private fun EventRow(event: Event) {
     ClawListItemSurface {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ClawIconTile(icon = ClawIcons.Today)
-            Column(
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            Icon(
+                ClawIcons.Calendar,
+                contentDescription = null,
+                modifier = Modifier.padding(top = 14.dp).size(20.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            ClawTaskText(
+                title = event.title,
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = event.title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                )
-                Text(
-                    text = localizedEventTimeLabel(event),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            event.reminderMinutes?.let { minutes ->
-                ClawStatusChip(
-                    text = reminderLabel(minutes),
-                    tone = ClawTone.Primary,
-                )
-            }
+                details = listOfNotNull(localizedEventTimeLabel(event), event.reminderMinutes?.let { reminderLabel(it) }),
+            )
         }
     }
 }

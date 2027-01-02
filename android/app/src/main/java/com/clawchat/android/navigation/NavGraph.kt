@@ -568,7 +568,7 @@ private fun tabFor(route: String, hasNews: Boolean): ClawTab = when (route) {
     NavRoute.Tasks.route -> ClawTab(stringResource(HomeR.string.home_tasks), HomeIcons.List)
     NavRoute.Progress.route -> ClawTab(stringResource(HomeR.string.home_progress), HomeIcons.Clock, hasNews)
     NavRoute.Chat.route -> ClawTab(stringResource(HomeR.string.home_chat), HomeIcons.Chat)
-    else -> ClawTab(stringResource(HomeR.string.home_today), HomeIcons.Star)
+    else -> ClawTab(stringResource(HomeR.string.home_today), HomeIcons.StarOutline)
 }
 
 /** The drawer row for what is on screen, or null for a screen that is not one of its rows. */

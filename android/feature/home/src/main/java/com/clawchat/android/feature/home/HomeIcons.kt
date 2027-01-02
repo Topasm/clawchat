@@ -35,6 +35,11 @@ object HomeIcons {
         }.build()
     }
 
+    /** The tab bar's star: an outline, like the tabs beside it. */
+    val StarOutline: ImageVector by lazy {
+        outline("StarOutline", "M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z")
+    }
+
     val Calendar: ImageVector by lazy {
         outline(
             "Calendar",
@@ -70,7 +75,7 @@ object HomeIcons {
                     pathData = addPathNodes(path),
                     fill = null,
                     stroke = SolidColor(Color.Black),
-                    strokeLineWidth = 2f,
+                    strokeLineWidth = 1.75f,
                     strokeLineCap = StrokeCap.Round,
                     strokeLineJoin = StrokeJoin.Round,
                 )

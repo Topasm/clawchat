@@ -25,14 +25,28 @@ object ClawIcons {
         )
     }
 
-    /** Round-ended 2-unit lines on the 24-unit grid, like the menu's icons. */
+    val Search: ImageVector by lazy { strokes("Search", "M18 11a7 7 0 1 1-14 0a7 7 0 1 1 14 0z", "M20.5 20.5l-4.5-4.5") }
+    val Close: ImageVector by lazy { strokes("Close", "M5 5l14 14", "M19 5L5 19") }
+    val Check: ImageVector by lazy { strokes("Check", "M4.5 12.5l5 5L19.5 7") }
+    val Refresh: ImageVector by lazy { strokes("Refresh", "M20 12a8 8 0 1 1-2.5-5.8L20 8.5", "M20 3.5v5h-5") }
+    val Delete: ImageVector by lazy {
+        strokes("Delete", "M4 7h16", "M9 7V4.5h6V7", "M6 7l1 12a1.5 1.5 0 0 0 1.5 1.5h7A1.5 1.5 0 0 0 17 19l1-12")
+    }
+    val Calendar: ImageVector by lazy {
+        strokes("Calendar", "M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z", "M16 3v4M8 3v4M4 10.5h16")
+    }
+    val ChevronRight: ImageVector by lazy { strokes("ChevronRight", "M9.5 6l6 6-6 6") }
+    val ChevronDown: ImageVector by lazy { strokes("ChevronDown", "M6 9.5l6 6 6-6") }
+    val ChevronUp: ImageVector by lazy { strokes("ChevronUp", "M6 14.5l6-6 6 6") }
+
+    /** Thin round-ended lines on the 24-unit grid, like the menu's icons. */
     private fun strokes(name: String, vararg paths: String): ImageVector =
         ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
             paths.forEach { path ->
                 addPath(
                     pathData = addPathNodes(path),
                     stroke = SolidColor(Color.Black),
-                    strokeLineWidth = 2f,
+                    strokeLineWidth = 1.75f,
                     strokeLineCap = StrokeCap.Round,
                     strokeLineJoin = StrokeJoin.Round,
                 )
