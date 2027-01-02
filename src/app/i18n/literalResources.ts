@@ -205,11 +205,9 @@ export const koreanUiTranslations: Record<string, string> = {
   'Agent Task History': '에이전트 작업 기록',
   AI: 'AI',
   'Task pane': '작업 패널',
-  'Pane view': '패널 보기',
   'Open as page': '페이지로 열기',
   'Copy link': '링크 복사',
   'Link copied': '링크를 복사했습니다',
-  'Close pane': '패널 닫기',
   'AI configuration requires a server connection.': 'AI 구성에는 서버 연결이 필요합니다.',
   'AI did not return any actionable tasks. Add more guidance and regenerate.':
     'AI가 실행 가능한 작업을 반환하지 않았습니다. 더 많은 안내를 추가하고 재생성하세요.',
@@ -1225,7 +1223,6 @@ export const koreanUiTranslations: Record<string, string> = {
   'Project updated': '프로젝트를 업데이트했습니다.',
   'Execution settings saved': '실행 설정을 저장했습니다.',
   'Could not open the agent conversation.': '에이전트 대화를 열 수 없습니다.',
-  'Close agent panel': '에이전트 패널 닫기',
   'Minimize agent panel': '에이전트 패널 최소화',
   'No project activity yet. Start a Ready task or talk to Project Agent.':
     '아직 프로젝트 활동이 없습니다. Ready 작업을 시작하거나 Project Agent와 대화하세요.',
@@ -1754,7 +1751,6 @@ export const koreanUiTranslations: Record<string, string> = {
   'Add a step': '단계 추가',
   'New item': '새 항목',
   'Talk with AI': 'AI와 대화',
-  'Talk with AI (⌘K)': 'AI와 대화 (⌘K)',
   'Open command palette': '명령 팔레트 열기',
   'Enter to add · Shift+Enter for a new line': 'Enter로 추가 · Shift+Enter로 줄바꿈',
   'Could not move this item': '옮기지 못했습니다',

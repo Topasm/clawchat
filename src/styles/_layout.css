@@ -578,17 +578,6 @@
   margin-left: 4px;
 }
 
-/* Divider between primary and secondary nav groups */
-.cc-sidebar__divider {
-  height: 1px;
-  background: var(--cc-border);
-  margin: 8px 14px;
-}
-
-.cc-sidebar__spacer {
-  flex: 1;
-}
-
 /* The places and the projects scroll together; the foot stays put. */
 .cc-sidebar__scroll {
   display: flex;
