@@ -44,6 +44,9 @@
 }
 
 .cc-attention-page > .cc-page-header {
+  /* Above the sticky strip, whose shadow would cut the title's foot. */
+  position: relative;
+  z-index: 5;
   min-height: 0;
   margin-bottom: 0;
 }
@@ -154,7 +157,7 @@
   position: sticky;
   /* Sticks inside the page's own padding; the shadow covers what is above. */
   top: calc(-1 * var(--cc-space-2));
-  z-index: 5;
+  z-index: 4;
   box-shadow: 0 calc(-1 * var(--cc-space-4)) 0 var(--cc-background);
   display: flex;
   margin: calc(-1 * var(--cc-space-2)) 0 var(--cc-space-2);

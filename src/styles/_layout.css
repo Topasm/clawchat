@@ -735,7 +735,10 @@
 .cc-content {
   flex: 1;
   overflow-y: auto;
-  padding: var(--cc-space-5) clamp(var(--cc-space-4), 3vw, var(--cc-space-6));
+  /* Named so a page that fills the view (a chat) can cancel exactly this. */
+  --cc-content-pad-y: var(--cc-space-5);
+  --cc-content-pad-x: clamp(var(--cc-space-4), 3vw, var(--cc-space-6));
+  padding: var(--cc-content-pad-y) var(--cc-content-pad-x);
 }
 
 /* The AI panel's way in: top right of every page, and on ⌘K. */
@@ -763,7 +766,7 @@
 
 /* Page headers keep their own buttons clear of it. */
 .cc-main--ai-toggle > .cc-content {
-  padding-right: calc(clamp(var(--cc-space-4), 3vw, var(--cc-space-6)) + 40px);
+  padding-right: calc(var(--cc-content-pad-x) + 40px);
 }
 
 /* --- Shortcuts help --------------------------------------- */
@@ -813,7 +816,8 @@
 /* --- Compact desktop density ------------------------------ */
 @media (min-width: 769px) {
   .cc-root--compact .cc-content {
-    padding: 18px 24px;
+    --cc-content-pad-y: 18px;
+    --cc-content-pad-x: 24px;
   }
 
   .cc-root--compact .cc-sidebar {
