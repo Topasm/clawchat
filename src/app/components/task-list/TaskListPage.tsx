@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   useProjectsQuery,
   useTaskExecutionTelemetryQuery,
@@ -9,6 +9,7 @@ import useProjectRootIds from '../../hooks/useProjectRootIds';
 import useTaskFilters from '../../hooks/useTaskFilters';
 import { useOpenTask, useSelectedTaskId } from '../../hooks/useTaskPane';
 import useNeedsYou from '../../hooks/useNeedsYou';
+import { useTaskPaneListStore } from '../../stores/useTaskPaneListStore';
 import { useModuleStore } from '../../stores/useModuleStore';
 import TasksHeader, {
   matchesTasksStatusFilter,
@@ -19,6 +20,7 @@ import { ChevronRightIcon, PlusIcon } from '../shared/Icons';
 import { useQuickCaptureStore } from '../../stores/useQuickCaptureStore';
 import { translateUi } from '../../i18n';
 import type { TodoResponse } from '../../types/api';
+import { latestRunNotes } from '../../utils/taskTimeline';
 import { isTaskTodo } from '../../utils/inboxState';
 import useExperimentCompletionGate from '../../hooks/useExperimentCompletionGate';
 
@@ -75,7 +77,8 @@ export default function TaskListPage({ statusFilter, onStatusFilterChange }: Tas
   const filteredTodos = useTaskFilters(scopedTodos, filters);
   const toggleTodo = useToggleTodoComplete();
   const { requestStatusChange, confirmationDialog } = useExperimentCompletionGate();
-  const { taskIds: needsYouIds } = useNeedsYou();
+  const { taskIds: needsYouIds, runs } = useNeedsYou();
+  const noteByTaskId = useMemo(() => latestRunNotes(runs), [runs]);
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
   const sections = useMemo(() => {
     const waiting = filteredTodos.filter((todo) => needsYouIds.has(todo.id));
@@ -92,6 +95,16 @@ export default function TaskListPage({ statusFilter, onStatusFilterChange }: Tas
       },
     ];
   }, [filteredTodos, needsYouIds]);
+  // The pane steps through what is on screen: a folded group is passed over.
+  const setPaneList = useTaskPaneListStore((state) => state.setTaskIds);
+  useEffect(() => {
+    setPaneList(
+      sections
+        .filter((section) => !section.label || !closed.has(section.id))
+        .flatMap((section) => section.todos.map((todo) => todo.id)),
+    );
+  }, [closed, sections, setPaneList]);
+  useEffect(() => () => setPaneList([]), [setPaneList]);
   const toggleSection = (id: string) =>
     setClosed((current) => {
       const next = new Set(current);
@@ -145,6 +158,7 @@ export default function TaskListPage({ statusFilter, onStatusFilterChange }: Tas
                 allTodos={todos}
                 projectTitles={projectTitles}
                 telemetryByTaskId={telemetryByTaskId}
+                noteByTaskId={noteByTaskId}
                 selectedTaskId={selectedTaskId}
                 onOpenTask={openTask}
                 onToggleTask={handleToggleTask}

@@ -1,7 +1,9 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import TaskAgentThreadSection, { runElapsedLabel } from '../TaskAgentThreadSection';
+import TaskTimeline, { runElapsedLabel } from '../TaskTimeline';
+import type { TodoResponse } from '../../../types/api';
+import type { TaskStageState } from '../../../utils/taskStage';
 
 const mocks = vi.hoisted(() => ({
   runs: [] as unknown[],
@@ -20,49 +22,81 @@ vi.mock('../../../hooks/queries', () => ({
   useRetryAgentRun: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
-function renderSection() {
+const task = {
+  id: 'task-1',
+  status: 'in_progress',
+  created_at: '2026-09-30T00:00:00Z',
+  updated_at: '2026-10-01T00:00:00Z',
+} as TodoResponse;
+
+function renderSection(
+  stage: TaskStageState['stage'] = 'run',
+  { delegated = false, status = 'in_progress' as TodoResponse['status'] } = {},
+) {
   return render(
     <MemoryRouter>
-      <TaskAgentThreadSection taskId="task-1" />
+      <TaskTimeline
+        task={{ ...task, status }}
+        stage={{ stage, exception: null, cancelled: false }}
+        plan={null}
+        delegated={delegated}
+      >
+        <button type="button">Start as is</button>
+      </TaskTimeline>
     </MemoryRouter>,
   );
 }
 
-describe('TaskAgentThreadSection', () => {
+describe('TaskTimeline', () => {
   it('renders nothing for a task that has never run', () => {
     mocks.runs = [];
     renderSection();
-    expect(screen.queryByTestId('task-agent-thread')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('task-timeline')).not.toBeInTheDocument();
   });
 
-  it('shows the latest run with its thread and run links', () => {
+  it('opens on what comes next for a task just handed over', () => {
+    mocks.runs = [];
+    renderSection('capture', { delegated: true });
+    expect(screen.getByRole('button', { name: 'Start as is' })).toBeInTheDocument();
+    expect(screen.getByText(/Plan → Run → Review → Done/)).toBeInTheDocument();
+  });
+
+  it('folds the steps behind, and opens the result waiting for review', () => {
     mocks.runs = [
       {
         id: 'run-old',
         todo_id: 'task-1',
+        provider: 'codex',
         status: 'failed',
+        error: null,
         created_at: '2026-10-01T00:00:00Z',
-        conversation_id: null,
       },
       {
         id: 'run-new',
         todo_id: 'task-1',
-        status: 'completed',
+        provider: 'codex',
+        status: 'waiting_review',
+        result_summary: `Three options. ${'word '.repeat(80)}`,
         created_at: '2026-10-02T00:00:00Z',
         conversation_id: 'conv-1',
       },
-      {
-        id: 'run-other',
-        todo_id: 'task-2',
-        status: 'completed',
-        created_at: '2026-10-03T00:00:00Z',
-        conversation_id: null,
-      },
+      { id: 'run-other', todo_id: 'task-2', status: 'completed', created_at: '2026-10-03' },
     ];
-    renderSection();
-    expect(screen.getByTestId('task-agent-thread')).toBeInTheDocument();
+    renderSection('review');
+    expect(screen.getByText('Needs review')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Check result' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Open thread' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Open run' })).toBeInTheDocument();
+    expect(screen.queryByText('The run stopped before it finished.')).not.toBeInTheDocument();
+    // How it was started is no longer the question.
+    expect(screen.queryByRole('button', { name: 'Start as is' })).not.toBeInTheDocument();
+
+    const fold = screen.getByRole('button', { name: '3 earlier steps' });
+    fireEvent.click(fold);
+    expect(fold).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getAllByText('Run')).toHaveLength(2);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show more' }));
+    expect(screen.getByRole('button', { name: 'Show less' })).toBeInTheDocument();
   });
 
   it('draws a working run as a live card with its last steps, Stop and the run log', () => {

@@ -23,6 +23,7 @@ import useDataSync from '../hooks/useDataSync';
 import useWebSocket from '../hooks/useWebSocket';
 import useNeedsYou from '../hooks/useNeedsYou';
 import useHistoryNavigation from '../hooks/useHistoryNavigation';
+import useExitDelay from '../hooks/useExitDelay';
 import useVisitTracker from '../hooks/useVisitTracker';
 import useNetworkStatus from '../hooks/useNetworkStatus';
 import useDataSourceSharing from '../hooks/useDataSourceSharing';
@@ -44,6 +45,7 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   MagnifyingGlassIcon,
+  PanelRightIcon,
   SidebarIcon,
 } from './shared/Icons';
 import { useQuickCaptureStore } from '../stores/useQuickCaptureStore';
@@ -146,6 +148,8 @@ const primaryNavItems: NavItem[] = [
 /** The name of the screen a path shows, as the sidebar prints it. */
 /** Below this width the task pane covers the list rather than sitting beside it. */
 const NARROW_DESKTOP_QUERY = '(max-width: 1439px)';
+/** With the sidebar put away there is room for both on a smaller window. */
+const NARROW_WITHOUT_SIDEBAR_QUERY = '(max-width: 1199px)';
 
 export function screenName(pathname: string, t: (key: string) => string): string {
   const first = pathname.split('/')[1] ?? '';
@@ -163,8 +167,13 @@ export function screenName(pathname: string, t: (key: string) => string): string
   };
   return keys[first] ? t(keys[first]) : t('common.appName');
 }
-const SEARCH_SHORTCUT = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘P' : 'Ctrl+P';
-const SIDEBAR_RAIL_WIDTH = 48;
+const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform);
+const SEARCH_SHORTCUT = IS_MAC ? '⌘P' : 'Ctrl+P';
+const CHAT_SHORTCUT = IS_MAC ? '⌘K' : 'Ctrl+K';
+const SIDEBAR_SHORTCUT = IS_MAC ? '⌘B' : 'Ctrl+B';
+const PANEL_SHORTCUT = IS_MAC ? '⌥⌘B' : 'Ctrl+Alt+B';
+/** How long a panel takes to open or close; matches --cc-panel-motion. */
+const PANEL_MOTION_MS = 180;
 const SIDEBAR_EXPANDED_MIN_WIDTH = 160;
 const DEFAULT_SIDEBAR_SIZE = 18;
 const NO_TODO_COUNTS = { inboxCount: 0, dueCount: 0, attentionBadgeCount: 0, openTaskCount: 0 };
@@ -185,7 +194,10 @@ export default function Layout() {
   const selectedTaskId = useSelectedTaskId();
   // On a 13-inch screen a third column squeezes the list, so the pane opens
   // over it instead of beside it.
-  const paneOverlays = useMediaQuery(NARROW_DESKTOP_QUERY);
+  const sidebarHidden = useSettingsStore((state) => state.sidebarHidden);
+  const narrow = useMediaQuery(NARROW_DESKTOP_QUERY);
+  const narrowWithoutSidebar = useMediaQuery(NARROW_WITHOUT_SIDEBAR_QUERY);
+  const paneOverlays = sidebarHidden ? narrowWithoutSidebar : narrow;
   const closeTaskPane = useCloseTaskPane();
   const openTask = useOpenTask();
   const openTaskChat = useOpenTaskChat(chatPanel);
@@ -219,13 +231,21 @@ export default function Layout() {
     },
     [chatClose, chatOpen, openTaskChat, selectedTaskId],
   );
+  const sidebarPanelRef = usePanelRef();
+  // How much of the window the sidebar holds, for the page to grow beside it.
+  const [sidebarShare, setSidebarShare] = useState(0);
   const closePane = useCallback(() => {
+    setSidebarShare((sidebarPanelRef.current?.getSize().asPercentage ?? 0) / 100);
     closeTaskPane();
     chatClose();
-  }, [chatClose, closeTaskPane]);
+  }, [chatClose, closeTaskPane, sidebarPanelRef]);
   const [showShortcuts, setShowShortcuts] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const sidebarPanelRef = usePanelRef();
+  const setSidebarHidden = useSettingsStore((state) => state.setSidebarHidden);
+  // Only a click or a shortcut slides the sidebar; a drag follows the pointer.
+  const [sidebarMoving, setSidebarMoving] = useState(false);
+  const sidebarMovingRef = useRef(false);
+  const sidebarMotionTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(sidebarMotionTimer.current), []);
   const touchStartX = useRef<number | null>(null);
   const touchStartY = useRef<number | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -321,8 +341,50 @@ export default function Layout() {
     }
     toggleContextChat();
   }, [isMobile, paneMode, selectedTaskId, setPane, toggleContextChat]);
+  // The right panel's own button: shut whatever is open there, or bring back
+  // the task that was last open on this screen, else the conversation.
+  const lastPaneTask = useRef<{ path: string; taskId: string } | null>(null);
+  useEffect(() => {
+    if (selectedTaskId) {
+      lastPaneTask.current = { path: location.pathname, taskId: selectedTaskId };
+    }
+  }, [location.pathname, selectedTaskId]);
+  const rightPanelOpen = chatPanel.isOpen || Boolean(selectedTaskId);
+  const toggleRightPanel = useCallback(() => {
+    if (rightPanelOpen) {
+      closePane();
+      return;
+    }
+    const last = lastPaneTask.current;
+    if (last && last.path === location.pathname) openTask(last.taskId);
+    else toggleChat();
+  }, [closePane, location.pathname, openTask, rightPanelOpen, toggleChat]);
+  const handleTaskDeleted = useCallback(() => {
+    lastPaneTask.current = null;
+    closePane();
+  }, [closePane]);
+  const sidebarSize = useSettingsStore((s) => s.sidebarSize);
+  const handleSidebarToggle = useCallback(() => {
+    const panel = sidebarPanelRef.current;
+    if (!panel) return;
+    sidebarMovingRef.current = true;
+    setSidebarMoving(true);
+    setSidebarHidden(!sidebarHidden);
+    if (sidebarHidden) {
+      panel.resize(`${sidebarSize <= 4 ? DEFAULT_SIDEBAR_SIZE : sidebarSize}%`);
+    } else {
+      panel.collapse();
+    }
+    window.clearTimeout(sidebarMotionTimer.current);
+    sidebarMotionTimer.current = window.setTimeout(() => {
+      sidebarMovingRef.current = false;
+      setSidebarMoving(false);
+    }, PANEL_MOTION_MS);
+  }, [setSidebarHidden, sidebarHidden, sidebarPanelRef, sidebarSize]);
   useGlobalShortcuts({
     onToggleChat: toggleChat,
+    onToggleSidebar: handleSidebarToggle,
+    onTogglePanel: toggleRightPanel,
     onNewItem: () => {
       // The Inbox has the input on the page; elsewhere the same input opens.
       const inboxInput = document.querySelector<HTMLTextAreaElement>('.cc-inbox-capture__input');
@@ -370,12 +432,6 @@ export default function Layout() {
   const canSwipeTabs = isMobile && !onChatPage && activeMobileTabIndex >= 0;
   const isDetailPage =
     isMobile && /^\/(tasks|chats|events|projects)\/[^/]+/.test(location.pathname);
-  const handleSidebarToggle = useCallback(() => {
-    const panel = sidebarPanelRef.current;
-    if (!panel) return;
-    if (panel.isCollapsed()) panel.expand();
-    else panel.collapse();
-  }, [sidebarPanelRef]);
   const attentionCount = navBadgeCounts['/attention'];
   // Progress says what waits and what runs, in words, not a number alone.
   const progressBadge = [
@@ -384,53 +440,61 @@ export default function Layout() {
   ]
     .filter(Boolean)
     .join(' · ');
-  const sidebar = (
-    <nav className={`cc-sidebar${sidebarCollapsed ? ' cc-sidebar--collapsed' : ''}`}>
-      <div className="cc-sidebar__header">
-        <button
-          type="button"
-          className="cc-sidebar-toggle"
-          onClick={handleSidebarToggle}
-          aria-label={t(sidebarCollapsed ? 'nav.expandSidebar' : 'nav.collapseSidebar')}
-          title={t(sidebarCollapsed ? 'nav.expandSidebar' : 'nav.collapseSidebar')}
-          aria-expanded={!sidebarCollapsed}
-        >
-          <SidebarIcon size={18} />
-        </button>
-        <button
-          type="button"
-          className="cc-sidebar-toggle"
-          onClick={() => commandPalette.setIsOpen(true)}
-          aria-label={t('nav.search')}
-          title={`${t('nav.search')} (${SEARCH_SHORTCUT})`}
-        >
-          <MagnifyingGlassIcon size={18} />
-        </button>
-        {!sidebarCollapsed && (
-          <>
-            <button
-              type="button"
-              className="cc-sidebar-toggle"
-              onClick={goBack}
-              disabled={!canGoBack}
-              aria-label={translateUi('Back')}
-              title={translateUi('Back')}
-            >
-              <ChevronLeftIcon size={18} />
-            </button>
-            <button
-              type="button"
-              className="cc-sidebar-toggle"
-              onClick={goForward}
-              disabled={!canGoForward}
-              aria-label={translateUi('Forward')}
-              title={translateUi('Forward')}
-            >
-              <ChevronRightIcon size={18} />
-            </button>
-          </>
+  const sidebarLabel = t(sidebarHidden ? 'nav.expandSidebar' : 'nav.collapseSidebar');
+  // One set of buttons for both states, so the one that hid the sidebar is
+  // under the pointer to bring it back.
+  const windowToolbar = (
+    <div className="cc-window-toolbar">
+      <button
+        type="button"
+        className="cc-sidebar-toggle"
+        onClick={handleSidebarToggle}
+        aria-label={sidebarLabel}
+        title={`${sidebarLabel} (${SIDEBAR_SHORTCUT})`}
+        aria-expanded={!sidebarHidden}
+      >
+        <SidebarIcon size={18} />
+        {/* Put away, the sidebar still says that something waits. */}
+        {sidebarHidden && agentAttentionCount > 0 && (
+          <span className="cc-nav-dot" role="img" aria-label={translateUi('Needs you')} />
         )}
-      </div>
+      </button>
+      <button
+        type="button"
+        className="cc-sidebar-toggle"
+        onClick={() => commandPalette.setIsOpen(true)}
+        aria-label={t('nav.search')}
+        title={`${t('nav.search')} (${SEARCH_SHORTCUT})`}
+      >
+        <MagnifyingGlassIcon size={18} />
+      </button>
+      <button
+        type="button"
+        className="cc-sidebar-toggle"
+        onClick={goBack}
+        disabled={!canGoBack}
+        aria-label={translateUi('Back')}
+        title={translateUi('Back')}
+      >
+        <ChevronLeftIcon size={18} />
+      </button>
+      <button
+        type="button"
+        className="cc-sidebar-toggle"
+        onClick={goForward}
+        disabled={!canGoForward}
+        aria-label={translateUi('Forward')}
+        title={translateUi('Forward')}
+      >
+        <ChevronRightIcon size={18} />
+      </button>
+    </div>
+  );
+  const sidebar = (
+    <nav
+      className={`cc-sidebar${sidebarHidden ? ' cc-sidebar--hidden' : ''}`}
+      aria-hidden={sidebarHidden || undefined}
+    >
       <div className="cc-sidebar__scroll">
         {filteredPrimaryNavItems.map((item) => {
           const active = item.isActive
@@ -442,7 +506,6 @@ export default function Layout() {
               to={item.to}
               className={`cc-nav-item cc-nav-item--primary cc-nav-item--${item.tone}${active ? ' cc-nav-item--active' : ''}`}
               aria-current={active ? 'page' : undefined}
-              title={sidebarCollapsed ? t(item.labelKey) : undefined}
             >
               <item.Icon />
               <span className="cc-sidebar__label">{t(item.labelKey)}</span>
@@ -456,7 +519,7 @@ export default function Layout() {
             </NavLink>
           );
         })}
-        {serverUrl && <SidebarProjects collapsed={sidebarCollapsed} />}
+        {serverUrl && <SidebarProjects />}
       </div>
       <ActiveRunsLine />
       <WorkerStatusLine />
@@ -471,7 +534,6 @@ export default function Layout() {
             : null
         }
         pendingCount={pendingCount}
-        collapsed={sidebarCollapsed}
         onOpenSearch={() => commandPalette.setIsOpen(true)}
       />
     </nav>
@@ -520,15 +582,17 @@ export default function Layout() {
     refresh();
   }, [refresh]);
   // Persisted panel sizes
-  const sidebarSize = useSettingsStore((s) => s.sidebarSize);
   const chatPanelSize = useSettingsStore((s) => s.chatPanelSize);
   const taskPaneSize = useSettingsStore((s) => s.taskPaneSize);
   const setSidebarSize = useSettingsStore((s) => s.setSidebarSize);
   const setChatPanelSize = useSettingsStore((s) => s.setChatPanelSize);
   const setTaskPaneSize = useSettingsStore((s) => s.setTaskPaneSize);
-  const handleSidebarResize = useCallback((size: PanelSize) => {
-    setSidebarCollapsed(size.inPixels <= SIDEBAR_RAIL_WIDTH + 1);
-  }, []);
+  const handleSidebarResize = useCallback(
+    (size: PanelSize) => {
+      if (!sidebarMovingRef.current) setSidebarHidden(size.inPixels <= 1);
+    },
+    [setSidebarHidden],
+  );
   // Save sizes once a drag ends, not on every frame of it: each save rewrites
   // the persisted settings and re-renders the shell.
   const handlePanelLayoutChanged = useCallback(
@@ -554,13 +618,29 @@ export default function Layout() {
       ? `${translateUi('AI')} · ${screenName(location.pathname, t)}`
       : chatPanel.presentation.title;
   const showTaskPane = !onChatPage && !isMobile && Boolean(selectedTaskId);
-  const taskPane = selectedTaskId && (
+  const showChatPanel = !onChatPage && chatPanel.isOpen && !showTaskPane;
+  // One slot on the right: a task, or the conversation. What was there stays
+  // for the moment it takes to slide shut.
+  const { shown: shownTaskId, closing: taskPaneClosing } = useExitDelay(
+    showTaskPane ? selectedTaskId : null,
+    PANEL_MOTION_MS,
+  );
+  const { shown: chatShown, closing: chatPanelClosing } = useExitDelay(
+    showChatPanel || null,
+    PANEL_MOTION_MS,
+  );
+  const taskPaneVisible = Boolean(shownTaskId) && !showChatPanel && !onChatPage;
+  const chatPanelVisible = Boolean(chatShown) && !showTaskPane && !onChatPage;
+  const rightClosing =
+    (taskPaneVisible && taskPaneClosing) || (chatPanelVisible && chatPanelClosing);
+  const taskPane = shownTaskId && (
     <TaskPane
-      taskId={selectedTaskId}
+      taskId={shownTaskId}
       mode={paneMode}
-      onModeChange={setPane}
       onOpenTask={openTask}
+      onShowTask={() => setPane('task')}
       onClose={closePane}
+      onDeleted={handleTaskDeleted}
       chat={{
         conversationId: chatPanel.conversationId,
         onSetConversationId: chatPanel.setConversationId,
@@ -569,17 +649,43 @@ export default function Layout() {
       }}
     />
   );
-  const showChatPanel = !onChatPage && chatPanel.isOpen && !showTaskPane;
   const aiToggle = !onChatPage && !chatPanel.isOpen && (
     <button
       type="button"
       className="cc-ai-toggle"
       onClick={toggleChat}
       aria-label={translateUi('Talk with AI')}
-      title={translateUi('Talk with AI (⌘K)')}
+      title={translateUi('Talk with AI')}
     >
       <ChatBubbleIcon size={16} />
     </button>
+  );
+  const chatShowing = showChatPanel || (showTaskPane && paneMode === 'chat');
+  const panelOpen = showTaskPane || showChatPanel;
+  // The same two buttons in the same corner whether the panel is open or not.
+  const panelToolbar = !onChatPage && (
+    <div className="cc-window-toolbar cc-window-toolbar--right">
+      <button
+        type="button"
+        className={`cc-sidebar-toggle${chatShowing ? ' cc-sidebar-toggle--on' : ''}`}
+        onClick={toggleChat}
+        aria-label={translateUi('Talk with AI')}
+        title={`${translateUi('Talk with AI')} (${CHAT_SHORTCUT})`}
+        aria-pressed={chatShowing}
+      >
+        <ChatBubbleIcon size={18} />
+      </button>
+      <button
+        type="button"
+        className="cc-sidebar-toggle"
+        onClick={toggleRightPanel}
+        aria-label={translateUi('Right panel')}
+        title={`${translateUi('Right panel')} (${PANEL_SHORTCUT})`}
+        aria-expanded={panelOpen}
+      >
+        <PanelRightIcon size={18} />
+      </button>
+    </div>
   );
   const mobileMainContent = (
     <>
@@ -640,28 +746,45 @@ export default function Layout() {
               />
             </>
           ) : (
-            <>
+            <div className="cc-shell">
+              {windowToolbar}
+              {panelToolbar}
               <PanelGroup
                 orientation="horizontal"
                 id="cc-layout"
+                style={
+                  {
+                    '--cc-sidebar-share': sidebarHidden ? 0 : sidebarShare,
+                  } as React.CSSProperties
+                }
+                className={
+                  [sidebarMoving && 'cc-layout--moving', rightClosing && 'cc-layout--closing']
+                    .filter(Boolean)
+                    .join(' ') || undefined
+                }
                 onLayoutChanged={handlePanelLayoutChanged}
               >
                 <Panel
                   id="sidebar"
                   panelRef={sidebarPanelRef}
-                  defaultSize={`${sidebarSize <= 4 ? DEFAULT_SIDEBAR_SIZE : sidebarSize}%`}
+                  defaultSize={
+                    sidebarHidden
+                      ? '0px'
+                      : `${sidebarSize <= 4 ? DEFAULT_SIDEBAR_SIZE : sidebarSize}%`
+                  }
                   minSize={`${SIDEBAR_EXPANDED_MIN_WIDTH}px`}
                   maxSize="250px"
                   collapsible
-                  collapsedSize={`${SIDEBAR_RAIL_WIDTH}px`}
+                  collapsedSize="0px"
                   onResize={handleSidebarResize}
                 >
                   {sidebar}
                 </Panel>
                 <PanelResizeHandle className="cc-resize-handle" />
                 <Panel id="content" minSize="30%">
-                  <div className={`cc-main${aiToggle ? ' cc-main--ai-toggle' : ''}`}>
-                    {aiToggle}
+                  <div
+                    className={`cc-main${panelToolbar && !(panelOpen && !(showTaskPane && paneOverlays)) ? ' cc-main--panel-toolbar' : ''}${sidebarHidden ? ' cc-main--window-toolbar' : ''}`}
+                  >
                     <div className="cc-content" ref={contentRef}>
                       <ErrorBoundary name="PageContent">
                         <AnimatedOutlet />
@@ -673,7 +796,7 @@ export default function Layout() {
                     )}
                   </div>
                 </Panel>
-                {showTaskPane && !paneOverlays && (
+                {taskPaneVisible && !paneOverlays && (
                   <>
                     <PanelResizeHandle className="cc-resize-handle" />
                     <Panel
@@ -686,7 +809,7 @@ export default function Layout() {
                     </Panel>
                   </>
                 )}
-                {showChatPanel && (
+                {chatPanelVisible && (
                   <>
                     <PanelResizeHandle className="cc-resize-handle" />
                     <Panel
@@ -708,8 +831,10 @@ export default function Layout() {
                   </>
                 )}
               </PanelGroup>
-              {showTaskPane && paneOverlays && (
-                <div className="cc-detail-pane-overlay">
+              {taskPaneVisible && paneOverlays && (
+                <div
+                  className={`cc-detail-pane-overlay${rightClosing ? ' cc-detail-pane-overlay--closing' : ''}`}
+                >
                   <div
                     className="cc-detail-pane-overlay__scrim"
                     aria-hidden="true"
@@ -718,7 +843,7 @@ export default function Layout() {
                   <div className="cc-detail-pane-overlay__sheet">{taskPane}</div>
                 </div>
               )}
-            </>
+            </div>
           )}
         </div>
       </ChatPanelControllerProvider>

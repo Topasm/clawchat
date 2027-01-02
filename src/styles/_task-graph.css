@@ -188,6 +188,20 @@
   font-weight: 600;
 }
 
+/* The agent's last words, in what room the line has left. */
+.cc-task-row__note {
+  overflow: hidden;
+  flex: 1 1 120px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cc-task-row__state .cc-stage-dots,
+.cc-task-row__state .cc-stage-dots__label {
+  color: inherit;
+  font-weight: inherit;
+}
+
 .cc-task-row__dot {
   width: 6px;
   height: 6px;

@@ -4,6 +4,7 @@ import Checkbox from '../shared/Checkbox';
 import { dueTone, formatDueDate } from '../../utils/formatters';
 import { translateUi } from '../../i18n';
 import WaitingOnLine from '../shared/WaitingOnLine';
+import TaskStageIndicator from '../shared/TaskStageIndicator';
 import { describeTaskStage, getTaskStage, isRunExecuting } from '../../utils/taskStage';
 import type { TaskStageState } from '../../utils/taskStage';
 import { isWaitingOnPrerequisite } from '../../hooks/useTaskFilters';
@@ -18,6 +19,8 @@ interface TaskListViewProps {
   /** Project titles by id, for the row's second line. */
   projectTitles?: Map<string, string>;
   telemetryByTaskId?: Map<string, TaskExecutionTelemetryResponse>;
+  /** What the agent last said about a task: its result, question or progress. */
+  noteByTaskId?: Map<string, string>;
   /** The task open in the pane beside the list; its row stays raised. */
   selectedTaskId?: string | null;
 }
@@ -40,7 +43,9 @@ export function describeTaskState(
   const label =
     blocked && !state.exception && state.stage !== 'done'
       ? translateUi('Blocked')
-      : describeTaskStage(state);
+      : state.stage === 'review' && !state.exception
+        ? translateUi('Needs review')
+        : describeTaskStage(state);
   return { state, label };
 }
 function getTaskDepth(todo: TodoResponse, todoById: Map<string, TodoResponse>) {
@@ -68,6 +73,7 @@ export default function TaskListView({
   onToggleTask,
   projectTitles,
   telemetryByTaskId,
+  noteByTaskId,
   selectedTaskId,
 }: TaskListViewProps) {
   const todoById = new Map(todos.map((todo) => [todo.id, todo]));
@@ -114,6 +120,7 @@ export default function TaskListView({
             {formatDueDate(todo.due_date)}
           </span>
         );
+        const note = noteByTaskId?.get(todo.id);
         const open = () => onOpenTask(todo.id);
         return (
           <div
@@ -154,7 +161,12 @@ export default function TaskListView({
                     className={`cc-task-row__state${state.exception ? ` cc-task-row__state--${state.exception}` : state.stage === 'review' ? ' cc-task-row__state--review' : ''}`}
                   >
                     {running && <i className="cc-task-row__dot" aria-hidden="true" />}
-                    {label}
+                    {/* Work an agent is on shows how far along the five steps it is. */}
+                    <TaskStageIndicator
+                      state={state}
+                      label={label}
+                      marks={Boolean(telemetryByTaskId?.get(todo.id)?.latest_run_status)}
+                    />
                   </span>
                 )}
                 {context && (
@@ -170,6 +182,11 @@ export default function TaskListView({
                   className="cc-task-row__waiting"
                 />
                 <StorageLocationBadge item={todo} />
+                {showState && note && (
+                  <span className="cc-task-row__note" title={note}>
+                    {note}
+                  </span>
+                )}
               </span>
             </div>
           </div>

@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import TaskPane from '../TaskPane';
+import { useTaskPaneListStore } from '../../../stores/useTaskPaneListStore';
 import type { TaskMenuItem } from '../TaskMoreMenu';
 
 vi.mock('../TaskDetail', () => ({
@@ -30,7 +31,7 @@ function Location() {
 }
 
 const handlers = {
-  onModeChange: vi.fn(),
+  onShowTask: vi.fn(),
   onOpenTask: vi.fn(),
   onClose: vi.fn(),
 };
@@ -58,36 +59,43 @@ function renderPane(mode: 'task' | 'chat' = 'task') {
 
 describe('TaskPane', () => {
   beforeEach(() => {
-    handlers.onModeChange.mockReset();
+    handlers.onShowTask.mockReset();
     handlers.onOpenTask.mockReset();
     handlers.onClose.mockReset();
+    useTaskPaneListStore.setState({ taskIds: [] });
   });
 
-  it('shows the task behind a Task | AI header and switches on the segments', () => {
+  it('steps through the list the task was picked from, without growing the history', () => {
+    useTaskPaneListStore.setState({ taskIds: ['todo-0', 'todo-1', 'todo-2'] });
     renderPane();
 
     expect(screen.getByText('Detail of todo-1')).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Task' })).toHaveAttribute('aria-selected', 'true');
-    fireEvent.click(screen.getByRole('tab', { name: /AI/ }));
-    expect(handlers.onModeChange).toHaveBeenCalledWith('chat');
+    expect(screen.getByText('2 / 3')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(handlers.onOpenTask).toHaveBeenCalledWith('todo-2', { replace: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Previous' }));
+    expect(handlers.onOpenTask).toHaveBeenLastCalledWith('todo-0', { replace: true });
   });
 
-  it('puts the conversation in the same slot without a second header', () => {
+  it('has nothing to step through for a task the list does not show', () => {
+    useTaskPaneListStore.setState({ taskIds: ['todo-7', 'todo-8'] });
+    renderPane();
+    expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument();
+  });
+
+  it('puts the conversation in the same slot, with the way back to the task', () => {
     renderPane('chat');
 
     expect(screen.getByText('Chat panel without header')).toBeInTheDocument();
     expect(screen.queryByText('Detail of todo-1')).not.toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /AI/ })).toHaveAttribute('aria-selected', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Task' }));
+    expect(handlers.onShowTask).toHaveBeenCalledTimes(1);
   });
 
-  it('closes on the close button and on Escape', () => {
+  it('closes on Escape', () => {
     renderPane();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Close pane' }));
-    expect(handlers.onClose).toHaveBeenCalledTimes(1);
-
     fireEvent.keyDown(window, { key: 'Escape' });
-    expect(handlers.onClose).toHaveBeenCalledTimes(2);
+    expect(handlers.onClose).toHaveBeenCalledTimes(1);
   });
 
   it('opens the task as its own page from the menu', () => {

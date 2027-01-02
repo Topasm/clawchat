@@ -36,24 +36,77 @@
   background: var(--cc-sidebar);
   display: flex;
   flex-direction: column;
-  padding: 16px 10px 12px;
+  /* The top 60px are the window toolbar's. */
+  padding: 60px 10px 12px;
   user-select: none;
   overflow: hidden;
   flex-shrink: 0;
 }
 
-.cc-sidebar--collapsed {
-  /* Width is now controlled by the panel; keep icon-only styling */
+/* Put away, it is out of reach of the keyboard too, once it has slid shut. */
+.cc-sidebar--hidden {
+  visibility: hidden;
+  transition: visibility 0s var(--cc-panel-motion);
 }
 
-.cc-sidebar__header {
+/* The window's own buttons: sidebar, search, back, forward at the left, the
+   conversation and the right panel at the other end. They belong to neither
+   panel, so opening or closing one never moves the button that did it. */
+.cc-shell {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+
+.cc-window-toolbar {
+  position: absolute;
+  top: var(--cc-space-4);
+  left: var(--cc-space-3);
+  /* Above the pane that slides over the list on a narrow window. */
+  z-index: 610;
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 0 2px 12px;
+}
+
+.cc-window-toolbar--right {
+  right: var(--cc-space-3);
+  left: auto;
+}
+
+.cc-window-toolbar .cc-nav-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+}
+
+/* A click slides a panel; a drag follows the pointer and gets no motion. */
+.cc-layout--moving > #sidebar,
+.cc-layout--moving > #content,
+.cc-layout--closing > #content,
+.cc-layout--closing > #task-pane,
+.cc-layout--closing > #chat-panel {
+  transition: flex-grow var(--cc-panel-motion);
+}
+
+.cc-layout--closing > #task-pane,
+.cc-layout--closing > #chat-panel {
+  flex-grow: 0 !important;
+}
+
+/* The panels' shares add up to 1, so the page takes up what the pane gives. */
+.cc-layout--closing > #content {
+  flex-grow: calc(1 - var(--cc-sidebar-share, 0)) !important;
+}
+
+#task-pane,
+#chat-panel {
+  animation: cc-sheet-in var(--cc-panel-motion);
 }
 
 .cc-sidebar-toggle {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -75,57 +128,22 @@
   color: var(--cc-text);
 }
 
+.cc-sidebar-toggle--on,
+.cc-sidebar-toggle--on:hover:not(:disabled) {
+  background: var(--cc-nav-selected);
+  color: var(--cc-primary);
+}
+
 .cc-sidebar-toggle:disabled {
   opacity: 0.4;
   cursor: default;
 }
 
-.cc-sidebar--collapsed .cc-sidebar__header {
-  flex-direction: column;
-  padding: 0 0 12px;
-}
-
-/* Labels hidden when collapsed */
 .cc-sidebar__label {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
   transition: opacity 0.15s;
-}
-
-.cc-sidebar--collapsed .cc-sidebar__label {
-  width: 0;
-  opacity: 0;
-  flex: 0;
-}
-
-.cc-sidebar--collapsed .cc-nav-badge {
-  display: none;
-}
-
-.cc-sidebar--collapsed .cc-connection-status {
-  justify-content: center;
-  padding-left: 0;
-  padding-right: 0;
-}
-
-/* In the rail a dot with no words beside it says nothing, so the worker line
-   and a run merely going (or just done) hide there. A run that needs the user
-   keeps its amber or red dot, and its hover says what it is; the workspace dot
-   is the menu itself and its hover names the workspace and its state. */
-.cc-sidebar--collapsed .cc-worker-status,
-.cc-sidebar--collapsed .cc-active-runs--running,
-.cc-sidebar--collapsed .cc-active-runs--done {
-  display: none;
-}
-
-.cc-sidebar--collapsed .cc-offline-badge {
-  display: none;
-}
-
-.cc-sidebar--collapsed .cc-workspace-menu__address {
-  font-family: ui-monospace, monospace;
-  font-weight: 400;
 }
 
 .cc-workspace-menu__popover {
@@ -152,12 +170,6 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.cc-sidebar--collapsed .cc-nav-item {
-  gap: 0;
-  justify-content: center;
-  padding: 8px 0;
 }
 
 .cc-nav-item:hover {
@@ -573,10 +585,6 @@
   margin: 8px 14px;
 }
 
-.cc-sidebar--collapsed .cc-sidebar__divider {
-  margin: 6px 8px;
-}
-
 .cc-sidebar__spacer {
   flex: 1;
 }
@@ -636,29 +644,17 @@
   color: var(--cc-text);
 }
 
-.cc-sidebar--collapsed .cc-sidebar__section-title {
-  justify-content: center;
-  padding: 4px 0;
-}
-
-.cc-sidebar--collapsed .cc-sidebar__section-title::before {
-  content: '';
-  width: 16px;
-  height: 1px;
-  background: var(--cc-border);
-}
-
 /* Projects hang off their heading by a short elbow line. */
 .cc-nav-item--project {
   overflow: visible;
   font-weight: 500;
 }
 
-.cc-sidebar:not(.cc-sidebar--collapsed) .cc-nav-item--project {
+.cc-nav-item--project {
   margin-left: 22px;
 }
 
-.cc-sidebar:not(.cc-sidebar--collapsed) .cc-nav-item--project::before {
+.cc-nav-item--project::before {
   content: '';
   position: absolute;
   top: -3px;
@@ -679,12 +675,6 @@
   margin-left: auto;
   border-radius: 50%;
   background: var(--cc-warning);
-}
-
-.cc-sidebar--collapsed .cc-nav-dot {
-  position: absolute;
-  top: 5px;
-  right: 5px;
 }
 
 /* How much of a project is done: a ring filled clockwise. */
@@ -722,7 +712,7 @@
   padding: var(--cc-content-pad-top) var(--cc-content-pad-x) var(--cc-content-pad-y);
 }
 
-/* The AI panel's way in: top right of every page, and on ⌘K. */
+/* The AI panel's way in on a phone-sized screen. */
 .cc-ai-toggle {
   position: absolute;
   top: var(--cc-space-4);
@@ -745,9 +735,14 @@
   border-color: var(--cc-primary);
 }
 
-/* Page headers keep their own buttons clear of it. */
-.cc-main--ai-toggle > .cc-content {
-  padding-right: calc(var(--cc-content-pad-x) + 40px);
+/* Page headers keep their own buttons clear of the two at the right end. */
+.cc-main--panel-toolbar > .cc-content {
+  padding-right: calc(var(--cc-content-pad-x) + 64px);
+}
+
+/* With the sidebar away its buttons have a line of their own above the page. */
+.cc-main--window-toolbar {
+  padding-top: 40px;
 }
 
 /* --- Shortcuts help --------------------------------------- */
@@ -803,10 +798,6 @@
 
   .cc-root--compact .cc-sidebar {
     padding-bottom: 10px;
-  }
-
-  .cc-root--compact .cc-sidebar__header {
-    padding-bottom: 8px;
   }
 
   .cc-root--compact .cc-nav-item {

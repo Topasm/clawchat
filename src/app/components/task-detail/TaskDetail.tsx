@@ -26,8 +26,7 @@ import Badge from '../shared/Badge';
 import TaskFlow from '../task-flow/TaskFlow';
 import TaskPaths from './TaskPaths';
 import TaskMoreMenu, { type TaskMenuItem } from './TaskMoreMenu';
-import TaskAgentThreadSection from './TaskAgentThreadSection';
-import TaskStageIndicator from '../shared/TaskStageIndicator';
+import TaskTimeline from './TaskTimeline';
 import { getTaskStage } from '../../utils/taskStage';
 import { CheckIcon, ChevronLeftIcon } from '../shared/Icons';
 import type { TodoResponse, TodoUpdate } from '../../types/api';
@@ -341,9 +340,6 @@ export default function TaskDetail({
               placeholder={translateUi('Task title')}
             />
           </div>
-          {/* Where a delegated task is, small at the end of the title row; a
-              task of your own has no run, plan or review to be between. */}
-          {isDelegated && <TaskStageIndicator state={stage} />}
           {menuSlot ? createPortal(menu, menuSlot) : menu}
         </div>
         <div className="cc-exec-panel__meta-line">
@@ -421,63 +417,65 @@ export default function TaskDetail({
         </div>
       </div>
 
-      {isDelegated && (
-        <div className="cc-exec-panel__section cc-exec-panel__agent">
-          {(canStartAsIs || (planIsNext && canPlan && !isPlanned)) && (
-            <div className="cc-exec-panel__agent-actions">
-              {canStartAsIs && (
-                <button
-                  type="button"
-                  className="cc-btn cc-btn--primary"
-                  disabled={runner.isPending || !homeReachable}
-                  title={
-                    homeReachable
-                      ? undefined
-                      : translateUi('Reconnect to {{workspace}} to hand this to AI', {
-                          workspace: workspaceName,
-                        })
-                  }
-                  onClick={() => void runner.runTask(task.id)}
-                >
-                  {translateUi('Start as is')}
-                </button>
-              )}
-              {planIsNext && canPlan && !isPlanned && (
-                <button
-                  type="button"
-                  className={`cc-btn ${canStartAsIs ? 'cc-btn--ghost' : 'cc-btn--primary'}`}
-                  onClick={() => void organize()}
-                >
-                  {translateUi('Suggest steps')}
-                </button>
-              )}
-            </div>
-          )}
-          {hasAgentSkills && (
-            <div className="cc-exec-panel__agent-status">
-              <span className="cc-exec-panel__agent-badge">
-                {task.enabled_skills?.length
-                  ? task.enabled_skills.map((s) => translateUi(SKILL_LABELS[s] || s)).join(' → ')
-                  : task.assignee === 'openclaw'
-                    ? translateUi('OpenClaw AI')
-                    : task.assignee}
-              </span>
-              <span className="cc-exec-panel__agent-state">
-                {task.inbox_state === 'planning'
-                  ? translateUi('Planning in progress')
-                  : task.inbox_state === 'classifying'
-                    ? translateUi('Classifying...')
-                    : task.inbox_state === 'plan_ready'
-                      ? translateUi('Plan ready for review')
-                      : translateUi('Assigned · start from Inbox when Ready')}
-              </span>
-            </div>
-          )}
-          {project && !projectError && (
-            <ProjectMachineLine project={project} onChange={() => setHostsOpen(true)} />
-          )}
-        </div>
-      )}
+      <TaskTimeline key={task.id} task={task} stage={stage} plan={plan} delegated={isDelegated}>
+        {isDelegated && (
+          <div className="cc-exec-panel__agent">
+            {(canStartAsIs || (planIsNext && canPlan && !isPlanned)) && (
+              <div className="cc-exec-panel__agent-actions">
+                {canStartAsIs && (
+                  <button
+                    type="button"
+                    className="cc-btn cc-btn--primary"
+                    disabled={runner.isPending || !homeReachable}
+                    title={
+                      homeReachable
+                        ? undefined
+                        : translateUi('Reconnect to {{workspace}} to hand this to AI', {
+                            workspace: workspaceName,
+                          })
+                    }
+                    onClick={() => void runner.runTask(task.id)}
+                  >
+                    {translateUi('Start as is')}
+                  </button>
+                )}
+                {planIsNext && canPlan && !isPlanned && (
+                  <button
+                    type="button"
+                    className={`cc-btn ${canStartAsIs ? 'cc-btn--ghost' : 'cc-btn--primary'}`}
+                    onClick={() => void organize()}
+                  >
+                    {translateUi('Suggest steps')}
+                  </button>
+                )}
+              </div>
+            )}
+            {hasAgentSkills && (
+              <div className="cc-exec-panel__agent-status">
+                <span className="cc-exec-panel__agent-badge">
+                  {task.enabled_skills?.length
+                    ? task.enabled_skills.map((s) => translateUi(SKILL_LABELS[s] || s)).join(' → ')
+                    : task.assignee === 'openclaw'
+                      ? translateUi('OpenClaw AI')
+                      : task.assignee}
+                </span>
+                <span className="cc-exec-panel__agent-state">
+                  {task.inbox_state === 'planning'
+                    ? translateUi('Planning in progress')
+                    : task.inbox_state === 'classifying'
+                      ? translateUi('Classifying...')
+                      : task.inbox_state === 'plan_ready'
+                        ? translateUi('Plan ready for review')
+                        : translateUi('Assigned · start from Inbox when Ready')}
+                </span>
+              </div>
+            )}
+            {project && !projectError && (
+              <ProjectMachineLine project={project} onChange={() => setHostsOpen(true)} />
+            )}
+          </div>
+        )}
+      </TaskTimeline>
       {projectLoading && <p className="cc-exec-panel__hint">{translateUi('Loading project…')}</p>}
 
       <div className="cc-exec-panel__section">
@@ -496,8 +494,6 @@ export default function TaskDetail({
           aria-label={translateUi('Description')}
         />
       </div>
-
-      <TaskAgentThreadSection taskId={task.id} />
 
       {task.tags && task.tags.length > 0 && (
         <details className="cc-exec-panel__more">

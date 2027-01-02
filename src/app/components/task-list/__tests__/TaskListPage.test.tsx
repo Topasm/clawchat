@@ -13,7 +13,7 @@ const task = (id: string, title: string, parent_id: string | null = null) => ({
   created_at: '2026-10-01T00:00:00Z',
   updated_at: '2026-10-01T00:00:00Z',
 });
-const needsYou = { taskIds: new Set<string>() };
+const needsYou = { taskIds: new Set<string>(), runs: [] };
 
 vi.mock('../../../hooks/queries', () => ({
   useTodosQuery: () => ({

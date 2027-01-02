@@ -19,7 +19,7 @@ export function projectProgress(
  * heading opens the full projects page; the list keeps the ones being
  * worked on, newest first. A dot marks a project an agent stopped in.
  */
-export default function SidebarProjects({ collapsed }: { collapsed: boolean }) {
+export default function SidebarProjects() {
   const { t } = useTranslation();
   const { data: projects = [] } = useProjectsQuery();
   const { items: needsYou } = useNeedsYou();
@@ -37,7 +37,6 @@ export default function SidebarProjects({ collapsed }: { collapsed: boolean }) {
         className={({ isActive }) =>
           `cc-sidebar__section-title${isActive ? ' cc-sidebar__section-title--active' : ''}`
         }
-        title={collapsed ? t('nav.projects') : undefined}
       >
         <span className="cc-sidebar__label">{t('nav.projects')}</span>
       </NavLink>
@@ -50,7 +49,6 @@ export default function SidebarProjects({ collapsed }: { collapsed: boolean }) {
             className={({ isActive }) =>
               `cc-nav-item cc-nav-item--project${isActive ? ' cc-nav-item--active' : ''}`
             }
-            title={collapsed ? project.title : undefined}
           >
             <span
               className="cc-progress-ring"
@@ -66,7 +64,7 @@ export default function SidebarProjects({ collapsed }: { collapsed: boolean }) {
         );
       })}
       {/* Past the cap the rest are still a click away, never silently gone. */}
-      {hidden > 0 && !collapsed && (
+      {hidden > 0 && (
         <NavLink to="/projects" end className="cc-nav-item cc-nav-item--more">
           <span className="cc-sidebar__label">
             {translateUi('{{count}} more', { count: hidden })}

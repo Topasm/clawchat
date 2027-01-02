@@ -48,7 +48,6 @@ describe('WorkspaceMenu', () => {
           connectionLabel="Reconnecting"
           aiLabel="AI: llama3.2"
           pendingCount={2}
-          collapsed={false}
           onOpenSearch={() => {}}
         />
       </MemoryRouter>,
@@ -77,7 +76,6 @@ describe('WorkspaceMenu', () => {
           connectionLabel="Connected"
           aiLabel={null}
           pendingCount={0}
-          collapsed={false}
           onOpenSearch={() => {}}
         />
       </MemoryRouter>,

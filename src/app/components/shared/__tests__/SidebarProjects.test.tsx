@@ -22,7 +22,7 @@ describe('SidebarProjects', () => {
   it('lists eight projects and links the rest as "N more"', () => {
     render(
       <MemoryRouter>
-        <SidebarProjects collapsed={false} />
+        <SidebarProjects />
       </MemoryRouter>,
     );
     expect(screen.getByRole('link', { name: /Project 7/ })).toBeInTheDocument();
@@ -33,7 +33,7 @@ describe('SidebarProjects', () => {
   it('marks only the project an agent stopped in', () => {
     render(
       <MemoryRouter>
-        <SidebarProjects collapsed={false} />
+        <SidebarProjects />
       </MemoryRouter>,
     );
     expect(screen.getAllByRole('img', { name: 'Needs you' })).toHaveLength(1);

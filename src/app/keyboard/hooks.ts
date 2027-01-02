@@ -5,12 +5,38 @@ import { settingsNavigationState } from '../services/settingsNavigation';
 
 interface KeyboardHookOptions {
   onToggleChat?: () => void;
+  onToggleSidebar?: () => void;
+  onTogglePanel?: () => void;
   onNewItem?: () => void;
   onShowHelp?: () => void;
   onNewTask?: () => void;
 }
 
-export function useGlobalShortcuts({ onToggleChat, onNewItem, onShowHelp }: KeyboardHookOptions) {
+export function useGlobalShortcuts({
+  onToggleChat,
+  onToggleSidebar,
+  onTogglePanel,
+  onNewItem,
+  onShowHelp,
+}: KeyboardHookOptions) {
+  // ⌘B / ⌥⌘B: the left sidebar and the right panel, open or shut.
+  useHotkeys(
+    'mod+b',
+    (e) => {
+      e.preventDefault();
+      onToggleSidebar?.();
+    },
+    { enableOnFormTags: true },
+  );
+  useHotkeys(
+    'mod+alt+b',
+    (e) => {
+      e.preventDefault();
+      onTogglePanel?.();
+    },
+    { enableOnFormTags: true },
+  );
+
   // ⌘K: the AI panel, about what is on screen. Works while typing too.
   useHotkeys(
     'mod+k',

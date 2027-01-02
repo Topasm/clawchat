@@ -150,3 +150,186 @@
   background: color-mix(in srgb, var(--cc-error) 12%, transparent);
   color: var(--cc-error);
 }
+
+/* --- A delegated task's way through the steps ---------------
+   One line runs down through the marks: folded steps, the open
+   one, and what is next.                                      */
+.cc-timeline {
+  margin: 0 0 var(--cc-space-5);
+}
+
+.cc-timeline__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 0 0 var(--cc-space-4);
+  color: var(--cc-text-tertiary);
+  font-size: 13px;
+}
+
+.cc-timeline__status b {
+  color: var(--cc-text);
+  font-weight: 600;
+}
+
+.cc-timeline__status--review b {
+  color: var(--cc-link);
+}
+
+.cc-timeline__status--needs_input b {
+  color: var(--cc-warning);
+}
+
+.cc-timeline__status--failed b {
+  color: var(--cc-error);
+}
+
+.cc-timeline__steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cc-timeline__step {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  padding-bottom: 12px;
+  color: var(--cc-text-secondary);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.cc-timeline__step:last-child {
+  padding-bottom: 0;
+}
+
+/* The line from this mark to the next one. */
+.cc-timeline__step:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 22px;
+  bottom: -2px;
+  left: 9.5px;
+  width: 1px;
+  background: var(--cc-connector);
+}
+
+.cc-timeline__mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  color: var(--cc-text-tertiary);
+}
+
+.cc-timeline__step--past-failed .cc-timeline__mark {
+  color: var(--cc-error);
+}
+
+.cc-timeline__step--current > .cc-timeline__mark::before,
+.cc-timeline__step--next > .cc-timeline__mark::before {
+  content: '';
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border: 4px solid var(--cc-primary);
+  border-radius: var(--cc-radius-pill);
+}
+
+.cc-timeline__step--next > .cc-timeline__mark::before {
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--cc-text-tertiary);
+}
+
+.cc-timeline__step--needs_input > .cc-timeline__mark::before {
+  border-color: var(--cc-warning);
+}
+
+.cc-timeline__step--failed > .cc-timeline__mark::before {
+  border-color: var(--cc-error);
+}
+
+.cc-timeline__step--cancelled > .cc-timeline__mark::before {
+  border-color: var(--cc-text-tertiary);
+}
+
+.cc-timeline__step--done > .cc-timeline__mark {
+  color: var(--cc-success);
+}
+
+.cc-timeline__step--done > .cc-timeline__mark::before {
+  content: none;
+}
+
+.cc-timeline__content {
+  flex: 1;
+  min-width: 0;
+}
+
+.cc-timeline__title {
+  color: var(--cc-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.cc-timeline__detail {
+  margin-left: 8px;
+  color: var(--cc-text-tertiary);
+}
+
+.cc-timeline__step--next {
+  color: var(--cc-text-tertiary);
+}
+
+.cc-timeline__fold {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cc-text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.cc-timeline__fold:hover {
+  color: var(--cc-text);
+}
+
+.cc-timeline__card {
+  margin: 8px 0 0;
+  padding: 12px 14px;
+  border-radius: var(--cc-radius-card);
+  background: var(--cc-card-surface);
+  color: var(--cc-text);
+  overflow-wrap: anywhere;
+}
+
+.cc-timeline__card .cc-link-btn {
+  margin-top: 6px;
+}
+
+.cc-timeline__result > :first-child {
+  margin-top: 0;
+}
+
+.cc-timeline__result > :last-child {
+  margin-bottom: 0;
+}
+
+.cc-timeline__result--folded {
+  overflow: hidden;
+  max-height: 130px;
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+}
+
+.cc-timeline__content .cc-run-live,
+.cc-timeline__content .cc-exec-panel__agent {
+  margin-top: 8px;
+}
