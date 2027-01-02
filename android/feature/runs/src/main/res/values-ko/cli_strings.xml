@@ -37,4 +37,20 @@
     <plurals name="sessions_shared_folders">
         <item quantity="other">공유 폴더 %1$d개</item>
     </plurals>
+    <string name="new_session_title">새 세션</string>
+    <string name="new_session_prompt">무엇을 맡길까요?</string>
+    <string name="new_session_computer">컴퓨터</string>
+    <string name="new_session_folder">폴더</string>
+    <string name="new_session_start">시작</string>
+    <string name="new_session_no_folder">작업할 폴더 없음</string>
+    <string name="new_session_no_cli">연결된 Claude Code나 Codex 없음</string>
+    <string name="new_session_server_hint">그 컴퓨터의 이 폴더에서 %1$s 세션을 엽니다. 폴더 안의 파일을 고칠 수 있습니다.</string>
+    <string name="new_session_claude_hint">그 컴퓨터의 이 폴더에서 Claude 세션을 엽니다. 폴더 안의 파일은 고칠 수 있고, 허락이 필요한 명령은 그 컴퓨터에서 허락할 때까지 기다립니다.</string>
+    <string name="new_session_worker_hint">그 컴퓨터의 ClawChat 앱에서 고른 에이전트가 실행하고, 끝나면 결과를 검토할 수 있습니다. 폴더 안의 파일을 고칠 수 있습니다.</string>
+    <string name="new_session_no_folder_hint">먼저 ClawChat 데스크톱 앱에서 이 컴퓨터의 프로젝트 폴더를 정하세요.</string>
+    <string name="new_session_none_hint">지금 세션을 시작할 수 있는 컴퓨터가 없습니다. 컴퓨터에서 ClawChat을 열고 다시 시도하세요.</string>
+    <string name="new_session_error_trust">Claude Code가 아직 이 폴더에서 작업하도록 허용되지 않았습니다. 그 컴퓨터의 이 폴더에서 claude를 한 번 실행해 폴더를 신뢰한다고 선택하세요.</string>
+    <string name="new_session_error_offline">그 컴퓨터가 방금 꺼졌습니다. 컴퓨터에서 ClawChat을 열고 다시 시도하세요.</string>
+    <string name="new_session_error_folder">그 폴더를 더 이상 쓸 수 없습니다. 다른 폴더를 고르세요.</string>
+    <string name="new_session_error_unconfirmed">세션이 시작됐는지 확인하지 못했습니다. 다시 시도하기 전에 목록을 확인하세요.</string>
 </resources>

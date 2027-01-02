@@ -13,6 +13,8 @@ import com.clawchat.android.core.data.model.CliSession
 import com.clawchat.android.core.data.model.CliSessionList
 import com.clawchat.android.core.data.model.DataSource
 import com.clawchat.android.core.data.model.ExecutionHost
+import com.clawchat.android.core.data.model.SessionComputer
+import com.clawchat.android.core.data.model.SessionFolder
 import com.clawchat.android.core.data.model.TaskStatus
 import com.clawchat.android.core.ui.theme.ClawChatTheme
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -72,6 +74,7 @@ class SessionsScreenshotTest {
                     onOpenComputer = { opened += it },
                     onRefresh = {},
                     now = now,
+                    onNewSession = { opened += "new" },
                 )
             }
         }
@@ -93,10 +96,40 @@ class SessionsScreenshotTest {
     @Test
     fun `rows open what they name and a computer without shared folders opens nothing`() {
         show("light")
-        listOf("Draft the release notes", "Pick a venue", "Studio", "Laptop").forEach {
+        listOf("New session", "Draft the release notes", "Pick a venue", "Studio", "Laptop").forEach {
             composeRule.onNodeWithText(it).performClick()
         }
-        assertEquals(listOf("r1", "c1", "studio"), opened)
+        assertEquals(listOf("new", "r1", "c1", "studio"), opened)
+    }
+
+    private fun showForm(theme: String, state: NewSessionState) = composeRule.setContent {
+        ClawChatTheme(themeModeKey = theme) {
+            Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                NewSessionForm(state, {}, {}, {}, {}, {})
+            }
+        }
+    }
+
+    private val studio = SessionComputer(
+        "studio", "Studio", isServer = false, folders = listOf(SessionFolder("/Users/me/work/paper", "Journal paper")),
+    )
+    private val home = SessionComputer(
+        "home", "Home", isServer = true, agents = listOf("codex", "claude"),
+        folders = listOf(SessionFolder("/home/me/work/site", "Website"), SessionFolder("/home/me/notes")),
+    )
+
+    @Test
+    @Config(qualifiers = "w393dp-h560dp-xxhdpi")
+    fun newSessionLight() {
+        showForm("light", NewSessionState(prompt = "Fix the broken links").withComputers(listOf(home, studio)))
+        composeRule.onRoot().captureRoboImage("src/test/screenshots/new_session_light.png")
+    }
+
+    @Test
+    @Config(qualifiers = "ko-w393dp-h560dp-xxhdpi")
+    fun newSessionDarkKorean() {
+        showForm("dark", NewSessionState(prompt = "그림 3의 축 이름을 고쳐 줘").withComputers(listOf(studio, home)))
+        composeRule.onRoot().captureRoboImage("src/test/screenshots/new_session_dark_ko.png")
     }
 
     private fun run(id: String, title: String, status: AgentRunStatus, at: String, host: String? = null) = AgentRun(

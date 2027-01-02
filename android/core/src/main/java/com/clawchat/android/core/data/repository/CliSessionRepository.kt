@@ -4,6 +4,7 @@ import com.clawchat.android.core.api.AgentRunApi
 import com.clawchat.android.core.data.SessionStore
 import com.clawchat.android.core.data.WorkspaceMode
 import com.clawchat.android.core.data.model.CliSessionAction
+import com.clawchat.android.core.data.model.CliSessionStart
 import com.clawchat.android.core.network.ApiResult
 import com.clawchat.android.core.network.ExpectedSessionScope
 import com.clawchat.android.core.network.apiCall
@@ -23,6 +24,9 @@ class CliSessionRepository @Inject constructor(private val api: AgentRunApi, pri
     }
 
     suspend fun list(workspace: String) = scoped(workspace) { api.listCliSessions(it) }
+    suspend fun computers(workspace: String) = scoped(workspace) { api.listSessionComputers(it) }
+    suspend fun start(workspace: String, request: CliSessionStart) =
+        scoped(workspace) { api.startCliSession(request, it) }
     suspend fun detail(workspace: String, provider: String, id: String) =
         scoped(workspace) { api.getCliSession(provider, id, it) }
     suspend fun act(workspace: String, provider: String, id: String, action: CliSessionAction) =

@@ -337,7 +337,7 @@ export default function AttentionPage() {
                         onClick={() => openRun(run.id)}
                       >
                         <span className="cc-attention-recent__title">
-                          {run.todo_title || run.instruction_snapshot}
+                          {run.todo_title || run.instruction || run.instruction_snapshot}
                         </span>
                         <span className="cc-attention-recent__fact">
                           {describeTaskStage(getRunStage(run))} ·{' '}

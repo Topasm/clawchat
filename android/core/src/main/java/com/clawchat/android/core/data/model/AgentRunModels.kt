@@ -98,6 +98,8 @@ data class AgentRun(
 ) {
     val displayTitle: String
         get() = todoTitle?.takeIf { it.isNotBlank() }
+            // The snapshot can open with project rules; the instruction is the request itself.
+            ?: instruction.lineSequence().firstOrNull { it.isNotBlank() }
             ?: instructionSnapshot.lineSequence().firstOrNull { it.isNotBlank() }
             ?: "Agent run"
 

@@ -19,7 +19,7 @@ from pathlib import Path
 from websockets.asyncio.client import unix_connect
 
 from config import settings
-from exceptions import ConflictError, NotFoundError
+from exceptions import AppError, ConflictError, NotFoundError
 from schemas.cli_session import (
     CLIProviderState,
     CLISessionDetailResponse,
@@ -78,6 +78,91 @@ async def run_cli(*args: str) -> str:
         return output.decode("utf-8", errors="replace")
     finally:
         await _stop_process(process)
+
+
+ANSI_ESCAPE = re.compile(
+    r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07]*(?:\x07|\x1b\\))"
+)
+CLAUDE_STARTED = re.compile(r"^backgrounded\b\W+([A-Za-z0-9][A-Za-z0-9_-]{0,127})", re.M)
+
+
+def _claude_permission_args() -> list[str]:
+    """Edits without asking, unless the user's own CLI setting says otherwise.
+
+    The phone cannot answer a Claude permission prompt, so a session that
+    asked about every edit would stop at the first one. This is the mode work
+    handed to another computer runs in too (``worker_cli.rs``).
+    """
+    home = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+    try:
+        saved = json.loads((home / "settings.json").read_text(encoding="utf-8"))
+        if saved["permissions"]["defaultMode"]:
+            return []
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return ["--permission-mode", "acceptEdits"]
+
+
+async def start_claude(prompt: str, cwd: str, title: str) -> str | None:
+    """Start a background session and return its job id.
+
+    Never answers the folder's trust question for the user: Claude refuses a
+    folder nobody has trusted, and that refusal is passed on.
+    """
+    executable = find_cli("claude")
+    if executable is None:
+        raise CLIConnectionError("CLI is not installed on this host")
+    process = await asyncio.create_subprocess_exec(
+        executable,
+        "--bg",
+        *_claude_permission_args(),
+        f"--name={title}",
+        "--",
+        prompt,
+        cwd=cwd,
+        stdin=asyncio.subprocess.DEVNULL,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    try:
+        # The first session of the day also starts Claude's background service.
+        async with asyncio.timeout(20):
+            stdout, stderr = await process.communicate()
+    finally:
+        await _stop_process(process)
+    if process.returncode != 0:
+        if b"not trusted" in stderr:
+            raise AppError(
+                "CLI_FOLDER_NOT_TRUSTED",
+                f"Run claude once in {cwd} on that computer and trust the folder first.",
+                409,
+            )
+        raise CLIConnectionError("Claude did not start the session")
+    started = CLAUDE_STARTED.search(
+        ANSI_ESCAPE.sub("", stdout.decode("utf-8", errors="replace"))
+    )
+    return started.group(1) if started else None
+
+
+async def start_codex(prompt: str, cwd: str) -> str:
+    """Start a thread on the shared daemon, which outlives this connection."""
+    async with codex_connection(require_live=True) as connection:
+        started = await connection.call(
+            "thread/start",
+            {
+                "cwd": cwd,
+                # As on another computer: nobody is there to answer, and the
+                # sandbox holds writes to the chosen folder.
+                "approvalPolicy": "never",
+                "sandbox": "workspace-write",
+            },
+        )
+        thread_id = started["thread"]["id"]
+        await connection.call(
+            "turn/start",
+            {"threadId": thread_id, "input": [{"type": "text", "text": prompt}]},
+        )
+        return thread_id
 
 
 class CodexConnection:
@@ -178,6 +263,10 @@ async def codex_connection(*, require_live: bool = False, prefer_live: bool = Tr
         await _stop_process(process)
 
 
+def _first_line(text: str | None) -> str:
+    return next((line.strip() for line in (text or "").splitlines() if line.strip()), "")[:240]
+
+
 def codex_session(thread: dict, *, live: bool) -> CLISessionResponse:
     raw_status = thread.get("status") or {}
     status = {"active": "running", "idle": "idle", "systemError": "failed"}.get(
@@ -188,11 +277,12 @@ def codex_session(thread: dict, *, live: bool) -> CLISessionResponse:
         status = "waiting_input"
     loaded = live and raw_status.get("type") in ("active", "idle")
     session_id = thread["id"]
-    can_input = loaded and thread.get("canAcceptDirectInput", True)
+    # Null means Codex does not say, which is not a refusal.
+    can_input = loaded and thread.get("canAcceptDirectInput") is not False
     return CLISessionResponse(
         id=session_id,
         provider="codex",
-        title=(thread.get("name") or thread.get("preview") or session_id)[:240],
+        title=_first_line(thread.get("name") or thread.get("preview")) or session_id,
         cwd=thread.get("cwd") or "",
         status=status if live else "unknown",
         kind="interactive" if loaded else "history",
@@ -356,9 +446,7 @@ class CLISessionService:
                 await run_cli("claude", "logs", session.id) if session.can_read else ""
             )
             # Terminal control sequences must never be interpreted by clients.
-            output = re.sub(
-                r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07]*(?:\x07|\x1b\\))", "", output
-            )
+            output = ANSI_ESCAPE.sub("", output)
             return CLISessionDetailResponse(session=session, output=output[-32_000:])
         async with codex_connection() as connection:
             result = await connection.call(
@@ -383,6 +471,15 @@ class CLISessionService:
                 session=codex_session(thread, live=connection.live),
                 output="\n\n".join(output)[-32_000:],
             )
+
+    async def start(self, provider: str, prompt: str, cwd: str) -> str | None:
+        """Start a new session in ``cwd`` and return its id, if the CLI named it."""
+        try:
+            if provider == "claude":
+                return await start_claude(prompt, cwd, prompt.splitlines()[0][:80])
+            return await start_codex(prompt, cwd)
+        finally:
+            self.forget_listing()
 
     async def act(self, provider, session_id, action, message=None):
         try:

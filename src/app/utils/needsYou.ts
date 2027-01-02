@@ -58,7 +58,7 @@ export function needsYouItems(
   const fromRun = (kind: NeedsYouKind) => (run: AgentRunResponse) => ({
     id: run.id,
     kind,
-    title: run.todo_title || run.instruction_snapshot,
+    title: run.todo_title || run.instruction || run.instruction_snapshot,
     projectId: run.project_id,
     projectTitle: run.project_title,
     since: run.updated_at ?? run.created_at,

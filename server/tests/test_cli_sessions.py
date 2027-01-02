@@ -38,6 +38,16 @@ def test_saved_codex_sessions_never_claim_live_control():
     assert not row.can_send and not row.can_stop
 
 
+def test_codex_thread_that_does_not_say_whether_it_takes_input_is_listed():
+    row = cli.codex_session(
+        {**thread("idle"), "name": None, "preview": "Fix it\nnow", "canAcceptDirectInput": None},
+        live=True,
+    )
+    assert row.can_send and row.title == "Fix it"
+    refused = cli.codex_session({**thread(), "canAcceptDirectInput": False}, live=True)
+    assert not refused.can_send
+
+
 def test_claude_foreground_is_visible_without_background_controls():
     row = cli.claude_session(
         {

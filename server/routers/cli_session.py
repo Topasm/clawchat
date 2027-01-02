@@ -3,9 +3,11 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Path, Request
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from auth.dependencies import get_current_user
 from config import settings
+from database import get_db
 from exceptions import AppError
 from execution.cli_sessions import CLISessionService
 from schemas.cli_session import (
@@ -14,7 +16,11 @@ from schemas.cli_session import (
     CLISessionActionResponse,
     CLISessionDetailResponse,
     CLISessionListResponse,
+    CLISessionStartRequest,
+    CLISessionStartResponse,
+    SessionComputersResponse,
 )
+from services.agents import session_start_service
 
 router = APIRouter(dependencies=[Depends(get_current_user)])
 SessionId = Annotated[str, Path(pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$")]
@@ -36,6 +42,37 @@ def service(request: Request) -> CLISessionService:
 @router.get("", response_model=CLISessionListResponse)
 async def list_sessions(adapter: CLISessionService = Depends(service)):
     return await adapter.list()
+
+
+@router.get("/computers", response_model=SessionComputersResponse)
+async def list_session_computers(
+    adapter: CLISessionService = Depends(service),
+    db: AsyncSession = Depends(get_db),
+):
+    """Where a new session can start: each machine, its folders and its CLIs."""
+    return SessionComputersResponse(
+        computers=await session_start_service.list_computers(db, adapter)
+    )
+
+
+@router.post("", response_model=CLISessionStartResponse, status_code=201)
+async def start_session(
+    body: CLISessionStartRequest,
+    adapter: CLISessionService = Depends(service),
+    db: AsyncSession = Depends(get_db),
+):
+    if not body.prompt.strip():
+        raise AppError("INVALID_MESSAGE", "Enter a message", 422)
+    try:
+        return await session_start_service.start(db, adapter, body)
+    except AppError:
+        raise
+    except Exception as exc:
+        raise AppError(
+            "CLI_UNAVAILABLE",
+            "The CLI did not confirm the new session. Check the list before trying again.",
+            502,
+        ) from exc
 
 
 @router.get("/{provider}/{session_id}", response_model=CLISessionDetailResponse)

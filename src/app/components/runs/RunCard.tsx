@@ -122,7 +122,7 @@ export default function RunCard({ run, expanded, onToggle, onReview }: RunCardPr
     <article className={`cc-run-card cc-run-card--${run.status}`}>
       <div className="cc-run-card__header">
         <div className="cc-run-card__identity">
-          <h2>{run.todo_title || run.instruction_snapshot}</h2>
+          <h2>{run.todo_title || run.instruction || run.instruction_snapshot}</h2>
           <p>
             <TaskStageIndicator state={stage} />
             <span className="cc-run-card__fact">
