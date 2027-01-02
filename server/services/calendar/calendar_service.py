@@ -1,7 +1,7 @@
 """Async service layer for calendar event CRUD operations."""
 
 import json
-from datetime import datetime, timedelta, timezone, tzinfo
+from datetime import date, datetime, timedelta, timezone, tzinfo
 
 from icalendar import Alarm, Calendar, Event as ICalEvent, vRecur
 from sqlalchemy import func, select
@@ -133,6 +133,7 @@ async def create_event(
     reminder_minutes: int | None = None,
     recurrence_rule: str | None = None,
     recurrence_end: datetime | None = None,
+    recurrence_exceptions: list[date] | None = None,
     tags: list[str] | None = None,
 ) -> Event:
     if project_id is not None and await db.get(Project, project_id) is None:
@@ -149,6 +150,11 @@ async def create_event(
         reminder_minutes=reminder_minutes,
         recurrence_rule=recurrence_rule,
         recurrence_end=recurrence_end,
+        recurrence_exceptions=(
+            json.dumps([day.isoformat() for day in recurrence_exceptions])
+            if recurrence_exceptions
+            else None
+        ),
         tags=serialize_tags(tags),
     )
     db.add(event)

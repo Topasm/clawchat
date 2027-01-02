@@ -969,6 +969,7 @@ export const koreanUiTranslations: Record<string, string> = {
   'The current graph revision is still loading': '현재 그래프 버전을 아직 불러오는 중입니다.',
   'Data exported successfully': '데이터를 내보냈습니다.',
   'Invalid backup file format': '백업 파일 형식이 올바르지 않습니다.',
+  'Failed to import data': '데이터를 가져오지 못했습니다.',
   'Failed to export data': '데이터를 내보내지 못했습니다.',
   'Could not parse JSON file': 'JSON 파일을 읽지 못했습니다.',
   'All data imported successfully': '모든 데이터를 가져왔습니다.',

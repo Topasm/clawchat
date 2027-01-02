@@ -682,6 +682,7 @@ export const EventResponseSchema = z.object({
   reminder_minutes: z.number().nullable().optional(),
   recurrence_rule: z.string().nullable().optional(),
   recurrence_end: z.string().nullable().optional(),
+  recurrence_exceptions: z.array(z.string()).nullable().optional(),
   is_occurrence: z.boolean().optional(),
   occurrence_date: z.string().nullable().optional(),
   recurring_event_id: z.string().nullable().optional(),
@@ -704,6 +705,7 @@ export const EventCreateSchema = z.object({
   reminder_minutes: z.number().optional(),
   recurrence_rule: z.string().optional(),
   recurrence_end: z.string().optional(),
+  recurrence_exceptions: z.array(z.string()).nullable().optional(),
   tags: z.array(z.string()).optional(),
 });
 

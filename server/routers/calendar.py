@@ -238,6 +238,7 @@ async def create_event(
         reminder_minutes=body.reminder_minutes,
         recurrence_rule=body.recurrence_rule,
         recurrence_end=body.recurrence_end,
+        recurrence_exceptions=body.recurrence_exceptions,
         tags=body.tags,
     )
     await db.commit()

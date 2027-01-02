@@ -1,7 +1,7 @@
 import json
-from datetime import datetime
+from datetime import date, datetime
 
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
 from schemas._utc import UtcDatetime
 
 
@@ -16,6 +16,10 @@ class EventCreate(BaseModel):
     reminder_minutes: int | None = None
     recurrence_rule: str | None = None
     recurrence_end: datetime | None = None
+    recurrence_exceptions: list[date] | None = Field(
+        default=None,
+        description="Days of the series that were deleted, as UTC dates",
+    )
     tags: list[str] | None = None
 
 
@@ -45,6 +49,10 @@ class EventResponse(BaseModel):
     reminder_minutes: int | None = None
     recurrence_rule: str | None = None
     recurrence_end: UtcDatetime | None = None
+    recurrence_exceptions: list[str] | None = Field(
+        default=None,
+        description="Deleted days of a stored series, as UTC dates; absent on its repeats",
+    )
     is_occurrence: bool = False
     occurrence_date: str | None = None
     recurring_event_id: str | None = None
@@ -58,9 +66,9 @@ class EventResponse(BaseModel):
 
     model_config = {"from_attributes": True}
 
-    @field_validator("tags", mode="before")
+    @field_validator("tags", "recurrence_exceptions", mode="before")
     @classmethod
-    def _parse_tags(cls, v: object) -> list[str] | None:
+    def _parse_list(cls, v: object) -> list[str] | None:
         if isinstance(v, str):
             return json.loads(v)
         return v  # type: ignore[return-value]
