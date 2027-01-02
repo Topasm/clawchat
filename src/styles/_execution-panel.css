@@ -404,12 +404,51 @@
   }
 }
 
-.cc-exec-panel__top-row .cc-detail__title-input {
+/* The title and an unseen copy of it share one grid cell, so the box is as
+   tall as the wrapped title at any width. */
+.cc-exec-panel__title {
+  display: grid;
   flex: 1;
   min-width: 0;
+}
+
+.cc-exec-panel__title::after {
+  content: attr(data-value) ' ';
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.cc-exec-panel__title::after,
+.cc-exec-panel__top-row .cc-detail__title-input {
+  grid-area: 1 / 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  font-family: inherit;
+  font-size: 20px;
+  font-weight: 700;
   line-height: 28px;
-  padding-bottom: 0;
-  border-bottom: 0;
+  letter-spacing: normal;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.cc-exec-panel__top-row .cc-detail__title-input {
+  resize: none;
+  overflow: hidden;
+}
+
+/* On a phone the stage goes under the title, and the row leaves the corner
+   to the AI button. */
+.cc-root--mobile .cc-exec-panel__top-row {
+  flex-wrap: wrap;
+  row-gap: 0;
+  padding-right: 40px;
+}
+
+.cc-root--mobile .cc-exec-panel__top-row .cc-stage-dots {
+  order: 1;
+  flex: 0 0 100%;
 }
 
 .cc-exec-panel__top-row .cc-detail__title-input:focus {

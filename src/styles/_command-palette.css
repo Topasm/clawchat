@@ -15,8 +15,21 @@
   box-shadow: var(--cc-shadow-overlay);
   z-index: 8001;
   overflow: hidden;
-  animation: cc-dialog-zoom-in 0.15s ease-out;
+  animation: cc-cmd-palette-in 0.15s ease-out;
   outline: none;
+}
+
+/* Its own entrance: the dialog's ends at translate(-50%, -50%), and the
+   palette hangs from the top, so it would jump down half its height. */
+@keyframes cc-cmd-palette-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
 }
 
 .cc-cmd-palette__inner {

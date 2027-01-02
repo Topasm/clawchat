@@ -325,12 +325,22 @@ export default function TaskDetail({
             </button>
           )}
           <Checkbox checked={task.status === 'completed'} onChange={() => handleToggle(task.id)} />
-          <input
-            className="cc-detail__title-input"
-            value={title}
-            onChange={(e) => handleTitleChange(e.target.value)}
-            placeholder={translateUi('Task title')}
-          />
+          {/* Wraps instead of cutting a long title; still one line of text. */}
+          <div className="cc-exec-panel__title" data-value={title}>
+            <textarea
+              className="cc-detail__title-input"
+              rows={1}
+              value={title}
+              onChange={(e) => handleTitleChange(e.target.value.replace(/\s*[\r\n]+\s*/g, ' '))}
+              onKeyDown={(e) => {
+                // Enter that ends an IME composition only commits the characters.
+                if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+                e.preventDefault();
+                e.currentTarget.blur();
+              }}
+              placeholder={translateUi('Task title')}
+            />
+          </div>
           {/* Where a delegated task is, small at the end of the title row; a
               task of your own has no run, plan or review to be between. */}
           {isDelegated && <TaskStageIndicator state={stage} />}

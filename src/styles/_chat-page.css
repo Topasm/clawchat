@@ -2,8 +2,9 @@
 .cc-chat-page {
   display: flex;
   flex-direction: column;
-  height: 100%;
-  margin: -24px;
+  /* Edge to edge: take back the page's padding, in the height too. */
+  height: calc(100% + 2 * var(--cc-content-pad-y));
+  margin: calc(-1 * var(--cc-content-pad-y)) calc(-1 * var(--cc-content-pad-x));
 }
 
 .cc-chat-page__header {

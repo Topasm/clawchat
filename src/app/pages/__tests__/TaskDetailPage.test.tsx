@@ -219,6 +219,19 @@ describe('TaskDetailPage project context', () => {
     }
   });
 
+  it('keeps the title one line of text though it wraps on screen', () => {
+    renderPage();
+    const title = screen.getByPlaceholderText('Task title');
+    fireEvent.change(title, { target: { value: 'Draft the slides\n and send them' } });
+    expect(title).toHaveValue('Draft the slides and send them');
+    expect(mocks.persist).toHaveBeenCalledWith({ title: 'Draft the slides and send them' });
+    title.focus();
+    fireEvent.keyDown(title, { key: 'Enter', isComposing: true });
+    expect(title).toHaveFocus();
+    fireEvent.keyDown(title, { key: 'Enter' });
+    expect(title).not.toHaveFocus();
+  });
+
   it('still hands work over while the socket only blinks', () => {
     useAuthStore.setState({ connectionStatus: 'reconnecting' });
     renderPage();

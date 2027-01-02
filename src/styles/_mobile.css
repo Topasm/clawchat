@@ -26,7 +26,8 @@
   }
 
   .cc-root--mobile .cc-content {
-    padding: 16px clamp(14px, 4vw, 20px);
+    --cc-content-pad-y: 16px;
+    --cc-content-pad-x: clamp(14px, 4vw, 20px);
   }
 
   /* Bottom navigation bar for mobile */
@@ -118,6 +119,15 @@
 
   .cc-root--mobile .cc-bubble__actions {
     display: none;
+  }
+
+  /* Headers with buttons at the end keep clear of the AI button (its 32px
+     and a gap), which sits in the top right corner of every page. */
+  .cc-root--mobile .cc-tasks-header,
+  .cc-root--mobile .cc-projects-header,
+  .cc-root--mobile .cc-automations-page__header,
+  .cc-root--mobile .cc-project-workspace__header {
+    padding-right: 40px;
   }
 
   /* Page headers */
