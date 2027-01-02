@@ -46,8 +46,8 @@ jobs:
 
       # The debug APK is packaged in its own invocation. Packaging debug and
       # release in one run failed intermittently in :app:packageDebug
-      # (IncrementalSplitterRunnable) with no cause in the log; the release
-      # workflow, which never packages debug, never failed there.
+      # (IncrementalSplitterRunnable): the Gradle daemon ran out of heap, which
+      # android/gradle.properties now sizes for both.
       - name: Test, lint, and build Android release artifacts
         working-directory: android
         run: ./gradlew testDebugUnitTest lintDebug lintRelease assembleRelease bundleRelease --warning-mode all --stacktrace
