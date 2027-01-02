@@ -142,6 +142,15 @@ export function formatDueMoment(dateString: string): string {
   return `${formatMonthDay(dateString)} ${formatClock(new Date(dateString))}`;
 }
 
+export type DueTone = 'overdue' | 'today' | 'tomorrow' | 'default';
+
+/** Which colour a deadline takes, the same on a chip and on a list row. */
+export function dueTone(dateString: string): DueTone {
+  if (isOverdue(dateString)) return 'overdue';
+  if (isToday(dateString)) return 'today';
+  return isTomorrow(dateString) ? 'tomorrow' : 'default';
+}
+
 export function formatDueDate(dateString: string): string {
   if (!dateString) return '';
   const clock = hasClockTime(dateString) ? ` ${formatClock(new Date(dateString))}` : '';

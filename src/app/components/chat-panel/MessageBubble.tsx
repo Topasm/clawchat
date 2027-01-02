@@ -1,6 +1,6 @@
 import type { ChatMessage } from '../../stores/useChatStore';
 import { useSettingsStore } from '../../stores/useSettingsStore';
-import { CopyIcon, EditIcon, SpinArrowsIcon, TrashIcon, UserIcon } from '../shared/Icons';
+import { CopyIcon, EditIcon, SpinArrowsIcon, TrashIcon } from '../shared/Icons';
 import ActionCard from './ActionCard';
 import MessageMarkdown from './MessageMarkdown';
 import { translateUi } from '../../i18n';
@@ -140,11 +140,6 @@ export default function MessageBubble({
           )}
         </div>
       </div>
-      {isUser && showAvatars && (
-        <div className="cc-avatar cc-avatar--user">
-          <UserIcon size={16} />
-        </div>
-      )}
     </div>
   );
 }

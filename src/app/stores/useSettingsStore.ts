@@ -53,6 +53,8 @@ interface SettingsState {
   compactMode: boolean;
   simpleMode: boolean;
   sidebarSize: number;
+  /** The sidebar was put away; it stays so after a restart. */
+  sidebarHidden: boolean;
   chatPanelSize: number;
   /** Width of the desktop task pane, as a share of the window. */
   taskPaneSize: number;
@@ -93,6 +95,7 @@ interface SettingsState {
   setCompactMode: (v: boolean) => void;
   setSimpleMode: (v: boolean) => void;
   setSidebarSize: (v: number) => void;
+  setSidebarHidden: (v: boolean) => void;
   setChatPanelSize: (v: number) => void;
   setTaskPaneSize: (v: number) => void;
   setNotificationsEnabled: (v: boolean) => void;
@@ -128,6 +131,7 @@ const APPLICATION_DEFAULT_SETTINGS = {
   compactMode: false,
   simpleMode: false,
   sidebarSize: 18,
+  sidebarHidden: false,
   chatPanelSize: 30,
   taskPaneSize: 36,
 
@@ -236,6 +240,7 @@ export const useSettingsStore = create<SettingsState>()(
       setCompactMode: (compactMode) => set({ compactMode }),
       setSimpleMode: (simpleMode) => set({ simpleMode }),
       setSidebarSize: (sidebarSize) => set({ sidebarSize }),
+      setSidebarHidden: (sidebarHidden) => set({ sidebarHidden }),
       setChatPanelSize: (chatPanelSize) => set({ chatPanelSize }),
       setTaskPaneSize: (taskPaneSize) => set({ taskPaneSize }),
 

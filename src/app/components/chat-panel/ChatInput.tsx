@@ -135,81 +135,83 @@ export default function ChatInput({
           )}
         </div>
       )}
-      <textarea
-        ref={textareaRef}
-        className="cc-chat-input__textarea"
-        value={text}
-        onChange={(e) => {
-          setText(e.target.value);
-          if (draftKey && !isEditing) setDraft(draftKey, e.target.value);
-          handleInput();
-        }}
-        onKeyDown={handleKeyDown}
-        placeholder={
-          isEditing
-            ? translateUi('Edit message...')
-            : modeLabel
-              ? translateUi('Your answer…')
-              : placeholder
-        }
-        rows={1}
-      />
-      {isStreaming ? (
-        <button
-          type="button"
-          className="cc-chat-input__btn cc-chat-input__btn--stop"
-          onClick={onStop}
-          title={translateUi('Stop')}
-          aria-label={translateUi('Stop response')}
-        >
-          <StopIcon size={14} />
-        </button>
-      ) : (
-        <>
-          {isEditing && (
-            <button
-              type="button"
-              className="cc-chat-input__cancel-btn"
-              onClick={handleCancel}
-              title={translateUi('Cancel edit')}
-              aria-label={translateUi('Cancel edit')}
-            >
-              <CloseIcon size={14} />
-            </button>
-          )}
-          {voiceSupported && (
-            <button
-              type="button"
-              className={`cc-chat-input__btn cc-chat-input__btn--mic${isListening ? ' cc-chat-input__btn--active' : ''}`}
-              onClick={isListening ? stopListening : startListening}
-              title={isListening ? translateUi('Stop listening') : translateUi('Voice input')}
-              aria-label={
-                isListening ? translateUi('Stop voice input') : translateUi('Start voice input')
-              }
-            >
-              <MicrophoneIcon size={16} />
-            </button>
-          )}
+      <div className="cc-chat-input__box">
+        <textarea
+          ref={textareaRef}
+          className="cc-chat-input__textarea"
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value);
+            if (draftKey && !isEditing) setDraft(draftKey, e.target.value);
+            handleInput();
+          }}
+          onKeyDown={handleKeyDown}
+          placeholder={
+            isEditing
+              ? translateUi('Edit message...')
+              : modeLabel
+                ? translateUi('Your answer…')
+                : placeholder
+          }
+          rows={1}
+        />
+        {isStreaming ? (
           <button
             type="button"
-            className="cc-chat-input__btn cc-chat-input__btn--send"
-            onClick={() => void handleSend()}
-            disabled={!text.trim() || isSending}
-            title={
-              !healthOK
-                ? translateUi('Server status uncertain \u2014 try sending anyway')
-                : isEditing
-                  ? translateUi('Save edit')
-                  : translateUi('Send')
-            }
-            aria-label={
-              isEditing ? translateUi('Save edited message') : translateUi('Send message')
-            }
+            className="cc-chat-input__btn cc-chat-input__btn--stop"
+            onClick={onStop}
+            title={translateUi('Stop')}
+            aria-label={translateUi('Stop response')}
           >
-            {isEditing ? <CheckIcon size={16} /> : <SendIcon size={16} />}
+            <StopIcon size={14} />
           </button>
-        </>
-      )}
+        ) : (
+          <>
+            {isEditing && (
+              <button
+                type="button"
+                className="cc-chat-input__cancel-btn"
+                onClick={handleCancel}
+                title={translateUi('Cancel edit')}
+                aria-label={translateUi('Cancel edit')}
+              >
+                <CloseIcon size={14} />
+              </button>
+            )}
+            {voiceSupported && (
+              <button
+                type="button"
+                className={`cc-chat-input__btn cc-chat-input__btn--mic${isListening ? ' cc-chat-input__btn--active' : ''}`}
+                onClick={isListening ? stopListening : startListening}
+                title={isListening ? translateUi('Stop listening') : translateUi('Voice input')}
+                aria-label={
+                  isListening ? translateUi('Stop voice input') : translateUi('Start voice input')
+                }
+              >
+                <MicrophoneIcon size={16} />
+              </button>
+            )}
+            <button
+              type="button"
+              className="cc-chat-input__btn cc-chat-input__btn--send"
+              onClick={() => void handleSend()}
+              disabled={!text.trim() || isSending}
+              title={
+                !healthOK
+                  ? translateUi('Server status uncertain \u2014 try sending anyway')
+                  : isEditing
+                    ? translateUi('Save edit')
+                    : translateUi('Send')
+              }
+              aria-label={
+                isEditing ? translateUi('Save edited message') : translateUi('Send message')
+              }
+            >
+              {isEditing ? <CheckIcon size={16} /> : <SendIcon size={16} />}
+            </button>
+          </>
+        )}
+      </div>
     </div>
   );
 }

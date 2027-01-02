@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { translateUi } from '../../i18n';
 import { useToastStore } from '../../stores/useToastStore';
 import ChatPanel from '../chat-panel/ChatPanel';
-import { CloseIcon } from '../shared/Icons';
+import { ChevronLeftIcon, ChevronRightIcon } from '../shared/Icons';
+import { useTaskPaneListStore } from '../../stores/useTaskPaneListStore';
 import TaskDetail from './TaskDetail';
 import TaskMoreMenu, { type TaskMenuItem } from './TaskMoreMenu';
 
@@ -12,10 +13,13 @@ export type TaskPaneMode = 'task' | 'chat';
 interface TaskPaneProps {
   taskId: string;
   mode: TaskPaneMode;
-  onModeChange: (mode: TaskPaneMode) => void;
-  onOpenTask: (taskId: string) => void;
+  onOpenTask: (taskId: string, options?: { replace?: boolean }) => void;
+  /** Back from the conversation to the task itself. */
+  onShowTask: () => void;
   onClose: () => void;
-  /** The AI segment: the same conversation the chat panel would show. */
+  /** The task is gone; defaults to closing. */
+  onDeleted?: () => void;
+  /** In chat mode: the same conversation the chat panel would show. */
   chat: {
     conversationId: string | null;
     onSetConversationId: (id: string | null) => void;
@@ -24,26 +28,25 @@ interface TaskPaneProps {
   };
 }
 
-/** Printed beside "AI": the key that opens the conversation from anywhere. */
-const CHAT_SHORTCUT = /Mac|iPhone|iPad/.test(
-  typeof navigator === 'undefined' ? '' : navigator.platform,
-)
-  ? '⌘K'
-  : 'Ctrl+K';
-
 /**
  * The right-hand pane on desktop: the task picked from a list, or the AI
- * conversation about it, behind one header. Escape closes it.
+ * conversation about it. The header steps through the list it was picked from;
+ * the buttons that switch to AI and close the pane are the window's own, in
+ * the corner they never leave. Escape closes it.
  */
 export default function TaskPane({
   taskId,
   mode,
-  onModeChange,
   onOpenTask,
+  onShowTask,
   onClose,
+  onDeleted = onClose,
   chat,
 }: TaskPaneProps) {
   const navigate = useNavigate();
+  const listed = useTaskPaneListStore((state) => state.taskIds);
+  const position = listed.indexOf(taskId);
+  const step = (offset: number) => onOpenTask(listed[position + offset], { replace: true });
   // In task mode the task's own ⋮ renders here, with the pane's entries first.
   const [menuSlot, setMenuSlot] = useState<HTMLElement | null>(null);
 
@@ -81,49 +84,51 @@ export default function TaskPane({
   return (
     <aside className="cc-detail-pane" aria-label={translateUi('Task pane')}>
       <div className="cc-detail-pane__header">
-        <div
-          className="cc-detail-pane__segments"
-          role="tablist"
-          aria-label={translateUi('Pane view')}
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'task'}
-            className={`cc-detail-pane__segment${mode === 'task' ? ' cc-detail-pane__segment--active' : ''}`}
-            onClick={() => onModeChange('task')}
-          >
+        {mode === 'chat' ? (
+          <button type="button" className="cc-detail-pane__back" onClick={onShowTask}>
+            <ChevronLeftIcon size={16} />
             {translateUi('Task')}
           </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'chat'}
-            className={`cc-detail-pane__segment${mode === 'chat' ? ' cc-detail-pane__segment--active' : ''}`}
-            onClick={() => onModeChange('chat')}
-          >
-            {translateUi('AI')}
-            <kbd className="cc-detail-pane__kbd">{CHAT_SHORTCUT}</kbd>
-          </button>
-        </div>
+        ) : (
+          position >= 0 &&
+          listed.length > 1 && (
+            <div className="cc-detail-pane__steps">
+              <span>
+                {position + 1} / {listed.length}
+              </span>
+              <button
+                type="button"
+                className="cc-detail-pane__btn"
+                aria-label={translateUi('Previous')}
+                title={translateUi('Previous')}
+                disabled={position === 0}
+                onClick={() => step(-1)}
+              >
+                <ChevronLeftIcon size={16} />
+              </button>
+              <button
+                type="button"
+                className="cc-detail-pane__btn"
+                aria-label={translateUi('Next')}
+                title={translateUi('Next')}
+                disabled={position === listed.length - 1}
+                onClick={() => step(1)}
+              >
+                <ChevronRightIcon size={16} />
+              </button>
+            </div>
+          )
+        )}
+        <span className="cc-detail-pane__spacer" />
         {mode === 'chat' ? <TaskMoreMenu items={chatMenuItems} /> : <span ref={setMenuSlot} />}
-        <button
-          type="button"
-          className="cc-detail-pane__btn"
-          aria-label={translateUi('Close pane')}
-          title={translateUi('Close')}
-          onClick={onClose}
-        >
-          <CloseIcon size={14} />
-        </button>
       </div>
-      <div className="cc-detail-pane__body" role="tabpanel">
+      <div className="cc-detail-pane__body">
         {mode === 'task' ? (
           <TaskDetail
             key={taskId}
             taskId={taskId}
             onOpenTask={onOpenTask}
-            onDeleted={onClose}
+            onDeleted={onDeleted}
             menuSlot={menuSlot}
             extraMenuItems={taskMenuItems}
           />
@@ -133,7 +138,7 @@ export default function TaskPane({
             variant="side"
             hideHeader
             conversationId={chat.conversationId}
-            onToggle={() => onModeChange('task')}
+            onToggle={onShowTask}
             onSetConversationId={chat.onSetConversationId}
             title={chat.title}
             subtitle={chat.subtitle}

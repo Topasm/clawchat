@@ -204,11 +204,6 @@
   color: var(--cc-primary);
 }
 
-.cc-avatar--user {
-  background: var(--cc-surface-secondary);
-  color: var(--cc-text-secondary);
-}
-
 /* --- Chat Panel ------------------------------------------- */
 .cc-chat-panel {
   border-top: 1px solid var(--cc-border);
@@ -226,6 +221,18 @@
   height: 100%;
   flex-shrink: 1;
   min-height: 0;
+  background: var(--cc-background);
+}
+
+/* Beside a page, its header keeps to the page title's line. */
+.cc-chat-panel--side .cc-chat-panel__header {
+  min-height: 32px;
+  padding: 16px 84px 8px 16px;
+  border-bottom: 0;
+}
+
+#chat-panel .cc-chat-panel--side {
+  border-left: 1px solid var(--cc-border);
 }
 
 .cc-chat-panel__header {
@@ -455,22 +462,36 @@
 .cc-chat-input__textarea {
   flex: 1;
   resize: none;
-  border: 1px solid var(--cc-border);
-  border-radius: var(--cc-radius-bar);
-  padding: 10px 18px;
+  border: 0;
+  padding: 7px 0;
+  font-family: inherit;
   font-size: var(--cc-font-size, 16px);
   line-height: 1.4;
   color: var(--cc-text);
-  background: var(--cc-background);
+  background: transparent;
   outline: none;
   max-height: 96px;
   min-height: 36px;
-  transition: border-color 0.15s ease;
   box-sizing: border-box;
   min-width: 0;
 }
 
-.cc-chat-input__textarea:focus {
+/* One box: the text, the microphone and the send button inside it. */
+.cc-chat-input__box {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  gap: 4px;
+  min-width: 0;
+  padding: 4px 5px 4px 18px;
+  border: 1px solid var(--cc-border);
+  border-radius: var(--cc-radius-bar);
+  background: var(--cc-surface);
+  transition: border-color 0.15s ease;
+}
+
+.cc-chat-input__box:focus-within,
+.cc-chat-input--editing .cc-chat-input__box {
   border-color: var(--cc-primary);
 }
 
@@ -491,6 +512,20 @@
   transition:
     background 0.15s ease,
     opacity 0.15s ease;
+}
+
+.cc-chat-input__btn--mic {
+  background: transparent;
+  color: var(--cc-text-secondary);
+}
+
+.cc-chat-input__btn--mic:hover {
+  background: var(--cc-surface-secondary);
+  color: var(--cc-text);
+}
+
+.cc-chat-input__btn--mic.cc-chat-input__btn--active {
+  color: var(--cc-error);
 }
 
 .cc-chat-input__btn--send {
@@ -573,15 +608,13 @@
 }
 
 /* Edit mode */
-.cc-chat-input--editing {
-  border-color: var(--cc-primary);
-}
 .cc-chat-input__cancel-btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
   border: none;
   background: none;
   color: var(--cc-text-secondary);

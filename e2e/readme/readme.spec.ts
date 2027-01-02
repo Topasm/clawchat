@@ -92,12 +92,12 @@ test('walkthrough: inbox-to-answer', async ({ page }, testInfo) => {
   if (await dismiss.count()) await dismiss.first().click();
 
   await page.locator('a[href="/tasks"]').first().click();
-  await expect(page.getByRole('heading', { name: 'Tasks' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tasks', exact: true })).toBeVisible();
   await settle(page);
   await story.frame(page, 'tasks', 1.2);
 
   await page.getByText('Draft the slides', { exact: true }).first().click();
-  const answerButton = page.getByTestId('task-agent-thread').getByRole('button', { name: 'Answer' });
+  const answerButton = page.getByTestId('task-timeline').getByRole('button', { name: 'Answer' });
   await expect(answerButton).toBeVisible();
   await settle(page);
   await story.frame(page, 'task-pane', 1.4);

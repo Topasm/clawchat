@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -87,8 +88,13 @@ vi.mock('../../hooks/useExperimentCompletionGate', () => ({
   default: () => ({ requestStatusChange: vi.fn(), confirmationDialog: null }),
 }));
 
-vi.mock('../../components/task-detail/TaskAgentThreadSection', () => ({
-  default: () => <div>Agent thread</div>,
+vi.mock('../../components/task-detail/TaskTimeline', () => ({
+  default: ({ delegated, children }: { delegated: boolean; children?: ReactNode }) => (
+    <div data-testid="task-timeline">
+      {delegated && 'Timeline'}
+      {children}
+    </div>
+  ),
 }));
 vi.mock('../../components/task-flow/TaskFlow', () => ({
   default: ({ rootId }: { rootId: string }) => <div>Flow for {rootId}</div>,
@@ -189,7 +195,7 @@ describe('TaskDetailPage project context', () => {
     expect(screen.getByText('Flow for todo-e65a')).toBeVisible();
     expect(screen.getByPlaceholderText('Add a description...')).toBeVisible();
     // No five steps, no plan button, no machine line for work not handed to an agent.
-    expect(document.querySelector('.cc-stage-dots')).toBeNull();
+    expect(screen.queryByText('Timeline')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Suggest steps' })).not.toBeInTheDocument();
     expect(screen.queryByText('Runs on My Mac')).not.toBeInTheDocument();
   });
@@ -298,8 +304,7 @@ describe('TaskDetailPage project context', () => {
     task.assignee = 'agent';
     renderPage();
 
-    expect(document.querySelector('.cc-stage-dots')).not.toBeNull();
-    expect(document.querySelector('.cc-stage-bar')).toBeNull();
+    expect(screen.getByText('Timeline')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
     expect(screen.getByRole('menuitem', { name: 'Do it myself' })).toBeVisible();
   });
@@ -322,8 +327,7 @@ describe('TaskDetailPage project context', () => {
     task.enabled_skills = ['research'];
     renderPage();
 
-    expect(document.querySelector('.cc-stage-dots')).not.toBeNull();
-    expect(document.querySelector('.cc-stage-bar')).toBeNull();
+    expect(screen.getByText('Timeline')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Suggest steps' })).toBeVisible();
     expect(screen.getByText('Runs on My Mac')).toBeVisible();
     expect(screen.getByText('/Users/test/papers')).toBeVisible();
@@ -353,7 +357,7 @@ describe('TaskDetailPage project context', () => {
   it('keeps the agent thread and offers no recurrence even for a legacy recurring task', () => {
     task.recurrence_rule = 'RRULE:FREQ=WEEKLY';
     renderPage();
-    expect(screen.getByText('Agent thread')).toBeVisible();
+    expect(screen.getByTestId('task-timeline')).toBeVisible();
     expect(screen.queryByText('Repeat')).not.toBeInTheDocument();
     expect(screen.queryByText(/^Skills/)).not.toBeInTheDocument();
     expect(screen.getByPlaceholderText('Task title')).toBeVisible();

@@ -1,7 +1,6 @@
 /* --- Today ---------------------------------------------- */
 .cc-today {
   max-width: 1120px;
-  margin: 0 auto;
   container-type: inline-size;
 }
 

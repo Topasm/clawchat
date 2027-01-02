@@ -4,6 +4,7 @@
 
 /* --- Main container --------------------------------------- */
 .cc-schedule {
+  position: relative;
   min-height: 100%;
 }
 
@@ -11,6 +12,22 @@
   display: flex;
   justify-content: center;
   padding: 0 24px var(--cc-space-3);
+}
+
+/* On the desktop the switch shares the title's line, at its far end. */
+@media (min-width: 769px) {
+  .cc-schedule__switcher {
+    position: absolute;
+    top: -1px;
+    right: 0;
+    z-index: 2;
+    padding: 0;
+  }
+
+  /* Its 36px buttons centre on that same line. */
+  .cc-calendar__header {
+    margin-top: -2px;
+  }
 }
 
 .cc-calendar {
@@ -26,6 +43,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  min-height: 32px;
   margin-bottom: 16px;
   flex-wrap: wrap;
 }

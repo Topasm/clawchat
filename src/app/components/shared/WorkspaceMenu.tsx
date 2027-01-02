@@ -17,7 +17,6 @@ interface WorkspaceMenuProps {
   /** "AI: model" or "AI: offline"; absent until the server has answered. */
   aiLabel: string | null;
   pendingCount: number;
-  collapsed: boolean;
   onOpenSearch: () => void;
 }
 
@@ -33,7 +32,6 @@ export default function WorkspaceMenu({
   connectionLabel,
   aiLabel,
   pendingCount,
-  collapsed,
   onOpenSearch,
 }: WorkspaceMenuProps) {
   const { t } = useTranslation();
@@ -125,18 +123,16 @@ export default function WorkspaceMenu({
         onClick={() => setOpen((value) => !value)}
       >
         <StatusDot className="cc-connection-status__dot" />
-        {!collapsed && (
-          <span className="cc-sidebar__label">
-            <span className="cc-workspace-menu__name">{workspaceName}</span>
-            <span className="cc-workspace-menu__address" data-testid="workspace-address">
-              {addressText}
-            </span>
-            <span className="cc-workspace-menu__state">
-              {connectionLabel}
-              {aiLabel ? ` · ${aiLabel}` : ''}
-            </span>
+        <span className="cc-sidebar__label">
+          <span className="cc-workspace-menu__name">{workspaceName}</span>
+          <span className="cc-workspace-menu__address" data-testid="workspace-address">
+            {addressText}
           </span>
-        )}
+          <span className="cc-workspace-menu__state">
+            {connectionLabel}
+            {aiLabel ? ` · ${aiLabel}` : ''}
+          </span>
+        </span>
         {pendingCount > 0 && (
           <span
             className="cc-offline-badge"

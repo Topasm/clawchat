@@ -1,4 +1,4 @@
-import { formatDueDate, isOverdue, isToday, isTomorrow } from '../../utils/formatters';
+import { dueTone, formatDueDate } from '../../utils/formatters';
 
 interface BadgeProps {
   variant: 'due' | 'tag' | 'status' | 'count';
@@ -11,14 +11,7 @@ export default function Badge({ variant, dueDate, children }: BadgeProps) {
   let content = children;
 
   if (variant === 'due' && dueDate) {
-    const dueState = isOverdue(dueDate)
-      ? 'overdue'
-      : isToday(dueDate)
-        ? 'today'
-        : isTomorrow(dueDate)
-          ? 'tomorrow'
-          : 'default';
-    className += ` cc-badge--due-${dueState}`;
+    className += ` cc-badge--due-${dueTone(dueDate)}`;
     content = content ?? formatDueDate(dueDate);
   } else if (variant === 'tag') {
     className += ' cc-badge--tag';

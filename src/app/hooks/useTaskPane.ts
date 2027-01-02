@@ -16,21 +16,24 @@ export function useSelectedTaskId(): string | null {
 }
 
 /** Open a task from a list: in the pane on desktop, on its page on a phone. */
-export function useOpenTask(): (taskId: string) => void {
+export function useOpenTask(): (taskId: string, options?: { replace?: boolean }) => void {
   const { isMobile } = usePlatform();
   const navigate = useNavigate();
   const [, setSearchParams] = useSearchParams();
   return useCallback(
-    (taskId: string) => {
+    (taskId, options) => {
       if (isMobile) {
         navigate(`/tasks/${taskId}`);
         return;
       }
-      setSearchParams((previous) => {
-        const next = new URLSearchParams(previous);
-        next.set(TASK_PANE_PARAM, taskId);
-        return next;
-      });
+      setSearchParams(
+        (previous) => {
+          const next = new URLSearchParams(previous);
+          next.set(TASK_PANE_PARAM, taskId);
+          return next;
+        },
+        { replace: options?.replace },
+      );
     },
     [isMobile, navigate, setSearchParams],
   );

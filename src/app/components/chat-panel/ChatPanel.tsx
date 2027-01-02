@@ -16,7 +16,7 @@ import {
 import ChatPanelMessages from './ChatPanelMessages';
 import ChatPanelRunStrip from './ChatPanelRunStrip';
 import ChatInput from './ChatInput';
-import { CloseIcon, ExternalLinkIcon, MinusIcon } from '../shared/Icons';
+import { ExternalLinkIcon, MinusIcon } from '../shared/Icons';
 import { translateUi } from '../../i18n';
 import { returnToState } from '../../services/returnTo';
 interface ChatPanelProps {
@@ -188,19 +188,18 @@ export default function ChatPanel({
           >
             <ExternalLinkIcon size={14} />
           </button>
-          <button
-            type="button"
-            className="cc-chat-panel__header-btn"
-            onClick={onToggle}
-            title={variant === 'side' ? translateUi('Close') : translateUi('Minimize')}
-            aria-label={
-              variant === 'side'
-                ? translateUi('Close agent panel')
-                : translateUi('Minimize agent panel')
-            }
-          >
-            {variant === 'side' ? <CloseIcon size={14} /> : <MinusIcon size={14} />}
-          </button>
+          {/* Beside a page, the window's own panel button closes it. */}
+          {variant !== 'side' && (
+            <button
+              type="button"
+              className="cc-chat-panel__header-btn"
+              onClick={onToggle}
+              title={translateUi('Minimize')}
+              aria-label={translateUi('Minimize agent panel')}
+            >
+              <MinusIcon size={14} />
+            </button>
+          )}
         </div>
       )}
       <AiSetupBanner className="cc-ai-setup-banner--panel" />

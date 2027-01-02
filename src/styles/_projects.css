@@ -1,7 +1,7 @@
 /* --- Projects Grid (ChatListPage) ------------------------- */
 .cc-projects-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 16px;
@@ -296,8 +296,8 @@
   color: var(--cc-text);
 }
 .cc-project-workspace__identity h1 {
-  margin-top: 5px;
-  font-size: 24px;
+  font-size: 20px;
+  line-height: 32px;
 }
 .cc-project-workspace__identity p,
 .cc-project-workspace__section-header p {
