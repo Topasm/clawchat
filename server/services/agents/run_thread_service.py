@@ -59,6 +59,16 @@ async def ensure_thread(db: AsyncSession, run: AgentRun, task: AgentTask) -> str
     return conversation.id
 
 
+def untitled_run_title(run: AgentRun, task: AgentTask | None) -> str:
+    """What to call a run with no task behind it: the first line of the request.
+
+    The frozen instruction opens with project rules and the workspace when
+    there are any, so it only names the run when the request is gone.
+    """
+    text = (task.instruction if task is not None else "") or run.instruction_snapshot
+    return next((line for line in text.splitlines() if line.strip()), "")[:120]
+
+
 def _quote(title: str) -> str:
     return f"“{title}”"
 
@@ -123,7 +133,7 @@ async def post_run_update(
     if latest is None:
         return None
     todo = await db.get(Todo, task.todo_id) if task.todo_id else None
-    title = todo.title if todo else run.instruction_snapshot.splitlines()[0][:120]
+    title = todo.title if todo else untitled_run_title(run, task)
     text = _compose(latest.event_type, run, title)
     if text is None:
         return None

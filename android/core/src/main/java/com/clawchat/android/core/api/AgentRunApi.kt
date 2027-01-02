@@ -9,7 +9,10 @@ import com.clawchat.android.core.data.model.CliSessionList
 import com.clawchat.android.core.data.model.CliSessionDetail
 import com.clawchat.android.core.data.model.CliSessionAction
 import com.clawchat.android.core.data.model.CliSessionActionResult
+import com.clawchat.android.core.data.model.CliSessionStart
+import com.clawchat.android.core.data.model.CliSessionStarted
 import com.clawchat.android.core.data.model.ExecutionHost
+import com.clawchat.android.core.data.model.SessionComputers
 import com.clawchat.android.core.network.ExpectedSessionScope
 import retrofit2.http.Body
 import retrofit2.http.GET
@@ -22,6 +25,15 @@ import retrofit2.http.Tag
 interface AgentRunApi {
     @GET("api/cli-sessions")
     suspend fun listCliSessions(@Tag expectedScope: ExpectedSessionScope): CliSessionList
+
+    @GET("api/cli-sessions/computers")
+    suspend fun listSessionComputers(@Tag expectedScope: ExpectedSessionScope): SessionComputers
+
+    @POST("api/cli-sessions")
+    suspend fun startCliSession(
+        @Body request: CliSessionStart,
+        @Tag expectedScope: ExpectedSessionScope,
+    ): CliSessionStarted
 
     @GET("api/cli-sessions/{provider}/{sessionId}")
     suspend fun getCliSession(@Path("provider") provider: String, @Path("sessionId") sessionId: String,

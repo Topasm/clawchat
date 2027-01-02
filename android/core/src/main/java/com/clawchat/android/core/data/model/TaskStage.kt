@@ -87,6 +87,7 @@ val AgentRun.stage: TaskStageState get() = runStage(status, isAdopted)
 
 private val AGENT_NAMES = mapOf(
     "claude_code" to "Claude",
+    "claude" to "Claude",
     "codex" to "Codex",
     "codex_cli" to "Codex",
     "opencode" to "OpenCode",

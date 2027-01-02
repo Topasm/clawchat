@@ -2401,6 +2401,97 @@
         "title": "CLISessionResponse",
         "type": "object"
       },
+      "CLISessionStartRequest": {
+        "properties": {
+          "host_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host Id"
+          },
+          "path": {
+            "minLength": 1,
+            "title": "Path",
+            "type": "string"
+          },
+          "prompt": {
+            "maxLength": 10000,
+            "minLength": 1,
+            "title": "Prompt",
+            "type": "string"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "enum": [
+                  "codex",
+                  "claude"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          }
+        },
+        "required": [
+          "prompt",
+          "path"
+        ],
+        "title": "CLISessionStartRequest",
+        "type": "object"
+      },
+      "CLISessionStartResponse": {
+        "description": "What was started: a CLI session on the server, or a run on another computer.",
+        "properties": {
+          "provider": {
+            "anyOf": [
+              {
+                "enum": [
+                  "codex",
+                  "claude"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          }
+        },
+        "title": "CLISessionStartResponse",
+        "type": "object"
+      },
       "CalendarAccountCreate": {
         "properties": {
           "label": {
@@ -10516,6 +10607,129 @@
         "title": "ServerOverview",
         "type": "object"
       },
+      "SessionComputer": {
+        "description": "A machine a new session can be asked for, and why not when it cannot.",
+        "properties": {
+          "agents": {
+            "default": [],
+            "items": {
+              "enum": [
+                "codex",
+                "claude"
+              ],
+              "type": "string"
+            },
+            "title": "Agents",
+            "type": "array"
+          },
+          "folders": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SessionFolder"
+            },
+            "title": "Folders",
+            "type": "array"
+          },
+          "host_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host Id"
+          },
+          "is_server": {
+            "title": "Is Server",
+            "type": "boolean"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "unavailable": {
+            "anyOf": [
+              {
+                "enum": [
+                  "offline",
+                  "no_cli",
+                  "no_folder"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unavailable"
+          }
+        },
+        "required": [
+          "is_server"
+        ],
+        "title": "SessionComputer",
+        "type": "object"
+      },
+      "SessionComputersResponse": {
+        "properties": {
+          "computers": {
+            "items": {
+              "$ref": "#/components/schemas/SessionComputer"
+            },
+            "title": "Computers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "computers"
+        ],
+        "title": "SessionComputersResponse",
+        "type": "object"
+      },
+      "SessionFolder": {
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "project_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Title"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "SessionFolder",
+        "type": "object"
+      },
       "SessionsResponse": {
         "properties": {
           "active_connections": {
@@ -15810,6 +16024,77 @@
           }
         ],
         "summary": "List Sessions",
+        "tags": [
+          "cli-sessions"
+        ]
+      },
+      "post": {
+        "operationId": "start_session_api_cli_sessions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CLISessionStartRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CLISessionStartResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Start Session",
+        "tags": [
+          "cli-sessions"
+        ]
+      }
+    },
+    "/api/cli-sessions/computers": {
+      "get": {
+        "description": "Where a new session can start: each machine, its folders and its CLIs.",
+        "operationId": "list_session_computers_api_cli_sessions_computers_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionComputersResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Session Computers",
         "tags": [
           "cli-sessions"
         ]

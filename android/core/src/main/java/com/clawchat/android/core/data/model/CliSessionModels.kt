@@ -37,3 +37,42 @@ data class CliSessionAction(val action: String, val message: String? = null)
 
 @Serializable
 data class CliSessionActionResult(val accepted: Boolean)
+
+@Serializable
+data class SessionFolder(
+    val path: String,
+    @SerialName("project_title") val projectTitle: String? = null,
+) {
+    val name: String get() = projectTitle ?: path.trimEnd('/', '\\').substringAfterLast('/').substringAfterLast('\\').ifEmpty { path }
+}
+
+/** A machine a new session can be asked for; [unavailable] says why not when it cannot. */
+@Serializable
+data class SessionComputer(
+    @SerialName("host_id") val hostId: String? = null,
+    val label: String? = null,
+    @SerialName("is_server") val isServer: Boolean,
+    /** Empty on another computer, which uses the agent picked in its own app. */
+    val agents: List<String> = emptyList(),
+    val folders: List<SessionFolder> = emptyList(),
+    val unavailable: String? = null,
+)
+
+@Serializable
+data class SessionComputers(val computers: List<SessionComputer>)
+
+@Serializable
+data class CliSessionStart(
+    val prompt: String,
+    val path: String,
+    @SerialName("host_id") val hostId: String? = null,
+    val provider: String? = null,
+)
+
+/** A CLI session on the server, or a run on another computer. */
+@Serializable
+data class CliSessionStarted(
+    val provider: String? = null,
+    @SerialName("session_id") val sessionId: String? = null,
+    @SerialName("run_id") val runId: String? = null,
+)

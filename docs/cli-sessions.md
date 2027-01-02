@@ -24,6 +24,30 @@ All `/api/cli-sessions` routes require the existing ClawChat authentication.
 | Claude Code background session | Inspect recent output, stop; restart a stopped or failed session |
 | Claude Code foreground terminal session | Inspect state/directory and copy the resume command; use its original terminal for live input |
 
+## Starting a session from the phone
+
+**New session** on Android's Sessions page takes a prompt, a computer and a
+folder (`GET /api/cli-sessions/computers`, `POST /api/cli-sessions`). The server
+only accepts a folder it offered: one a project keeps on that computer or, on
+the server's own machine, one an existing session already works in.
+
+- **On the server's machine** it opens a CLI session. Claude Code starts with
+  `claude --bg`, in the mode set as `permissions.defaultMode` in the user's own
+  settings, or `acceptEdits` when there is none; a permission prompt can only be
+  answered on that computer. Codex starts a thread on the shared daemon with
+  the `workspace-write` sandbox and no approval prompts, so it is offered only
+  while the daemon is reachable. Claude refuses a folder that was never trusted;
+  run `claude` there once and accept its trust prompt. ClawChat never does.
+- **On another computer** the request becomes an agent run with no task behind
+  it. That computer's desktop app collects it, runs the CLI chosen in its
+  settings, and the result waits for review. Nothing is queued for a computer
+  that is off.
+
+A start is never retried automatically. After an unconfirmed one, check the
+list first.
+
+## Connections
+
 Codex connects to `$CODEX_HOME/app-server-control/app-server-control.sock`
 (default `~/.codex`). This must be a reachable WebSocket app-server socket.
 Set `CLI_SESSIONS_CODEX_SOCKET` when the existing daemon uses another socket path.

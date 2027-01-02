@@ -747,6 +747,7 @@ private fun AgentRunFilter.localizedLabel(): String = stringResource(
 @Composable
 internal fun AgentRun.localizedDisplayTitle(): String =
     todoTitle?.takeIf(String::isNotBlank)
+        ?: instruction.lineSequence().firstOrNull(String::isNotBlank)
         ?: instructionSnapshot.lineSequence().firstOrNull(String::isNotBlank)
         ?: stringResource(R.string.runs_agent_run_fallback)
 

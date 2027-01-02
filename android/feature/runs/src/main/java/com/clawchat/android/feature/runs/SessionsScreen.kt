@@ -82,9 +82,11 @@ fun SessionsScreen(
     onOpenComputer: (String) -> Unit,
     viewModel: SessionsViewModel = hiltViewModel(),
     cliViewModel: CliSessionsViewModel = hiltViewModel(),
+    newViewModel: NewSessionViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val cli by cliViewModel.state.collectAsStateWithLifecycle()
+    val new by newViewModel.state.collectAsStateWithLifecycle()
     val refresh = {
         viewModel.refresh()
         cliViewModel.refresh()
@@ -100,6 +102,16 @@ fun SessionsScreen(
                 refresh()
                 delay(pollInterval)
             }
+        }
+    }
+
+    LaunchedEffect(new.started) {
+        val started = new.started ?: return@LaunchedEffect
+        newViewModel.consumeStarted()
+        refresh()
+        when (started) {
+            is StartedSession.Run -> onOpenRun(started.id)
+            is StartedSession.Cli -> started.session?.let(cliViewModel::select)
         }
     }
 
@@ -119,9 +131,11 @@ fun SessionsScreen(
             onOpenSession = cliViewModel::select,
             onOpenComputer = onOpenComputer,
             onRefresh = refresh,
+            onNewSession = (newViewModel::open).takeIf { new.supported },
         )
     }
     CliSessionSheet(cli, cliViewModel)
+    NewSessionSheet(new, newViewModel)
 }
 
 @Composable
@@ -157,6 +171,7 @@ internal fun SessionsContent(
     onRefresh: () -> Unit,
     padding: PaddingValues = PaddingValues(),
     now: Instant = Instant.now(),
+    onNewSession: (() -> Unit)? = null,
 ) {
     var search by rememberSaveable { mutableStateOf("") }
     var showAllEarlier by rememberSaveable { mutableStateOf(false) }
@@ -189,6 +204,9 @@ internal fun SessionsContent(
                     unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
                 ),
             )
+        }
+        if (onNewSession != null && search.isBlank()) {
+            item(key = "new") { NewSessionItem(onNewSession) }
         }
         if (loading) item(key = "loading") { LinearProgressIndicator(Modifier.fillMaxWidth()) }
         state.runsError?.let { error ->
@@ -299,7 +317,8 @@ private fun SessionItem(row: SessionRow, now: Instant, onClick: () -> Unit) {
                 if (row.run.status == AgentRunStatus.WAITING_REVIEW) R.string.sessions_review_needed
                 else row.run.stage.describeRes(),
             )
-            details = listOf(agentName(row.run.provider), row.run.hostLabel)
+            // "worker" is how the work got there, not an agent; the computer's name says it.
+            details = listOf(agentName(row.run.provider.takeUnless { it == "worker" }), row.run.hostLabel)
         }
         is SessionRow.Cli -> {
             title = row.session.title
@@ -336,6 +355,24 @@ private fun SessionItem(row: SessionRow, now: Instant, onClick: () -> Unit) {
             null
         },
     )
+}
+
+@Composable
+private fun NewSessionItem(onClick: () -> Unit) {
+    ClawListItemSurface(onClick = onClick) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(ClawIcons.Add, contentDescription = null, modifier = Modifier.size(24.dp))
+            Text(
+                stringResource(R.string.new_session_title),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+            )
+        }
+    }
 }
 
 @Composable

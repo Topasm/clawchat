@@ -38,4 +38,20 @@
         <item quantity="one">%1$d shared folder</item>
         <item quantity="other">%1$d shared folders</item>
     </plurals>
+    <string name="new_session_title">New session</string>
+    <string name="new_session_prompt">What should the agent do?</string>
+    <string name="new_session_computer">Computer</string>
+    <string name="new_session_folder">Folder</string>
+    <string name="new_session_start">Start</string>
+    <string name="new_session_no_folder">No folder to work in</string>
+    <string name="new_session_no_cli">No Claude Code or Codex connected</string>
+    <string name="new_session_server_hint">Opens a %1$s session in this folder on that computer. It can edit files there.</string>
+    <string name="new_session_claude_hint">Opens a Claude session in this folder on that computer. It can edit files there; a command that needs permission waits until you allow it on that computer.</string>
+    <string name="new_session_worker_hint">Runs with the agent chosen in that computer’s ClawChat app, and comes back for your review. It can edit files in this folder.</string>
+    <string name="new_session_no_folder_hint">Choose a project’s folder for this computer in the ClawChat desktop app first.</string>
+    <string name="new_session_none_hint">No computer can take a session now. Open ClawChat on the computer and try again.</string>
+    <string name="new_session_error_trust">Claude Code has not been allowed to work in this folder yet. Run claude there once on the computer and trust the folder.</string>
+    <string name="new_session_error_offline">That computer just went off. Open ClawChat there and try again.</string>
+    <string name="new_session_error_folder">That folder is no longer there. Choose another one.</string>
+    <string name="new_session_error_unconfirmed">Could not confirm that the session started. Check the list before trying again.</string>
 </resources>

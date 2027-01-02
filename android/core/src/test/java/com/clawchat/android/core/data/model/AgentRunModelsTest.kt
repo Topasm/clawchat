@@ -31,7 +31,10 @@ class AgentRunModelsTest {
 
     @Test
     fun `display title falls back to first nonblank instruction line`() {
-        assertEquals("Build the Android control plane", run(AgentRunStatus.RUNNING).displayTitle)
+        // The request names the run; the snapshot can open with project rules.
+        val run = run(AgentRunStatus.RUNNING)
+        assertEquals("Fix it", run.copy(instruction = "\nFix it\nnow").displayTitle)
+        assertEquals("Build the Android control plane", run.copy(instruction = " ").displayTitle)
     }
 
     @Test

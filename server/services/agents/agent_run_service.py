@@ -144,7 +144,7 @@ async def _run_state_payload(
     todo = (
         await db.get(Todo, task.todo_id) if task is not None and task.todo_id else None
     )
-    title = todo.title if todo is not None else run.instruction_snapshot[:120]
+    title = todo.title if todo is not None else run_thread_service.untitled_run_title(run, task)
     host_label = await execution_host_service.run_host_label(db, run)
     chain = _skill_chain(task) if task is not None else None
     payload = {
