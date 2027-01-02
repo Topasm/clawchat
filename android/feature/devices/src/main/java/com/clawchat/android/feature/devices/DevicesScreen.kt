@@ -33,6 +33,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,10 +68,13 @@ import java.time.format.FormatStyle
 @Composable
 fun DevicesScreen(
     onBack: () -> Unit = {},
+    /** The machine whose folder to open first. */
+    initialHostId: String? = null,
     viewModel: DevicesViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(initialHostId) { initialHostId?.let(viewModel::openHost) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,

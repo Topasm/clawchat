@@ -1,10 +1,13 @@
 # Existing Codex and Claude Code sessions
 
-Open **Attention → CLI sessions** on web/desktop, or **Runs → CLI sessions** on
-Android. The list refreshes every five seconds while the screen is open and shows
-the provider, title, working directory, state, and available controls. Search by
-title or directory. Enable **Show saved sessions** to include the most recent
-100 saved Codex sessions. Loaded threads are included even outside that page.
+Open **Attention → CLI sessions** on web/desktop, or **Sessions** in the menu on
+Android, which lists them together with ClawChat's own runs: what waits for you,
+what is running, what came before, and which computers are on. Both refresh every
+five seconds while something is running. A session shows its provider, title,
+working directory, state, and available controls. Search by title or directory.
+Enable **Show saved sessions** on web/desktop to include the most recent 100
+saved Codex sessions; Android lists them under **Earlier**. Loaded threads are
+included even outside that page.
 
 Sessions belong to the OS account running the connected ClawChat server. A phone
 connected to that host sees the host's sessions. A container or another computer

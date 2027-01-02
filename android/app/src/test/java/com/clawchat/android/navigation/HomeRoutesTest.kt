@@ -41,9 +41,9 @@ class HomeRoutesTest {
     }
 
     @Test
-    fun `the server list reads inbox, today, schedule, tasks, progress, projects, chat, devices, settings`() {
+    fun `the server list reads inbox, today, schedule, tasks, progress, sessions, projects, chat, devices, settings`() {
         assertEquals(
-            listOf("inbox", "today", "calendar", "tasks", "progress", "projects", "chat", "devices", "settings"),
+            listOf("inbox", "today", "calendar", "tasks", "progress", "sessions", "projects", "chat", "devices", "settings"),
             NavigationCapabilities.homeRoutes(WorkspaceMode.SERVER),
         )
     }

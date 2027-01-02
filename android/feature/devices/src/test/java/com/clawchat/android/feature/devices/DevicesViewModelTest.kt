@@ -71,6 +71,23 @@ class DevicesViewModelTest {
     }
 
     @Test
+    fun `opens on the machine asked for and leaves a later choice alone`() = runTest {
+        val other = vault.copy(id = "dsrc_2", hostId = "host_2", hostLabel = "Studio")
+        coEvery { repository.listSources() } returns ApiResult.Success(listOf(vault, other))
+        coEvery { repository.list("dsrc_2", any()) } returns ApiResult.Success(DataSourceQueryResult(op = "list"))
+        val viewModel = viewModel()
+        viewModel.openHost("host_2")
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals("dsrc_2", viewModel.uiState.value.selectedSourceId)
+
+        viewModel.selectSource("dsrc_1")
+        viewModel.openHost("host_2")
+        viewModel.refreshSources()
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals("dsrc_1", viewModel.uiState.value.selectedSourceId)
+    }
+
+    @Test
     fun `an offline machine's file explains why it cannot open`() = runTest {
         coEvery { repository.read("dsrc_1", "00_Inbox/TODO.md") } returns ApiResult.Error(
             message = "offline",

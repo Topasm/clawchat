@@ -1,12 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="cli_sessions_title">CLI 세션</string>
-    <string name="cli_sessions_host">연결된 호스트의 Codex·Claude Code 세션입니다. 5초마다 갱신됩니다.</string>
     <string name="cli_sessions_search">세션 검색</string>
-    <string name="cli_sessions_saved">저장된 세션도 표시</string>
     <string name="cli_sessions_error">요청 접수를 확인하지 못했습니다. 새로고침 후 다시 시도하세요.</string>
     <string name="cli_sessions_disconnected">%1$s: 실시간 연결을 사용할 수 없습니다. 저장된 세션은 표시할 수 있습니다.</string>
-    <string name="cli_sessions_empty">조건에 맞는 CLI 세션이 없습니다.</string>
     <string name="cli_sessions_accepted">세션에서 요청을 접수했습니다</string>
     <string name="cli_sessions_foreground">이 Claude 세션은 실행한 터미널에서 조작하세요. 백그라운드 세션은 여기서 로그 확인·중지·재시작할 수 있습니다.</string>
     <string name="cli_sessions_message">추가 지시</string>
@@ -20,4 +16,25 @@
     <string name="cli_status_failed">실패</string>
     <string name="cli_status_stopped">중지됨</string>
     <string name="cli_status_unknown">저장된 세션</string>
+    <string name="sessions_title">세션</string>
+    <string name="sessions_your_turn">내 차례</string>
+    <string name="sessions_running">진행 중</string>
+    <string name="sessions_earlier">이전</string>
+    <string name="sessions_show_all">%1$d개 모두 보기</string>
+    <string name="sessions_review_needed">검토 필요</string>
+    <string name="sessions_empty">아직 세션이 없습니다. 에이전트에게 맡긴 작업이 여기에 표시됩니다.</string>
+    <string name="sessions_empty_search">검색과 맞는 세션이 없습니다.</string>
+    <string name="sessions_cli_error">CLI 세션을 불러오지 못했습니다.</string>
+    <string name="sessions_computers">컴퓨터</string>
+    <string name="sessions_computer_on">켜짐</string>
+    <string name="sessions_computer_off">꺼짐</string>
+    <string name="sessions_computer_server">ClawChat 서버</string>
+    <string name="sessions_last_seen">%1$s 확인됨</string>
+    <string name="sessions_computers_hint">컴퓨터를 여기에서 보려면 그 컴퓨터의 ClawChat 데스크톱 앱 설정에서 “이 머신에서 작업 실행”을 켜세요.</string>
+    <string name="sessions_checked">%1$s 확인됨</string>
+    <string name="sessions_check_again">다시 확인</string>
+    <string name="sessions_just_now">방금</string>
+    <plurals name="sessions_shared_folders">
+        <item quantity="other">공유 폴더 %1$d개</item>
+    </plurals>
 </resources>

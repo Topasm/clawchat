@@ -64,8 +64,6 @@ import com.clawchat.android.core.data.model.AgentRunEvent
 import com.clawchat.android.core.data.model.AgentRunStatus
 import com.clawchat.android.core.data.model.agentName
 import com.clawchat.android.core.data.model.stage
-import com.clawchat.android.core.ui.ClawCrossfade
-import com.clawchat.android.core.ui.ClawSegmentedToggle
 import com.clawchat.android.core.ui.ClawEmptyState
 import com.clawchat.android.core.ui.ClawListItemSurface
 import com.clawchat.android.core.ui.ClawMetricPill
@@ -101,7 +99,6 @@ fun AgentRunsScreen(
     initialRunId: String? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var showCliSessions by remember { mutableStateOf(false) }
     val errorMessage = state.error?.let { localizedErrorMessage(it) }
         ?: state.errorResource?.let { stringResource(it) }
     val noticeMessage = state.notice ?: state.noticeResource?.let { stringResource(it) }
@@ -154,79 +151,62 @@ fun AgentRunsScreen(
             )
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
-            ClawSegmentedToggle(
-                options = listOf(stringResource(R.string.runs_title), stringResource(R.string.cli_sessions_title)),
-                selectedIndex = if (showCliSessions) 1 else 0,
-                onSelect = { showCliSessions = it == 1 },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-            )
-            ClawCrossfade(
-                targetState = showCliSessions,
-                modifier = Modifier.weight(1f),
-                forward = { _, cli -> cli },
-                label = "runs",
-            ) { cli ->
-                if (cli) {
-                    CliSessionsScreen(modifier = Modifier.fillMaxSize())
-                } else PullToRefreshBox(
-                    isRefreshing = state.isRefreshing,
-                    onRefresh = viewModel::refresh,
+        PullToRefreshBox(
+            isRefreshing = state.isRefreshing,
+            onRefresh = viewModel::refresh,
+            modifier = Modifier.fillMaxSize().padding(padding),
+        ) {
+            when {
+                state.isLoading && state.runs.isEmpty() -> RunsLoadingState()
+                else -> LazyColumn(
                     modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = 12.dp,
+                        end = 12.dp,
+                        top = 4.dp,
+                        bottom = 24.dp,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    when {
-                        state.isLoading && state.runs.isEmpty() -> RunsLoadingState()
-                        else -> LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(
-                                start = 12.dp,
-                                end = 12.dp,
-                                top = 4.dp,
-                                bottom = 24.dp,
-                            ),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            item {
-                                RunSummaryCard(state)
-                            }
+                    item {
+                        RunSummaryCard(state)
+                    }
 
-                            item {
-                                RunFilters(
-                                    selected = state.filter,
-                                    onSelect = viewModel::setFilter,
+                    item {
+                        RunFilters(
+                            selected = state.filter,
+                            onSelect = viewModel::setFilter,
+                        )
+                    }
+
+                    errorMessage?.let { message ->
+                        item {
+                            ClawStatusChip(text = message, tone = ClawTone.Error)
+                        }
+                    }
+
+                    noticeMessage?.let { message ->
+                        item {
+                            ClawStatusChip(text = message, tone = ClawTone.Success)
+                        }
+                    }
+
+                    if (state.visibleRuns.isEmpty()) {
+                        item {
+                            ClawEmptyState(
+                                title = stringResource(R.string.runs_empty_title),
+                                description = stringResource(R.string.runs_empty_description),
+                                actionLabel = stringResource(R.string.runs_refresh_action),
+                                onActionClick = viewModel::refresh,
+                            )
+                        }
+                    } else {
+                        items(state.visibleRuns, key = AgentRun::id) { run ->
+                            Box(Modifier.animateItem()) {
+                                AgentRunListItem(
+                                    run = run,
+                                    onClick = { viewModel.selectRun(run.id) },
                                 )
-                            }
-
-                            errorMessage?.let { message ->
-                                item {
-                                    ClawStatusChip(text = message, tone = ClawTone.Error)
-                                }
-                            }
-
-                            noticeMessage?.let { message ->
-                                item {
-                                    ClawStatusChip(text = message, tone = ClawTone.Success)
-                                }
-                            }
-
-                            if (state.visibleRuns.isEmpty()) {
-                                item {
-                                    ClawEmptyState(
-                                        title = stringResource(R.string.runs_empty_title),
-                                        description = stringResource(R.string.runs_empty_description),
-                                        actionLabel = stringResource(R.string.runs_refresh_action),
-                                        onActionClick = viewModel::refresh,
-                                    )
-                                }
-                            } else {
-                                items(state.visibleRuns, key = AgentRun::id) { run ->
-                                    Box(Modifier.animateItem()) {
-                                        AgentRunListItem(
-                                            run = run,
-                                            onClick = { viewModel.selectRun(run.id) },
-                                        )
-                                    }
-                                }
                             }
                         }
                     }
@@ -767,7 +747,7 @@ private fun AgentRunFilter.localizedLabel(): String = stringResource(
 )
 
 @Composable
-private fun AgentRun.localizedDisplayTitle(): String =
+internal fun AgentRun.localizedDisplayTitle(): String =
     todoTitle?.takeIf(String::isNotBlank)
         ?: instructionSnapshot.lineSequence().firstOrNull(String::isNotBlank)
         ?: stringResource(R.string.runs_agent_run_fallback)

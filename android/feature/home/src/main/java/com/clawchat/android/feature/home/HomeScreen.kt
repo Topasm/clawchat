@@ -81,6 +81,7 @@ fun HomeScreen(
     onOpenSchedule: () -> Unit = {},
     onOpenTasks: () -> Unit = {},
     onOpenProgress: () -> Unit = {},
+    onOpenSessions: () -> Unit = {},
     onOpenProject: (String) -> Unit = {},
     onOpenAllProjects: () -> Unit = {},
     onOpenChat: () -> Unit = {},
@@ -113,6 +114,7 @@ fun HomeScreen(
         onOpenSchedule = onOpenSchedule,
         onOpenTasks = onOpenTasks,
         onOpenProgress = onOpenProgress,
+        onOpenSessions = onOpenSessions,
         onOpenProject = onOpenProject,
         onOpenAllProjects = onOpenAllProjects,
         onOpenChat = onOpenChat,
@@ -144,6 +146,7 @@ internal fun HomeContent(
     onOpenSchedule: () -> Unit,
     onOpenTasks: () -> Unit,
     onOpenProgress: () -> Unit,
+    onOpenSessions: () -> Unit,
     onOpenProject: (String) -> Unit,
     onOpenAllProjects: () -> Unit,
     onOpenChat: () -> Unit,
@@ -236,6 +239,14 @@ internal fun HomeContent(
                         } else {
                             null
                         },
+                    )
+                }
+                item {
+                    HomeRow(
+                        icon = ClawIcons.Terminal,
+                        tint = grey,
+                        label = stringResource(R.string.home_sessions),
+                        onClick = onOpenSessions,
                     )
                 }
                 item {

@@ -64,6 +64,6 @@ fun ClawMenuButton() {
 
 /** Something behind this control waits for the user. */
 @Composable
-internal fun ClawNewsDot(modifier: Modifier = Modifier) {
+fun ClawNewsDot(modifier: Modifier = Modifier) {
     Box(modifier.size(9.dp).background(MaterialTheme.colorScheme.tertiary, CircleShape))
 }

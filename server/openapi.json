@@ -4880,6 +4880,10 @@
             "title": "Is Enabled",
             "type": "boolean"
           },
+          "is_online": {
+            "title": "Is Online",
+            "type": "boolean"
+          },
           "kind": {
             "title": "Kind",
             "type": "string"
@@ -4933,6 +4937,7 @@
           "label",
           "kind",
           "is_enabled",
+          "is_online",
           "created_at",
           "updated_at"
         ],

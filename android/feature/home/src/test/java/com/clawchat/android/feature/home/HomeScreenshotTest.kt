@@ -70,6 +70,7 @@ class HomeScreenshotTest {
                         onOpenSchedule = {},
                         onOpenTasks = {},
                         onOpenProgress = {},
+                        onOpenSessions = {},
                         onOpenProject = {},
                         onOpenAllProjects = {},
                         onOpenChat = {},

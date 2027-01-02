@@ -75,6 +75,10 @@ class DevicesViewModel @Inject constructor(
 
     private var requestJob: Job? = null
 
+    /** Asked for before the list arrived; applied once, so a later choice stands. */
+    private var wantedHostId: String? = null
+    private var openedHostId: String? = null
+
     init {
         refreshSources()
     }
@@ -85,13 +89,14 @@ class DevicesViewModel @Inject constructor(
             when (val result = repository.listSources()) {
                 is ApiResult.Success -> {
                     val sources = result.data
+                    val wanted = takeWantedSource(sources)
                     val keep = _uiState.value.selectedSourceId?.takeIf { id ->
                         sources.any { it.id == id }
                     }
                     _uiState.update {
                         it.copy(sources = sources, isLoadingSources = false, sourcesError = null)
                     }
-                    val selected = keep ?: sources.firstOrNull()?.id
+                    val selected = wanted ?: keep ?: sources.firstOrNull()?.id
                     if (selected != null && selected != keep) selectSource(selected)
                 }
                 is ApiResult.Error -> _uiState.update {
@@ -100,6 +105,20 @@ class DevicesViewModel @Inject constructor(
                 is ApiResult.Loading -> Unit
             }
         }
+    }
+
+    fun openHost(hostId: String) {
+        // The screen asks again when it returns from rotation.
+        if (openedHostId == hostId) return
+        openedHostId = hostId
+        wantedHostId = hostId
+        takeWantedSource(_uiState.value.sources)?.let(::selectSource)
+    }
+
+    private fun takeWantedSource(sources: List<DataSource>): String? {
+        val source = sources.firstOrNull { it.hostId == wantedHostId } ?: return null
+        wantedHostId = null
+        return source.id
     }
 
     fun selectSource(sourceId: String) {

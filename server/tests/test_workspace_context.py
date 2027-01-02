@@ -6,7 +6,7 @@ then on both the project chat and every execution instruction know what the
 folder is for.
 """
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -151,6 +151,31 @@ async def test_claimed_job_names_its_project(db_session):
     assert job.project_id == project.id
     assert job.cwd == "/home/me/srp_e65"
     assert job.todo_title == "E65 experiments"
+
+
+async def test_host_list_says_which_machines_are_on(client, auth_headers, db_session):
+    now = datetime.now(timezone.utc)
+    db_session.add_all(
+        [
+            ExecutionHost(label="Home", kind="local"),
+            ExecutionHost(label="Laptop", kind="worker", last_seen_at=now),
+            ExecutionHost(label="Asleep", kind="worker", last_seen_at=now - timedelta(hours=1)),
+            ExecutionHost(label="Never seen", kind="worker"),
+            ExecutionHost(label="Off", kind="worker", last_seen_at=now, is_enabled=False),
+        ]
+    )
+    await db_session.commit()
+
+    listed = await client.get("/api/execution-hosts", headers=auth_headers)
+
+    assert listed.status_code == 200
+    assert {row["label"]: row["is_online"] for row in listed.json()} == {
+        "Home": True,
+        "Laptop": True,
+        "Asleep": False,
+        "Never seen": False,
+        "Off": False,
+    }
 
 
 async def test_worker_endpoints_round_trip(client, auth_headers, db_session):
