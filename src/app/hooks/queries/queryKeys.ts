@@ -11,6 +11,7 @@ export const queryKeys = {
   events: ['events'] as const,
   eventRange: (from: string, to: string) => ['events', 'range', from, to] as const,
   event: (id: string) => ['events', 'detail', id] as const,
+  search: (query: string, types: string) => ['search', query, types] as const,
   calendarSubscription: ['calendar-subscription'] as const,
   scheduledJobs: ['scheduled-jobs'] as const,
   agentToolSettings: ['agent-tools', 'settings'] as const,

@@ -186,3 +186,4 @@ export {
   useDataSourceLogQuery,
   dataSourceErrorReason,
 } from './useDataSourceQueries';
+export { useSearchQuery } from './useSearchQuery';

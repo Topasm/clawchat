@@ -784,6 +784,7 @@ export const SearchHitSchema = z.object({
   rank: z.number(),
   created_at: z.string(),
   conversation_id: z.string().nullable().optional(),
+  start_time: z.string().nullable().optional(),
 });
 
 export const SearchResponseSchema = z.object({

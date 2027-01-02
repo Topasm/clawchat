@@ -97,6 +97,81 @@ async def test_a_korean_word_is_found_with_its_particle_attached(fts, query, tit
     assert await _todo_titles(fts, query) == titles
 
 
+async def _ranked_titles(db, query: str) -> list[str]:
+    hits, _total = await search_service.search(db, query, types=["todos"])
+    return [hit.title for hit in hits]
+
+
+async def test_korean_is_found_inside_a_word_after_word_starts(fts):
+    for title in ("연구실회의 준비", "회의록 정리", "장보기"):
+        await _todo(fts, title)
+
+    assert await _ranked_titles(fts, "회의") == ["회의록 정리", "연구실회의 준비"]
+    assert await _ranked_titles(fts, "회의 준비") == ["연구실회의 준비"]
+    assert await _ranked_titles(fts, "회의 장보기") == []
+
+
+@pytest.mark.parametrize(
+    ("query", "titles"),
+    [
+        ("교수님과", ["교수님과 점심", "교수님 면담"]),
+        ("교수님께서는", ["교수님 면담", "교수님과 점심"]),
+        ("교수님과?", ["교수님과 점심", "교수님 면담"]),
+        ("교수님과 면담", ["교수님 면담"]),
+        ("연구실에서", ["대학연구실 청소"]),
+        ("GPT를", ["GPT 정리"]),
+    ],
+)
+async def test_a_particle_in_the_query_is_optional(fts, query, titles):
+    for title in ("교수님과 점심", "교수님 면담", "대학연구실 청소", "GPT 정리"):
+        await _todo(fts, title)
+
+    found = await _ranked_titles(fts, query)
+
+    assert sorted(found) == sorted(titles)
+    if "교수님과 점심" in titles and query.startswith("교수님과"):
+        assert found[0] == "교수님과 점심"
+
+
+@pytest.mark.parametrize(
+    ("query", "title"),
+    [
+        ("회의", "회사 소풍"),  # 의 is part of the word, not a particle
+        ("일", "내일 산책"),  # one syllable is too little to look for inside words
+        ("1월", "11월 여행"),
+        ("milk", "oatmilk"),
+        ("100%의", "100개 사기"),
+    ],
+)
+async def test_loose_matching_stays_out_of_unrelated_words(fts, query, title):
+    await _todo(fts, title)
+
+    assert await _ranked_titles(fts, query) == []
+
+
+async def test_decomposed_hangul_in_the_query_matches(fts):
+    import unicodedata
+
+    await _todo(fts, "연구실회의 준비")
+
+    assert await _ranked_titles(fts, unicodedata.normalize("NFD", "회의")) == ["연구실회의 준비"]
+
+
+async def test_an_event_hit_says_when_it_starts(fts):
+    from datetime import datetime, timezone
+
+    from models.event import Event
+
+    start = datetime(2027, 1, 4, 5, tzinfo=timezone.utc)
+    fts.add(Event(id="evt_mid", title="주간", location="연구실회의실", start_time=start))
+    await fts.commit()
+
+    hits, _total = await search_service.search(fts, "회의실에서")
+
+    assert [(hit.id, hit.preview) for hit in hits] == [("evt_mid", "연구실회의실")]
+    assert hits[0].model_dump(mode="json")["start_time"].startswith("2027-01-04T05:00:00")
+
+
 async def test_korean_prefixes_match_messages_and_events(fts):
     from datetime import datetime, timezone
 

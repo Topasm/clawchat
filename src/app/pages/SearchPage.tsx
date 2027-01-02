@@ -1,21 +1,32 @@
-import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '../stores/useAuthStore';
-import { useTodosQuery, useToggleTodoComplete } from '../hooks/queries';
+import { useSearchQuery, useTodosQuery, useToggleTodoComplete } from '../hooks/queries';
 import { cachedEvents } from '../hooks/queries/eventCache';
-import apiClient from '../services/apiClient';
 import TaskCard from '../components/shared/TaskCard';
-import EventCard from '../components/shared/EventCard';
 import EmptyState from '../components/shared/EmptyState';
 import { MagnifyingGlassIcon } from '../components/shared/Icons';
-import type { TodoResponse, EventResponse } from '../types/api';
+import type { TodoResponse } from '../types/api';
+import { formatDate } from '../utils/formatters';
 import { translateUi } from '../i18n';
 type ResultType = 'all' | 'tasks' | 'events';
-interface ServerResults {
-  tasks: TodoResponse[];
-  events: EventResponse[];
+interface EventResult {
+  id: string;
+  title: string;
+  startTime?: string | null;
+  /** Its description and place, when it has any. */
+  detail?: string;
 }
+interface SearchResults {
+  tasks: TodoResponse[];
+  events: EventResult[];
+}
+const SEARCH_TYPES: Record<ResultType, string> = {
+  all: 'todos,events',
+  tasks: 'todos',
+  events: 'events',
+};
 export default function SearchPage() {
   const navigate = useNavigate();
   const serverUrl = useAuthStore((s) => s.serverUrl);
@@ -24,51 +35,35 @@ export default function SearchPage() {
   const toggleMutation = useToggleTodoComplete();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<ResultType>('all');
-  const [serverResults, setServerResults] = useState<ServerResults | null>(null);
-  const [searching, setSearching] = useState(false);
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const q = query.toLowerCase().trim();
-  // Server search (debounced)
-  const doServerSearch = useCallback(
-    async (searchQuery: string) => {
-      if (!serverUrl || !searchQuery.trim()) {
-        setServerResults(null);
-        return;
-      }
-      setSearching(true);
-      try {
-        const types = filter === 'all' ? 'todos,events' : filter === 'tasks' ? 'todos' : filter;
-        const res = await apiClient.get('/search', { params: { q: searchQuery, types } });
-        const data = res.data;
-        setServerResults({
-          tasks: data.todos ?? [],
-          events: data.events ?? [],
-        });
-      } catch {
-        // Fall back to client-side search
-        setServerResults(null);
-      } finally {
-        setSearching(false);
-      }
-    },
-    [serverUrl, filter],
-  );
-  // Debounced server search on query change
+  // What the server is asked for: the query once typing pauses.
+  const [settledQuery, setSettledQuery] = useState('');
   useEffect(() => {
-    if (!serverUrl || !q) {
-      setServerResults(null);
-      return;
-    }
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => {
-      doServerSearch(q);
-    }, 300);
-    return () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
+    const timer = setTimeout(() => setSettledQuery(q), 300);
+    return () => clearTimeout(timer);
+  }, [q]);
+  const search = useSearchQuery(settledQuery, SEARCH_TYPES[filter], Boolean(serverUrl));
+  const searching = Boolean(serverUrl) && (settledQuery !== q || search.isLoading);
+  const serverResults = useMemo<SearchResults | null>(() => {
+    if (!serverUrl || !search.data) return null;
+    const tasksById = new Map(todos.map((todo) => [todo.id, todo]));
+    return {
+      tasks: search.data.flatMap((hit) => {
+        const task = hit.type === 'todo' ? tasksById.get(hit.id) : undefined;
+        return task ? [task] : [];
+      }),
+      events: search.data
+        .filter((hit) => hit.type === 'event')
+        .map((hit) => ({
+          id: hit.id,
+          title: hit.title ?? '',
+          startTime: hit.start_time,
+          detail: hit.preview === hit.title ? undefined : hit.preview,
+        })),
     };
-  }, [q, serverUrl, doServerSearch]);
+  }, [serverUrl, search.data, todos]);
   // Client-side search (used in demo mode or as fallback)
-  const clientResults = useMemo(() => {
+  const clientResults = useMemo<SearchResults>(() => {
     if (!q) return { tasks: [], events: [] };
     const tasks =
       filter === 'all' || filter === 'tasks'
@@ -88,7 +83,10 @@ export default function SearchPage() {
               e.location?.toLowerCase().includes(q),
           )
         : [];
-    return { tasks, events: evts };
+    return {
+      tasks,
+      events: evts.map((e) => ({ id: e.id, title: e.title, startTime: e.start_time })),
+    };
   }, [q, filter, todos, queryClient]);
   // Use server results when available, otherwise fall back to client-side
   const results = serverResults ?? clientResults;
@@ -184,11 +182,21 @@ export default function SearchPage() {
                 {results.events.length})
               </div>
               {results.events.map((event) => (
-                <EventCard
-                  key={event.id}
-                  event={event}
+                <div
+                  key={`${event.id}|${event.startTime ?? ''}`}
+                  className="cc-card cc-card--event"
                   onClick={() => navigate(`/events/${event.id}`)}
-                />
+                >
+                  <div className="cc-card__accent-bar" style={{ background: 'var(--cc-error)' }} />
+                  <div className="cc-card__body">
+                    <div className="cc-card__title">{event.title}</div>
+                    <div className="cc-card__time">
+                      {[event.startTime && formatDate(event.startTime), event.detail]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </div>
+                  </div>
+                </div>
               ))}
             </div>
           )}
