@@ -115,7 +115,7 @@ fun rememberClawToneColors(
 @Immutable
 internal data class ClawRowContainer(val color: Color, val shape: Shape)
 
-private val LocalClawRowContainer = compositionLocalOf<ClawRowContainer?> { null }
+internal val LocalClawRowContainer = compositionLocalOf<ClawRowContainer?> { null }
 
 @Composable
 internal fun clawRowContainer(): ClawRowContainer = LocalClawRowContainer.current

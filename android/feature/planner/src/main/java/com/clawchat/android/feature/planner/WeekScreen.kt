@@ -99,6 +99,23 @@ fun WeekScreen(
         if (result == SnackbarResult.ActionPerformed) viewModel.undoDelete(pending.token)
     }
 
+    // A completed task leaves this list, so the way back is offered here.
+    val completedMessage = stringResource(R.string.week_completed)
+    LaunchedEffect(state.completion?.token) {
+        val completion = state.completion ?: return@LaunchedEffect
+        val result = snackbarHostState.showSnackbar(
+            message = completedMessage,
+            actionLabel = undoLabel,
+            withDismissAction = true,
+            duration = SnackbarDuration.Short,
+        )
+        if (result == SnackbarResult.ActionPerformed) {
+            viewModel.undoComplete(completion.token)
+        } else {
+            viewModel.forgetCompletion(completion.token)
+        }
+    }
+
     RegisterPrimaryAction("week", stringResource(R.string.week_cd_capture_task)) { showCreateSheet = true }
 
     Scaffold(
@@ -128,7 +145,6 @@ fun WeekScreen(
                 locale = locale,
                 onToggle = viewModel::toggleComplete,
                 onDelete = viewModel::deleteTask,
-                onSetDueToday = viewModel::setDueToday,
                 onOpenTask = onOpenTask,
                 onCreate = { showCreateSheet = true },
                 padding = padding,
@@ -154,7 +170,6 @@ internal fun WeekContent(
     locale: java.util.Locale,
     onToggle: (String) -> Unit,
     onDelete: (String) -> Unit,
-    onSetDueToday: (String) -> Unit,
     onOpenTask: (String) -> Unit,
     onCreate: () -> Unit,
     padding: PaddingValues = PaddingValues(),
@@ -224,7 +239,6 @@ internal fun WeekContent(
                     tone = ClawTone.Error,
                     onToggle = onToggle,
                     onDelete = onDelete,
-                    onSetDueToday = onSetDueToday,
                     onOpen = onOpenTask,
                 )
             }
@@ -238,7 +252,6 @@ internal fun WeekContent(
                     tasks = tasks,
                     onToggle = onToggle,
                     onDelete = onDelete,
-                    onSetDueToday = onSetDueToday,
                     onOpen = onOpenTask,
                 )
             }
@@ -279,7 +292,6 @@ private fun WeekTaskSection(
     tone: ClawTone = ClawTone.Default,
     onToggle: (String) -> Unit,
     onDelete: (String) -> Unit,
-    onSetDueToday: (String) -> Unit,
     onOpen: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -291,7 +303,7 @@ private fun WeekTaskSection(
         ClawAnimatedRows(tasks, key = { it.id }) { task ->
             SwipeToDismissCard(
                 onDelete = { onDelete(task.id) },
-                onSetDueToday = { onSetDueToday(task.id) },
+                onToggleComplete = { onToggle(task.id) },
             ) {
                 WeekTaskRow(task = task, onToggle = { onToggle(task.id) }, onOpen = { onOpen(task.id) })
             }

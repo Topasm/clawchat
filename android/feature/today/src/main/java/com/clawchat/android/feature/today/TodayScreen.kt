@@ -135,7 +135,6 @@ fun TodayScreen(
         onRefresh = viewModel::refresh,
         onToggle = viewModel::toggleComplete,
         onDelete = viewModel::deleteTask,
-        onSetDueToday = viewModel::setDueToday,
         onQuickAdd = { showQuickAdd = true },
         onAnswerSuggestion = viewModel::answerSuggestion,
     )
@@ -169,7 +168,6 @@ internal fun TodayContent(
     onRefresh: () -> Unit,
     onToggle: (String) -> Unit,
     onDelete: (String) -> Unit,
-    onSetDueToday: (String) -> Unit,
     onQuickAdd: () -> Unit,
     agentLineOpen: Boolean = false,
     onNavigateToProgress: () -> Unit = {},
@@ -267,7 +265,6 @@ internal fun TodayContent(
                             tone = ClawTone.Error,
                             onToggle = onToggle,
                             onDelete = onDelete,
-                            onSetDueToday = onSetDueToday,
                             onOpen = onOpenTask,
                         )
                     }
@@ -282,7 +279,6 @@ internal fun TodayContent(
                             tone = ClawTone.Primary,
                             onToggle = onToggle,
                             onDelete = onDelete,
-                            onSetDueToday = onSetDueToday,
                             onOpen = onOpenTask,
                         )
                     }
@@ -563,7 +559,6 @@ private fun TodoSectionCard(
     tone: ClawTone,
     onToggle: (String) -> Unit,
     onDelete: (String) -> Unit,
-    onSetDueToday: (String) -> Unit,
     onOpen: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -582,7 +577,6 @@ private fun TodoSectionCard(
                 todo = todo,
                 onToggle = { onToggle(todo.id) },
                 onDelete = { onDelete(todo.id) },
-                onSetDueToday = { onSetDueToday(todo.id) },
                 onOpen = { onOpen(todo.id) },
             )
         }
@@ -594,10 +588,13 @@ private fun SwipeableTodoCard(
     todo: Todo,
     onToggle: () -> Unit,
     onDelete: () -> Unit,
-    onSetDueToday: () -> Unit,
     onOpen: () -> Unit,
 ) {
-    SwipeToDismissCard(onDelete = onDelete, onSetDueToday = onSetDueToday) {
+    SwipeToDismissCard(
+        onDelete = onDelete,
+        onToggleComplete = onToggle,
+        completed = todo.status == TaskStatus.COMPLETED,
+    ) {
         TodoRow(todo = todo, onToggle = onToggle, onOpen = onOpen)
     }
 }

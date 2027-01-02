@@ -322,33 +322,6 @@ class TodayViewModelTest {
     }
 
     @Test
-    fun `setDueToday moves overdue todo into today list`() = runTest {
-        coEvery { todayRepository.getToday() } returns ApiResult.Success(sampleTodayResponse)
-        coEvery { todoRepository.listTodos(any()) } returns
-            ApiResult.Success(PaginatedResponse(items = emptyList(), total = 0))
-        coEvery { todoRepository.updateTodo("2", any()) } returns
-            ApiResult.Success(sampleOverdueTodo.copy(dueDate = java.time.LocalDate.now().toString()))
-
-        viewModel = createViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        viewModel.setDueToday("2")
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        val updated = viewModel.uiState.value
-        assertEquals(0, updated.overdueTodos.size)
-        assertEquals(2, updated.todayTodos.size)
-        assertEquals("2", updated.todayTodos.last().id)
-
-        coVerify {
-            todoRepository.updateTodo(
-                "2",
-                TodoUpdate(dueDate = java.time.LocalDate.now().toString()),
-            )
-        }
-    }
-
-    @Test
     fun `calendar suggestions load with the day`() = runTest {
         coEvery { todayRepository.getToday() } returns ApiResult.Success(sampleTodayResponse)
         coEvery { todayRepository.getSuggestions() } returns ApiResult.Success(

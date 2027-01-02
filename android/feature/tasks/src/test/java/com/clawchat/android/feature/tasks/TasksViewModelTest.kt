@@ -447,27 +447,6 @@ class TasksViewModelTest {
     }
 
     @Test
-    fun `setDueToday sends current date update`() = runTest {
-        coEvery { todoRepository.listTodos(any()) } returns
-            ApiResult.Success(PaginatedResponse(items = sampleTodos, total = 2))
-        coEvery { todoRepository.updateTodo("1", any()) } returns
-            ApiResult.Success(sampleTodo.copy(dueDate = java.time.LocalDate.now().toString()))
-
-        viewModel = createViewModel()
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        viewModel.setDueToday("1")
-        testDispatcher.scheduler.advanceUntilIdle()
-
-        coVerify {
-            todoRepository.updateTodo(
-                "1",
-                TodoUpdate(dueDate = java.time.LocalDate.now().toString()),
-            )
-        }
-    }
-
-    @Test
     fun `deleteTask hides task until deletion is committed`() = runTest {
         coEvery { todoRepository.listTodos(any()) } returns
             ApiResult.Success(PaginatedResponse(items = sampleTodos, total = 2))
