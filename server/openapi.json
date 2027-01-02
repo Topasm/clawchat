@@ -10251,6 +10251,18 @@
             "title": "Rank",
             "type": "number"
           },
+          "start_time": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Time"
+          },
           "title": {
             "anyOf": [
               {
