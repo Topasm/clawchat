@@ -1,5 +1,6 @@
 package com.clawchat.android.feature.planner
 
+import com.clawchat.android.core.ui.ClawAnimatedRows
 import com.clawchat.android.core.ui.ClawCheckbox
 import com.clawchat.android.core.ui.ClawSnackbarHost
 import com.clawchat.android.core.ui.ClawMobileLayout
@@ -188,8 +189,8 @@ internal fun WeekContent(
         }
 
         range?.let {
-            item {
-                ClawSectionCard {
+            item(key = "range") {
+                ClawSectionCard(Modifier.animateItem()) {
                     Text(
                         text = "${it.start.format(rangeFormatter)} – ${it.endInclusive.format(rangeFormatter)}",
                         style = MaterialTheme.typography.titleMedium,
@@ -214,8 +215,9 @@ internal fun WeekContent(
         }
 
         if (state.overdue.isNotEmpty()) {
-            item {
+            item(key = "overdue") {
                 WeekTaskSection(
+                    modifier = Modifier.animateItem(),
                     title = stringResource(R.string.week_overdue_title),
                     subtitle = stringResource(R.string.week_overdue_subtitle),
                     tasks = state.overdue,
@@ -231,6 +233,7 @@ internal fun WeekContent(
         state.tasksByDate.toSortedMap().forEach { (date, tasks) ->
             item(key = date.toString()) {
                 WeekTaskSection(
+                    modifier = Modifier.animateItem(),
                     title = date.format(dayFormatter),
                     tasks = tasks,
                     onToggle = onToggle,
@@ -278,19 +281,19 @@ private fun WeekTaskSection(
     onDelete: (String) -> Unit,
     onSetDueToday: (String) -> Unit,
     onOpen: (String) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     ClawListSection(
+        modifier = modifier,
         tone = tone,
         header = { ClawSectionHeader(title = title, subtitle = subtitle, count = tasks.size) },
     ) {
-        Column {
-            tasks.forEach { task ->
-                SwipeToDismissCard(
-                    onDelete = { onDelete(task.id) },
-                    onSetDueToday = { onSetDueToday(task.id) },
-                ) {
-                    WeekTaskRow(task = task, onToggle = { onToggle(task.id) }, onOpen = { onOpen(task.id) })
-                }
+        ClawAnimatedRows(tasks, key = { it.id }) { task ->
+            SwipeToDismissCard(
+                onDelete = { onDelete(task.id) },
+                onSetDueToday = { onSetDueToday(task.id) },
+            ) {
+                WeekTaskRow(task = task, onToggle = { onToggle(task.id) }, onOpen = { onOpen(task.id) })
             }
         }
     }

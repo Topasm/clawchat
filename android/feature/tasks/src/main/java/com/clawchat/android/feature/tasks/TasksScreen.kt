@@ -5,6 +5,7 @@ import com.clawchat.android.core.ui.parseDueMoment
 import com.clawchat.android.core.ui.ClawDueInputChip
 import com.clawchat.android.core.ui.ClawDueChip
 import com.clawchat.android.core.ui.ClawCheckbox
+import com.clawchat.android.core.ui.animateCompletionAlpha
 import com.clawchat.android.core.ui.ClawSnackbarHost
 import com.clawchat.android.core.ui.ClawMobileLayout
 import com.clawchat.android.core.ui.plusContent
@@ -12,8 +13,6 @@ import com.clawchat.android.core.ui.ClawTopBar
 import android.os.Build
 import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,7 +66,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -582,11 +581,7 @@ private fun TaskRow(
         if (isCompleted) R.string.tasks_mark_incomplete else R.string.tasks_mark_complete,
         task.title,
     )
-    val completionAlpha by animateFloatAsState(
-        targetValue = if (isCompleted) 0.65f else 1f,
-        animationSpec = tween(durationMillis = 220),
-        label = "task_alpha",
-    )
+    val completionAlpha by animateCompletionAlpha(isCompleted)
 
     val tags = task.tags.orEmpty().filter(String::isNotBlank)
     // Synced items stay unmarked; only what has not reached a workspace is flagged.
@@ -598,7 +593,7 @@ private fun TaskRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .alpha(completionAlpha),
+                .graphicsLayer { alpha = completionAlpha },
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

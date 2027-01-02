@@ -1,7 +1,9 @@
 package com.clawchat.android.feature.today
 
 import com.clawchat.android.core.ui.ClawDueChip
+import com.clawchat.android.core.ui.ClawAnimatedRows
 import com.clawchat.android.core.ui.ClawCheckbox
+import com.clawchat.android.core.ui.animateCompletionAlpha
 import com.clawchat.android.core.ui.ClawSnackbarHost
 import com.clawchat.android.core.ui.ClawMobileLayout
 import com.clawchat.android.core.ui.plusContent
@@ -47,7 +49,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.pluralStringResource
@@ -231,13 +233,20 @@ internal fun TodayContent(
                 val needsYou = state.waitingCount + state.reviewCount + state.retryCount
                 if (showAgentFeatures && needsYou > 0) {
                     item(key = "needs-you") {
-                        NeedsYouCard(state.waitingCount, state.reviewCount, state.retryCount, onNavigateToProgress)
+                        NeedsYouCard(
+                            state.waitingCount,
+                            state.reviewCount,
+                            state.retryCount,
+                            onNavigateToProgress,
+                            Modifier.animateItem(),
+                        )
                     }
                 }
 
                 if (showAgentFeatures) {
-                    item {
+                    item(key = "agent-line") {
                         AgentLine(
+                            modifier = Modifier.animateItem(),
                             runCount = state.runCount,
                             briefing = state.briefing,
                             suggestions = state.suggestions,
@@ -250,8 +259,9 @@ internal fun TodayContent(
                 }
 
                 if (state.overdueTodos.isNotEmpty()) {
-                    item {
+                    item(key = "overdue") {
                         TodoSectionCard(
+                            modifier = Modifier.animateItem(),
                             title = stringResource(R.string.today_overdue_title),
                             todos = state.overdueTodos,
                             tone = ClawTone.Error,
@@ -264,8 +274,9 @@ internal fun TodayContent(
                 }
 
                 if (state.todayTodos.isNotEmpty()) {
-                    item {
+                    item(key = "today") {
                         TodoSectionCard(
+                            modifier = Modifier.animateItem(),
                             title = stringResource(R.string.today_focus_title),
                             todos = state.todayTodos,
                             tone = ClawTone.Primary,
@@ -278,8 +289,8 @@ internal fun TodayContent(
                 }
 
                 if (state.todayEvents.isNotEmpty()) {
-                    item {
-                        EventSectionCard(events = state.todayEvents)
+                    item(key = "events") {
+                        EventSectionCard(events = state.todayEvents, modifier = Modifier.animateItem())
                     }
                 }
 
@@ -319,6 +330,7 @@ internal fun TodayContent(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AgentLine(
+    modifier: Modifier = Modifier,
     runCount: Int,
     briefing: BriefingResponse?,
     suggestions: List<TodaySuggestion>,
@@ -330,7 +342,7 @@ private fun AgentLine(
     var open by rememberSaveable { mutableStateOf(initiallyOpen) }
     val openState = stringResource(if (open) R.string.today_agent_line_open else R.string.today_agent_line_closed)
     ClawSectionCard(
-        modifier = Modifier.semantics { stateDescription = openState },
+        modifier = modifier.semantics { stateDescription = openState },
         // Open, only its heading folds it: a near miss on "Add" must not.
         onClick = if (open) null else { { open = true } },
     ) {
@@ -379,13 +391,19 @@ private fun AgentLine(
 
 /** What only the user can move on: agents' questions and results, one tap from the list that answers them. */
 @Composable
-private fun NeedsYouCard(waitingCount: Int, reviewCount: Int, retryCount: Int, onClick: () -> Unit) {
+private fun NeedsYouCard(
+    waitingCount: Int,
+    reviewCount: Int,
+    retryCount: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val parts = listOfNotNull(
         waitingCount.takeIf { it > 0 }?.let { stringResource(R.string.today_needs_answer, it) },
         reviewCount.takeIf { it > 0 }?.let { stringResource(R.string.today_needs_review, it) },
         retryCount.takeIf { it > 0 }?.let { stringResource(R.string.today_needs_decision, it) },
     )
-    ClawSectionCard(tone = ClawTone.Warning, onClick = onClick) {
+    ClawSectionCard(modifier = modifier, tone = ClawTone.Warning, onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
@@ -547,8 +565,10 @@ private fun TodoSectionCard(
     onDelete: (String) -> Unit,
     onSetDueToday: (String) -> Unit,
     onOpen: (String) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     ClawListSection(
+        modifier = modifier,
         tone = tone,
         header = {
             ClawSectionHeader(
@@ -557,16 +577,14 @@ private fun TodoSectionCard(
             )
         },
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-            todos.forEach { todo ->
-                SwipeableTodoCard(
-                    todo = todo,
-                    onToggle = { onToggle(todo.id) },
-                    onDelete = { onDelete(todo.id) },
-                    onSetDueToday = { onSetDueToday(todo.id) },
-                    onOpen = { onOpen(todo.id) },
-                )
-            }
+        ClawAnimatedRows(todos, key = { it.id }) { todo ->
+            SwipeableTodoCard(
+                todo = todo,
+                onToggle = { onToggle(todo.id) },
+                onDelete = { onDelete(todo.id) },
+                onSetDueToday = { onSetDueToday(todo.id) },
+                onOpen = { onOpen(todo.id) },
+            )
         }
     }
 }
@@ -592,6 +610,7 @@ private fun TodoRow(
     onOpen: () -> Unit,
 ) {
     val isCompleted = todo.status == TaskStatus.COMPLETED
+    val rowAlpha by animateCompletionAlpha(isCompleted)
     val view = LocalView.current
     val checkboxDescription = stringResource(
         if (isCompleted) R.string.today_task_mark_incomplete else R.string.today_task_mark_complete,
@@ -602,9 +621,9 @@ private fun TodoRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .alpha(if (isCompleted) 0.65f else 1f),
-            verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                .graphicsLayer { alpha = rowAlpha },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             ClawCheckbox(
                 checked = isCompleted,
@@ -651,8 +670,9 @@ private fun TodoRow(
 }
 
 @Composable
-private fun EventSectionCard(events: List<Event>) {
+private fun EventSectionCard(events: List<Event>, modifier: Modifier = Modifier) {
     ClawListSection(
+        modifier = modifier,
         header = {
             ClawSectionHeader(
                 title = stringResource(R.string.today_calendar_title),
