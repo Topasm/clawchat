@@ -96,6 +96,7 @@ private fun SwipeBackground(
 fun SwipeToDismissCard(
     onDelete: () -> Unit,
     onSetDueToday: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     val view = LocalView.current
@@ -130,7 +131,7 @@ fun SwipeToDismissCard(
 
     val offset = swipeState.offset.takeUnless(Float::isNaN) ?: 0f
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(clawRowContainer().shape),
     ) {

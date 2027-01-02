@@ -8,6 +8,7 @@ import TaskStageIndicator from '../shared/TaskStageIndicator';
 import { describeTaskStage, getTaskStage, isRunExecuting } from '../../utils/taskStage';
 import type { TaskStageState } from '../../utils/taskStage';
 import { isWaitingOnPrerequisite } from '../../hooks/useTaskFilters';
+import { measureLeavingRow } from '../../hooks/useLeavingRows';
 /** A prerequisite with one of these on it is in progress, not merely waited on. */
 
 interface TaskListViewProps {
@@ -23,6 +24,8 @@ interface TaskListViewProps {
   noteByTaskId?: Map<string, string>;
   /** The task open in the pane beside the list; its row stays raised. */
   selectedTaskId?: string | null;
+  /** Rows whose task was just settled: they fold away in place. */
+  leavingIds?: ReadonlySet<string>;
 }
 
 /**
@@ -75,6 +78,7 @@ export default function TaskListView({
   telemetryByTaskId,
   noteByTaskId,
   selectedTaskId,
+  leavingIds,
 }: TaskListViewProps) {
   const todoById = new Map(todos.map((todo) => [todo.id, todo]));
   const titleById = new Map(allTodos.map((todo) => [todo.id, todo.title]));
@@ -122,10 +126,12 @@ export default function TaskListView({
         );
         const note = noteByTaskId?.get(todo.id);
         const open = () => onOpenTask(todo.id);
+        const leaving = leavingIds?.has(todo.id) ?? false;
         return (
           <div
             key={todo.id}
-            className={`cc-task-row cc-task-row--${state.stage}${done ? ' cc-task-row--done' : ''}${todo.id === selectedTaskId ? ' cc-task-row--selected' : ''}`}
+            ref={leaving ? measureLeavingRow : undefined}
+            className={`cc-task-row cc-task-row--${state.stage}${done ? ' cc-task-row--done' : ''}${todo.id === selectedTaskId ? ' cc-task-row--selected' : ''}${leaving ? ' cc-row-leaving' : ''}`}
             role="listitem"
             aria-current={todo.id === selectedTaskId ? 'true' : undefined}
             style={depth > 0 ? { marginLeft: depth * 22 } : undefined}

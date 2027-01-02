@@ -4,6 +4,7 @@ import type { TodoResponse } from '../../types/api';
 import { useTaskRelationshipsQuery } from '../../hooks/queries';
 import { getDependsOnCountBySource } from '../../utils/taskRelationships';
 import { isWaitingOnPrerequisite } from '../../hooks/useTaskFilters';
+import { measureLeavingRow } from '../../hooks/useLeavingRows';
 import WaitingOnLine from './WaitingOnLine';
 import Checkbox from './Checkbox';
 import Badge from './Badge';
@@ -31,6 +32,8 @@ interface TaskCardProps {
   isCompletedOverride?: boolean;
   /** Open in the pane beside the list; the row stays raised. */
   selected?: boolean;
+  /** Just settled: the row folds away in place. */
+  leaving?: boolean;
 }
 export default function TaskCard({
   task,
@@ -42,6 +45,7 @@ export default function TaskCard({
   subTaskCount,
   isCompletedOverride,
   selected = false,
+  leaving = false,
 }: TaskCardProps) {
   const navigate = useNavigate();
   const isCompleted = isCompletedOverride ?? task.status === 'completed';
@@ -99,7 +103,8 @@ export default function TaskCard({
   return (
     <>
       <div
-        className={`cc-card cc-card--task${className ? ' ' + className : ''}${isSubTask ? ' cc-kanban__card--subtask' : ''}${selected ? ' cc-card--selected' : ''}`}
+        ref={leaving ? measureLeavingRow : undefined}
+        className={`cc-card cc-card--task${className ? ' ' + className : ''}${isSubTask ? ' cc-kanban__card--subtask' : ''}${selected ? ' cc-card--selected' : ''}${leaving ? ' cc-row-leaving' : ''}`}
         aria-current={selected ? 'true' : undefined}
         onClick={onClick}
         onContextMenu={handleContextMenu}

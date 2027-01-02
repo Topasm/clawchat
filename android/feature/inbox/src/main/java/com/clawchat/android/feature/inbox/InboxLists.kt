@@ -107,10 +107,11 @@ internal fun InboxLists(
     ) {
         if (state.routings.isNotEmpty()) {
             item(key = "organized") {
-                InboxSectionTitle(stringResource(R.string.inbox_organized_title), state.routings.size)
+                InboxSectionTitle(stringResource(R.string.inbox_organized_title), state.routings.size, Modifier.animateItem())
             }
             items(state.routings, key = { "routing:${it.id}" }) { routing ->
                 InboxRoutingRow(
+                    modifier = Modifier.animateItem(),
                     routing = routing,
                     detail = routingDetail(routing, state, locale),
                     busy = state.busy,
@@ -128,7 +129,7 @@ internal fun InboxLists(
                 InboxSectionTitle(
                     stringResource(R.string.inbox_review_title),
                     state.captures.size,
-                    Modifier.padding(top = if (state.routings.isEmpty()) 0.dp else 16.dp),
+                    Modifier.animateItem().padding(top = if (state.routings.isEmpty()) 0.dp else 16.dp),
                 ) {
                     if (selection.isNotEmpty()) {
                         TextButton(onClick = { onAction(InboxAction.SelectAll) }) {
@@ -141,18 +142,19 @@ internal fun InboxLists(
                 }
             }
             if (selection.isNotEmpty()) item(key = "selection") {
-                InboxSelectionBar(selection.size, state.busy, onAction)
+                InboxSelectionBar(selection.size, state.busy, onAction, Modifier.animateItem())
             }
             if (state.captures.isEmpty()) item(key = "nothing") {
                 Text(
                     stringResource(R.string.inbox_nothing_to_check),
-                    modifier = Modifier.padding(vertical = 12.dp),
+                    modifier = Modifier.animateItem().padding(vertical = 12.dp),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             items(state.captures, key = { "capture:${it.id}" }) { todo ->
                 InboxCaptureRow(
+                    modifier = Modifier.animateItem(),
                     todo = todo,
                     selecting = selection.isNotEmpty(),
                     selected = todo.id in selection,
@@ -167,6 +169,7 @@ internal fun InboxLists(
         }
         if (state.isEmpty) item(key = "empty") {
             ClawEmptyState(
+                modifier = Modifier.animateItem(),
                 title = stringResource(R.string.inbox_empty_title),
                 description = stringResource(R.string.inbox_empty_description),
                 icon = {
@@ -176,10 +179,10 @@ internal fun InboxLists(
         }
         if (state.snapshot.candidates.isNotEmpty()) {
             item(key = "candidates") {
-                InboxSectionTitle(stringResource(R.string.inbox_candidates_title), null, Modifier.padding(top = 16.dp))
+                InboxSectionTitle(stringResource(R.string.inbox_candidates_title), null, Modifier.animateItem().padding(top = 16.dp))
             }
             items(state.snapshot.candidates, key = { "candidate:${it.sourceName}:${it.folder}" }) { candidate ->
-                InboxCandidateRow(candidate, state.busy) { onAction(InboxAction.Import(candidate)) }
+                InboxCandidateRow(candidate, state.busy, Modifier.animateItem()) { onAction(InboxAction.Import(candidate)) }
             }
         }
     }
@@ -228,8 +231,9 @@ private fun InboxRoutingRow(
     onChoose: () -> Unit,
     onUndo: () -> Unit,
     onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    ClawListItemSurface(onClick = onOpen) {
+    ClawListItemSurface(modifier = modifier, onClick = onOpen) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -354,9 +358,14 @@ private fun InboxDestinationItem(label: String, current: Boolean, onClick: () ->
 }
 
 @Composable
-private fun InboxSelectionBar(count: Int, busy: Boolean, onAction: (InboxAction) -> Unit) {
+private fun InboxSelectionBar(
+    count: Int,
+    busy: Boolean,
+    onAction: (InboxAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     FlowRow(
-        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+        modifier = modifier.fillMaxWidth().padding(bottom = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
@@ -382,9 +391,10 @@ private fun InboxCaptureRow(
     busy: Boolean,
     onAction: (InboxAction) -> Unit,
     onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val toggle = { onAction(InboxAction.ToggleSelected(todo.id)) }
-    SwipeToDismissCard(onDelete = { onAction(InboxAction.Delete(todo.id)) }) {
+    SwipeToDismissCard(modifier = modifier, onDelete = { onAction(InboxAction.Delete(todo.id)) }) {
         ClawListItemSurface(
             modifier = if (selecting) Modifier.semantics { this.selected = selected } else Modifier,
             onClick = if (selecting) {
@@ -435,8 +445,13 @@ private fun InboxCaptureRow(
 }
 
 @Composable
-private fun InboxCandidateRow(candidate: ProjectFolderCandidate, busy: Boolean, onImport: () -> Unit) {
-    ClawListItemSurface {
+private fun InboxCandidateRow(
+    candidate: ProjectFolderCandidate,
+    busy: Boolean,
+    modifier: Modifier = Modifier,
+    onImport: () -> Unit,
+) {
+    ClawListItemSurface(modifier = modifier) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(candidate.name, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)

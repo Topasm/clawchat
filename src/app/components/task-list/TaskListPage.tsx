@@ -7,6 +7,7 @@ import {
 } from '../../hooks/queries';
 import useProjectRootIds from '../../hooks/useProjectRootIds';
 import useTaskFilters from '../../hooks/useTaskFilters';
+import useLeavingRows from '../../hooks/useLeavingRows';
 import { useOpenTask, useSelectedTaskId } from '../../hooks/useTaskPane';
 import useNeedsYou from '../../hooks/useNeedsYou';
 import { useTaskPaneListStore } from '../../stores/useTaskPaneListStore';
@@ -74,7 +75,8 @@ export default function TaskListPage({ statusFilter, onStatusFilterChange }: Tas
     () => taskTodos.filter((todo) => matchesTasksStatusFilter(todo.status, statusFilter)),
     [statusFilter, taskTodos],
   );
-  const filteredTodos = useTaskFilters(scopedTodos, filters);
+  const { rows, leavingIds } = useLeavingRows(scopedTodos, todos);
+  const filteredTodos = useTaskFilters(rows, filters);
   const toggleTodo = useToggleTodoComplete();
   const { requestStatusChange, confirmationDialog } = useExperimentCompletionGate();
   const { taskIds: needsYouIds, runs } = useNeedsYou();
@@ -101,9 +103,10 @@ export default function TaskListPage({ statusFilter, onStatusFilterChange }: Tas
     setPaneList(
       sections
         .filter((section) => !section.label || !closed.has(section.id))
-        .flatMap((section) => section.todos.map((todo) => todo.id)),
+        .flatMap((section) => section.todos.map((todo) => todo.id))
+        .filter((id) => !leavingIds.has(id)),
     );
-  }, [closed, sections, setPaneList]);
+  }, [closed, leavingIds, sections, setPaneList]);
   useEffect(() => () => setPaneList([]), [setPaneList]);
   const toggleSection = (id: string) =>
     setClosed((current) => {
@@ -144,7 +147,9 @@ export default function TaskListPage({ statusFilter, onStatusFilterChange }: Tas
                   onClick={() => toggleSection(section.id)}
                 >
                   {section.label}
-                  <span className="cc-task-section__count">{section.todos.length}</span>
+                  <span className="cc-task-section__count">
+                    {section.todos.filter((todo) => !leavingIds.has(todo.id)).length}
+                  </span>
                   <ChevronRightIcon
                     size={14}
                     className={`cc-section__chevron${open ? ' cc-section__chevron--open' : ''}`}
@@ -160,6 +165,7 @@ export default function TaskListPage({ statusFilter, onStatusFilterChange }: Tas
                 telemetryByTaskId={telemetryByTaskId}
                 noteByTaskId={noteByTaskId}
                 selectedTaskId={selectedTaskId}
+                leavingIds={leavingIds}
                 onOpenTask={openTask}
                 onToggleTask={handleToggleTask}
               />
