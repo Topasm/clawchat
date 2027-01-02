@@ -1,13 +1,41 @@
 import json as _json
+from datetime import datetime, timezone
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, model_validator
-from schemas._utc import UtcDatetime
+from pydantic import AfterValidator, BaseModel, Field, model_validator
+from schemas._utc import UtcDatetime, as_utc
+
+# SQLite drops an offset when it stores a datetime, so a request's own time is
+# brought to UTC before it is saved.
+StoredDatetime = Annotated[
+    datetime, AfterValidator(lambda value: as_utc(value).astimezone(timezone.utc))
+]
 
 
 class CreateConversationRequest(BaseModel):
     title: str = ""
     project_id: str | None = None
     project_todo_id: str | None = None
+
+
+class ImportedMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str
+    created_at: StoredDatetime
+
+
+class ImportConversationRequest(BaseModel):
+    """One conversation from a settings backup, with what was said in it."""
+
+    title: str = ""
+    project_id: str | None = None
+    project_todo_id: str | None = None
+    # True for the chat a project or task keeps as its own thread. It takes that
+    # place again only where no such thread exists yet.
+    is_main_thread: bool = False
+    created_at: StoredDatetime | None = None
+    updated_at: StoredDatetime | None = None
+    messages: list[ImportedMessage] = []
 
 
 class ConversationResponse(BaseModel):
