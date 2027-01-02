@@ -2,7 +2,10 @@ package com.clawchat.android.core.ui.icons
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
@@ -11,6 +14,30 @@ import androidx.compose.ui.unit.dp
  * Avoids pulling in the full extended library (~10+ MB) for a handful of icons.
  */
 object ClawIcons {
+
+    val Terminal: ImageVector by lazy { strokes("Terminal", "M5 17l5-5-5-5", "M13 18h6") }
+
+    val Computer: ImageVector by lazy {
+        strokes(
+            "Computer",
+            "M6 5h12a1.5 1.5 0 0 1 1.5 1.5V15h-15V6.5a1.5 1.5 0 0 1 1.5-1.5z",
+            "M2.5 19h19",
+        )
+    }
+
+    /** Round-ended 2-unit lines on the 24-unit grid, like the menu's icons. */
+    private fun strokes(name: String, vararg paths: String): ImageVector =
+        ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
+            paths.forEach { path ->
+                addPath(
+                    pathData = addPathNodes(path),
+                    stroke = SolidColor(Color.Black),
+                    strokeLineWidth = 2f,
+                    strokeLineCap = StrokeCap.Round,
+                    strokeLineJoin = StrokeJoin.Round,
+                )
+            }
+        }.build()
 
     val Folder: ImageVector by lazy {
         ImageVector.Builder(

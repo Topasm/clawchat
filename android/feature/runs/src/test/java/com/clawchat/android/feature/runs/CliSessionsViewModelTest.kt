@@ -64,6 +64,17 @@ class CliSessionsViewModelTest {
         assertTrue(model.state.value.listing!!.sessions.isEmpty())
     }
 
+    @Test fun `CLI sessions switched off on the server is not an error`() = runTest(dispatcher) {
+        coEvery { api.list(any()) } returns ApiResult.Error("off", code = 403, serverCode = "CLI_SESSIONS_DISABLED")
+        val model = CliSessionsViewModel(api, store)
+        advanceUntilIdle()
+        assertFalse(model.state.value.listError)
+        coEvery { api.list(any()) } returns ApiResult.Error("down", code = 502)
+        model.refresh()
+        advanceUntilIdle()
+        assertTrue(model.state.value.listError)
+    }
+
     @Test fun `duplicate taps do not send the same control twice`() = runTest(dispatcher) {
         val pending = CompletableDeferred<CliSessionActionResult>()
         coEvery { api.act(any(), any(), any(), any()) } coAnswers { ApiResult.Success(pending.await()) }

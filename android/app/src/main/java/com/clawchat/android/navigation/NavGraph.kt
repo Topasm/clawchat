@@ -1,6 +1,8 @@
 package com.clawchat.android.navigation
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -37,6 +39,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
+import androidx.navigation.compose.DefaultNavTransitions
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -72,6 +75,7 @@ import com.clawchat.android.feature.planner.PlannerScreen
 import com.clawchat.android.feature.progress.ProgressScreen
 import com.clawchat.android.feature.review.ReviewInboxScreen
 import com.clawchat.android.feature.runs.AgentRunsScreen
+import com.clawchat.android.feature.runs.SessionsScreen
 import com.clawchat.android.feature.search.SearchScreen
 import com.clawchat.android.feature.settings.SettingsScreen
 import com.clawchat.android.feature.tasks.ProjectPlanScreen
@@ -127,6 +131,7 @@ fun ClawChatNavGraph(
         onDeepLinkHandled()
     }
 
+    val pullDownBack = rememberPullDownBack()
     val scope = rememberCoroutineScope()
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     // Owned here, not by the drawer, so the menu button can say that something waits.
@@ -207,6 +212,7 @@ fun ClawChatNavGraph(
                 onOpenSchedule = { closeMenuThen { openPlanner(PlannerPage.MONTH) } },
                 onOpenTasks = { closeMenuThen { openPlace(NavRoute.Tasks.route) } },
                 onOpenProgress = { closeMenuThen { openPlace(NavRoute.Progress.route) } },
+                onOpenSessions = { closeMenuThen { open(NavRoute.Sessions.route) } },
                 onOpenProject = { id -> closeMenuThen { openPlace(NavRoute.Projects.forProject(id)) } },
                 onOpenAllProjects = { closeMenuThen { openPlace(NavRoute.Projects.route) } },
                 onOpenChat = { closeMenuThen { openPlace(NavRoute.Chat.route) } },
@@ -222,10 +228,31 @@ fun ClawChatNavGraph(
             navController = navController,
             startDestination = startDestination,
             modifier = Modifier.fillMaxSize(),
-            enterTransition = { ClawMotion.navEnter() },
-            exitTransition = { ClawMotion.navExit() },
-            popEnterTransition = { ClawMotion.navPopEnter() },
-            popExitTransition = { ClawMotion.navPopExit() },
+            // The screen under a pull-down page stays as it is while the page comes and goes.
+            enterTransition = { if (targetState.closesByPullDown) ClawMotion.pageEnter() else ClawMotion.navEnter() },
+            exitTransition = {
+                if (targetState.closesByPullDown) ExitTransition.KeepUntilTransitionsFinished else ClawMotion.navExit()
+            },
+            popEnterTransition = {
+                if (initialState.closesByPullDown) EnterTransition.None else ClawMotion.navPopEnter()
+            },
+            popExitTransition = {
+                if (initialState.closesByPullDown) ClawMotion.pageExit() else ClawMotion.navPopExit()
+            },
+            predictivePopEnterTransition = { edge ->
+                if (pullDownBack.isPulling) {
+                    EnterTransition.None
+                } else {
+                    DefaultNavTransitions.predictivePopEnterTransition(this, edge)
+                }
+            },
+            predictivePopExitTransition = { edge ->
+                if (pullDownBack.isPulling) {
+                    ExitTransition.KeepUntilTransitionsFinished
+                } else {
+                    DefaultNavTransitions.predictivePopExitTransition(this, edge)
+                }
+            },
         ) {
             composable(NavRoute.Onboarding.route) {
                 val toToday = {
@@ -249,22 +276,24 @@ fun ClawChatNavGraph(
                 )
             }
             composable(NavRoute.Search.route) {
-                SearchScreen(
-                    availableTypes = if (workspaceMode == WorkspaceMode.LOCAL) {
-                        listOf(SearchType.Tasks, SearchType.Events)
-                    } else {
-                        SearchType.entries
-                    },
-                    onBack = { navController.popBackStack() },
-                    onOpenHit = { hit ->
-                        searchHitRoute(hit.type, hit.id, hit.conversationId)?.let { route ->
-                            if (!NavigationCapabilities.canOpen(workspaceMode, route)) return@let
-                            if (route == NavRoute.Calendar.route) plannerPage = PlannerPage.MONTH
-                            // Pushed on top of Search, so Back returns to the results.
-                            navController.navigate(route) { launchSingleTop = true }
-                        }
-                    },
-                )
+                PullDownDestination(pullDownBack) {
+                    SearchScreen(
+                        availableTypes = if (workspaceMode == WorkspaceMode.LOCAL) {
+                            listOf(SearchType.Tasks, SearchType.Events)
+                        } else {
+                            SearchType.entries
+                        },
+                        onBack = { navController.popBackStack() },
+                        onOpenHit = { hit ->
+                            searchHitRoute(hit.type, hit.id, hit.conversationId)?.let { route ->
+                                if (!NavigationCapabilities.canOpen(workspaceMode, route)) return@let
+                                if (route == NavRoute.Calendar.route) plannerPage = PlannerPage.MONTH
+                                // Pushed on top of Search, so Back returns to the results.
+                                navController.navigate(route) { launchSingleTop = true }
+                            }
+                        },
+                    )
+                }
             }
             composable(NavRoute.Calendar.route) {
                 PlannerScreen(
@@ -316,12 +345,41 @@ fun ClawChatNavGraph(
                     )
                 }
             }
-            composable(NavRoute.Devices.route) {
-                ServerOnlyDestination(
-                    workspaceMode = workspaceMode,
-                    onConnectWorkspace = openConnectionSetup,
-                ) {
-                    DevicesScreen(onBack = { navController.popBackStack() })
+            composable(
+                route = NavRoute.Devices.routePattern,
+                arguments = listOf(
+                    navArgument(NavRoute.Devices.ARG_HOST_ID) {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    },
+                ),
+            ) { entry ->
+                PullDownDestination(pullDownBack) {
+                    ServerOnlyDestination(
+                        workspaceMode = workspaceMode,
+                        onConnectWorkspace = openConnectionSetup,
+                    ) {
+                        DevicesScreen(
+                            onBack = { navController.popBackStack() },
+                            initialHostId = entry.arguments?.getString(NavRoute.Devices.ARG_HOST_ID),
+                        )
+                    }
+                }
+            }
+            composable(NavRoute.Sessions.route) {
+                PullDownDestination(pullDownBack) {
+                    ServerOnlyDestination(
+                        workspaceMode = workspaceMode,
+                        onConnectWorkspace = openConnectionSetup,
+                    ) {
+                        SessionsScreen(
+                            onClose = { navController.popBackStack() },
+                            onOpenRun = openRun,
+                            onOpenReview = { runId -> navController.navigate(NavRoute.Review.forRun(runId)) },
+                            onOpenComputer = { hostId -> navController.navigate(NavRoute.Devices.forHost(hostId)) },
+                        )
+                    }
                 }
             }
             composable(NavRoute.Progress.route) {
@@ -452,17 +510,19 @@ fun ClawChatNavGraph(
                 }
             }
             composable(NavRoute.Settings.route) {
-                SettingsScreen(
-                    onBack = { navController.popBackStack() },
-                    onLoggedOut = {
-                        navController.navigate(NavRoute.Onboarding.route) {
-                            popUpTo(0) { inclusive = true }
-                        }
-                    },
-                    onSetupServer = openConnectionSetup,
-                    onOpenDevices = { open(NavRoute.Devices.route) },
-                    pushStatus = pushStatus,
-                )
+                PullDownDestination(pullDownBack) {
+                    SettingsScreen(
+                        onBack = { navController.popBackStack() },
+                        onLoggedOut = {
+                            navController.navigate(NavRoute.Onboarding.route) {
+                                popUpTo(0) { inclusive = true }
+                            }
+                        },
+                        onSetupServer = openConnectionSetup,
+                        onOpenDevices = { open(NavRoute.Devices.route) },
+                        pushStatus = pushStatus,
+                    )
+                }
             }
         }
         AnimatedVisibility(

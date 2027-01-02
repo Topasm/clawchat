@@ -27,6 +27,8 @@ data class CliSessionsState(
     val detailLoading: Boolean = false,
     val busy: Boolean = false,
     val error: Boolean = false,
+    /** The listing itself failed, rather than one session's detail or action. */
+    val listError: Boolean = false,
     val accepted: Boolean = false,
 ) {
     /**
@@ -82,8 +84,12 @@ class CliSessionsViewModel @Inject constructor(
             if (expected != generation) return@launch
             mutable.update {
                 when (result) {
-                    is ApiResult.Success -> it.copy(listing = result.data, loading = false, error = false)
-                    else -> it.copy(loading = false, error = true)
+                    is ApiResult.Success ->
+                        it.copy(listing = result.data, loading = false, error = false, listError = false)
+                    // Switched off on the server: there is nothing to list and nothing to fix here.
+                    is ApiResult.Error if result.serverCode == "CLI_SESSIONS_DISABLED" ->
+                        it.copy(listing = null, loading = false, error = false, listError = false)
+                    else -> it.copy(loading = false, error = true, listError = true)
                 }
             }
             mutable.value.selected?.let { if (detailJob?.isActive != true) loadDetail(it) }

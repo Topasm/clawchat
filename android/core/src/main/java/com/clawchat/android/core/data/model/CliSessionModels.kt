@@ -11,6 +11,8 @@ data class CliSession(
     val cwd: String = "",
     val status: String,
     val kind: String,
+    /** Epoch seconds: the last change for Codex, the start for Claude. */
+    @SerialName("updated_at") val updatedAt: Double? = null,
     @SerialName("waiting_for") val waitingFor: String? = null,
     @SerialName("can_send") val canSend: Boolean = false,
     @SerialName("can_stop") val canStop: Boolean = false,
