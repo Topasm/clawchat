@@ -65,7 +65,6 @@ data class TodayPendingDeletion(val token: Long, val todoId: String)
 sealed interface TodayAction {
     data class ToggleComplete(val todoId: String) : TodayAction
     data class Delete(val todoId: String) : TodayAction
-    data class SetDueToday(val todoId: String) : TodayAction
     data class Create(val input: TodoCreate) : TodayAction
     /** [answer] is accept, dismiss, or undo. */
     data class AnswerSuggestion(val id: String, val answer: String) : TodayAction
@@ -111,7 +110,6 @@ class TodayViewModel @Inject constructor(
         when (action) {
             is TodayAction.ToggleComplete -> doToggleComplete(action.todoId)
             is TodayAction.Delete -> doDelete(action.todoId)
-            is TodayAction.SetDueToday -> doSetDueToday(action.todoId)
             is TodayAction.Create -> doCreateTask(action.input)
             is TodayAction.AnswerSuggestion -> doAnswerSuggestion(action.id, action.answer)
             is TodayAction.Refresh -> doRefresh()
@@ -126,7 +124,6 @@ class TodayViewModel @Inject constructor(
     }
     fun toggleComplete(todoId: String) = onAction(TodayAction.ToggleComplete(todoId))
     fun deleteTask(todoId: String) = onAction(TodayAction.Delete(todoId))
-    fun setDueToday(todoId: String) = onAction(TodayAction.SetDueToday(todoId))
     fun createTask(input: TodoCreate) = onAction(TodayAction.Create(input))
     fun answerSuggestion(id: String, answer: String) = onAction(TodayAction.AnswerSuggestion(id, answer))
 
@@ -258,44 +255,6 @@ class TodayViewModel @Inject constructor(
                     doRefresh()
                 }
                 is ApiResult.Loading -> Unit
-            }
-        }
-    }
-
-    private fun doSetDueToday(todoId: String) {
-        viewModelScope.launch {
-            val today = java.time.LocalDate.now().toString()
-            val originalState = _uiState.value
-            try {
-                _uiState.optimistic(
-                    update = { state ->
-                        val movedItem = state.overdueTodos.find { it.id == todoId }
-                        if (movedItem != null) {
-                            val updated = movedItem.copy(dueDate = today)
-                            state.copy(
-                                todayTodos = state.todayTodos + updated,
-                                overdueTodos = state.overdueTodos.filter { it.id != todoId },
-                            )
-                        } else {
-                            state.copy(
-                                todayTodos = state.todayTodos.map {
-                                    if (it.id == todoId) it.copy(dueDate = today) else it
-                                },
-                            )
-                        }
-                    },
-                    rollback = { _ ->
-                        originalState.copy(
-                            todayTodos = originalState.todayTodos,
-                            overdueTodos = originalState.overdueTodos,
-                        )
-                    },
-                ) {
-                    val result = todoRepository.updateTodo(todoId, TodoUpdate(dueDate = today))
-                    if (result is ApiResult.Error) throw Exception(result.message)
-                }
-            } catch (e: Exception) {
-                Log.w(TAG, "Optimistic update failed", e)
             }
         }
     }

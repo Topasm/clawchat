@@ -122,7 +122,6 @@ class TodayScreenshotTest {
                         onRefresh = {},
                         onToggle = {},
                         onDelete = {},
-                        onSetDueToday = {},
                         onQuickAdd = {},
                         agentLineOpen = agentLineOpen,
                     )

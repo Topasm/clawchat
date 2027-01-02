@@ -35,10 +35,14 @@ data class WeekUiState(
     val isOffline: Boolean = false,
     val error: String? = null,
     val pendingDeletion: WeekPendingDeletion? = null,
+    val completion: WeekCompletion? = null,
 )
 
 /** A row swiped away and not yet deleted on the server. */
 data class WeekPendingDeletion(val token: Long, val todoId: String)
+
+/** The task completed last, as it was before, while its undo is on offer. */
+data class WeekCompletion(val token: Long, val before: Todo)
 
 @HiltViewModel
 class WeekViewModel @Inject constructor(
@@ -71,12 +75,21 @@ class WeekViewModel @Inject constructor(
 
     fun toggleComplete(todoId: String) {
         val todo = findTask(todoId) ?: return
-        mutate(todoId, TodoUpdate(status = TaskStatus.COMPLETED))
+        mutate(todoId, TodoUpdate(status = TaskStatus.COMPLETED)) {
+            _uiState.update { it.copy(completion = WeekCompletion(token = ++completionToken, before = todo)) }
+        }
     }
 
-    fun setDueToday(todoId: String) {
-        if (findTask(todoId) == null) return
-        mutate(todoId, TodoUpdate(dueDate = LocalDate.now().toString()))
+    private var completionToken = 0L
+
+    fun undoComplete(token: Long) {
+        val completion = _uiState.value.completion?.takeIf { it.token == token } ?: return
+        forgetCompletion(token)
+        mutate(completion.before.id, TodoUpdate(status = completion.before.status))
+    }
+
+    fun forgetCompletion(token: Long) {
+        _uiState.update { if (it.completion?.token == token) it.copy(completion = null) else it }
     }
 
     fun deleteTask(todoId: String) {
@@ -225,12 +238,13 @@ class WeekViewModel @Inject constructor(
         return ApiResult.Success(collected)
     }
 
-    private fun mutate(todoId: String, update: TodoUpdate) {
+    private fun mutate(todoId: String, update: TodoUpdate, onSuccess: () -> Unit = {}) {
         viewModelScope.launch {
             when (val result = todoRepository.updateTodo(todoId, update)) {
                 is ApiResult.Success -> {
                     val range = _uiState.value.range ?: return@launch
                     applySnapshot(currentTasks().filterNot { it.id == todoId } + result.data, range)
+                    onSuccess()
                 }
                 is ApiResult.Error -> _uiState.update { it.copy(error = result.message) }
                 is ApiResult.Loading -> Unit

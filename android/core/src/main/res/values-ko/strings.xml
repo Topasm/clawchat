@@ -2,6 +2,8 @@
 <resources>
     <string name="common_cancel">취소</string>
     <string name="common_ok">확인</string>
+    <string name="common_swipe_complete">완료로 표시</string>
+    <string name="common_swipe_reopen">미완료로 표시</string>
     <string name="common_swipe_delete">삭제</string>
     <string name="navigation_open_menu">메뉴 열기</string>
     <string name="navigation_open_menu_news">메뉴 열기, 확인할 일 있음</string>
@@ -27,7 +29,6 @@
     <string name="due_overdue">기한 지남</string>
     <string name="task_add_due_date">마감일 추가</string>
     <string name="task_create_action">만들기</string>
-    <string name="task_swipe_due_today">오늘 마감으로 설정</string>
 
     <string name="reminder_none">알림 없음</string>
     <string name="reminder_5_minutes_before">5분 전</string>

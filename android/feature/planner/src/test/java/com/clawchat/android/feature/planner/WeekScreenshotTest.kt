@@ -81,7 +81,6 @@ class WeekScreenshotTest {
                 locale = locale,
                 onToggle = {},
                 onDelete = {},
-                onSetDueToday = {},
                 onOpenTask = {},
                 onCreate = {},
             )

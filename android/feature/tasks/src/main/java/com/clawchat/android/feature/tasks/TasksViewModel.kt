@@ -199,7 +199,6 @@ class TasksViewModel @Inject constructor(
     fun createTask(input: TodoCreate) = onAction(TasksAction.Create(input))
     fun updateTask(id: String, update: TodoUpdate) = onAction(TasksAction.Update(id, update))
     fun deleteTask(id: String) = onAction(TasksAction.Delete(id))
-    fun setDueToday(id: String) = updateTask(id, TodoUpdate(dueDate = java.time.LocalDate.now().toString()))
     fun setTaskStatus(id: String, status: TaskStatus) = doSetTaskStatus(id, status)
     fun completeExperiment(todoId: String, verdictRecorded: Boolean) =
         doSetTaskStatus(todoId, TaskStatus.COMPLETED, recordMissingVerdict = !verdictRecorded)

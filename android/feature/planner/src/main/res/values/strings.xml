@@ -16,6 +16,7 @@
     <string name="week_recurring">Recurring</string>
     <string name="week_mark_complete">Mark %1$s complete</string>
     <string name="week_deleted">Task deleted</string>
+    <string name="week_completed">Task completed</string>
     <string name="week_undo">Undo</string>
     <plurals name="week_active_tasks">
         <item quantity="one">%1$d active task</item>

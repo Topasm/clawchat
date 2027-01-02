@@ -2,6 +2,8 @@
 <resources>
     <string name="common_cancel">Cancel</string>
     <string name="common_ok">OK</string>
+    <string name="common_swipe_complete">Complete</string>
+    <string name="common_swipe_reopen">Reopen</string>
     <string name="common_swipe_delete">Delete</string>
     <string name="navigation_open_menu">Open menu</string>
     <string name="navigation_open_menu_news">Open menu, something needs you</string>
@@ -27,7 +29,6 @@
     <string name="due_overdue">Overdue</string>
     <string name="task_add_due_date">Add due date</string>
     <string name="task_create_action">Create</string>
-    <string name="task_swipe_due_today">Set due today</string>
 
     <string name="reminder_none">No reminder</string>
     <string name="reminder_5_minutes_before">5 minutes before</string>
