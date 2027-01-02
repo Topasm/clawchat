@@ -1,5 +1,6 @@
 package com.clawchat.android.core.ui
 
+import com.clawchat.android.core.ui.icons.ClawIcons
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -13,8 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -73,58 +72,41 @@ private fun stageSummary(state: TaskStageState, label: String): String =
 private fun needsInputColor(): Color =
     MaterialTheme.colorScheme.tertiary
 
-/**
- * Colour of the current step's mark. In a list every row has a current step,
- * so [accent] is null there and the mark is drawn in ink; the task page passes
- * the accent so its one current step stands out.
- */
+/** Colour of the current step's mark on the task page. */
 @Composable
-private fun currentMarkColor(state: TaskStageState, accent: Color?): Color = when {
+private fun currentMarkColor(state: TaskStageState): Color = when {
     state.cancelled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
     state.exception == TaskStageException.NEEDS_INPUT -> needsInputColor()
     state.exception == TaskStageException.FAILED -> MaterialTheme.colorScheme.error
-    else -> accent ?: MaterialTheme.colorScheme.onSurface
+    else -> MaterialTheme.colorScheme.primary
+}
+
+/** The colour a state is told in: amber and red need the user, plum is a result to look at, green is running. */
+fun TaskStageState.tone(): ClawTone = when {
+    cancelled -> ClawTone.Default
+    exception == TaskStageException.NEEDS_INPUT -> ClawTone.Warning
+    exception == TaskStageException.FAILED -> ClawTone.Error
+    stage == TaskStage.REVIEW -> ClawTone.Primary
+    stage == TaskStage.RUN -> ClawTone.Success
+    else -> ClawTone.Default
 }
 
 /**
  * Where a task is among Captured → Plan → Run → Review → Done, for a list
- * row: five small marks and one word. [label] replaces the step's own word.
+ * row: one coloured word. The task page has the five steps ([TaskStageBar]).
  */
 @Composable
-fun TaskStageDots(
-    state: TaskStageState,
-    modifier: Modifier = Modifier,
-    label: String? = null,
-) {
-    val text = label ?: stringResource(state.describeRes())
+fun TaskStageLabel(state: TaskStageState, modifier: Modifier = Modifier) {
+    val text = stringResource(state.describeRes())
     val summary = stageSummary(state, text)
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    val current = currentMarkColor(state, accent = null)
-    Row(
+    Text(
+        text = text,
         modifier = modifier.clearAndSetSemantics { contentDescription = summary },
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            TaskStage.entries.forEach { step ->
-                val dot = Modifier.size(6.dp)
-                when (state.position(step)) {
-                    StepPosition.PAST -> Box(dot.background(muted.copy(alpha = 0.55f), CircleShape))
-                    StepPosition.CURRENT -> Box(dot.background(current, CircleShape))
-                    StepPosition.NEXT -> Box(dot.border(1.dp, muted.copy(alpha = 0.6f), CircleShape))
-                }
-            }
-        }
-        val flagged = state.exception != null && !state.cancelled
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = if (flagged) FontWeight.SemiBold else FontWeight.Medium,
-            color = if (flagged) MaterialTheme.colorScheme.onSurface else muted,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+        style = MaterialTheme.typography.labelMedium,
+        color = state.tone().ink(),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
 
 /**
@@ -141,7 +123,7 @@ fun TaskStageBar(
 ) {
     val summary = stageSummary(state, stringResource(state.describeRes()))
     val scheme = MaterialTheme.colorScheme
-    val current = currentMarkColor(state, accent = scheme.primary)
+    val current = currentMarkColor(state)
     FlowRow(
         modifier = modifier.clearAndSetSemantics { contentDescription = summary },
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -173,7 +155,7 @@ fun TaskStageBar(
                         else -> scheme.onSurfaceVariant
                     }
                     if (showCheck) {
-                        Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(12.dp), tint = markContent)
+                        Icon(ClawIcons.Check, contentDescription = null, modifier = Modifier.size(12.dp), tint = markContent)
                     } else {
                         Text(
                             text = (step.ordinal + 1).toString(),

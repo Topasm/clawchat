@@ -1,14 +1,12 @@
 package com.clawchat.android.feature.inbox
 
+import com.clawchat.android.core.ui.icons.ClawIcons
 import com.clawchat.android.core.ui.ClawPullToRefresh
 import com.clawchat.android.core.ui.ClawTopBar
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -89,7 +87,7 @@ fun InboxScreen(
                     placeholder = stringResource(R.string.inbox_capture_label),
                     enabled = !capture.capturing,
                     actionEnabled = capture.captureText.isNotBlank() && !capture.capturing,
-                    actionIcon = Icons.AutoMirrored.Filled.Send,
+                    actionIcon = ClawIcons.Send,
                     actionLabel = stringResource(if (capture.capturing) R.string.inbox_capture_saving else R.string.inbox_capture_add),
                     onAction = captureViewModel::capture,
                 ) {
@@ -113,7 +111,7 @@ fun InboxScreen(
                         com.clawchat.android.core.ui.ClawMenuButton()
                     } else IconButton(onClick = onBack) {
                         Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
+                            ClawIcons.Back,
                             contentDescription = stringResource(R.string.inbox_back),
                         )
                     }

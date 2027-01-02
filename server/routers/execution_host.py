@@ -23,6 +23,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 router = APIRouter()
 
 
+def _host_response(host: ExecutionHost) -> ExecutionHostResponse:
+    fields = {column.key: getattr(host, column.key) for column in host.__table__.columns}
+    return ExecutionHostResponse(
+        **fields, is_online=execution_host_service.host_is_online(host)
+    )
+
+
 @router.get("", response_model=list[ExecutionHostResponse])
 async def list_execution_hosts(
     db: AsyncSession = Depends(get_db),
@@ -33,7 +40,7 @@ async def list_execution_hosts(
         .scalars()
         .all()
     )
-    return list(hosts)
+    return [_host_response(host) for host in hosts]
 
 
 @router.post("", response_model=ExecutionHostResponse, status_code=201)
@@ -64,7 +71,7 @@ async def create_execution_host(
             details={"reason": "duplicate_label"},
         ) from exc
     await db.refresh(host)
-    return host
+    return _host_response(host)
 
 
 @router.patch("/{host_id}", response_model=ExecutionHostResponse)
@@ -99,7 +106,7 @@ async def update_execution_host(
             details={"reason": "duplicate_label"},
         ) from exc
     await db.refresh(host)
-    return host
+    return _host_response(host)
 
 
 @router.delete("/{host_id}", status_code=204)
@@ -140,7 +147,7 @@ async def register_worker_host(
     )
     await db.commit()
     await db.refresh(host)
-    return host
+    return _host_response(host)
 
 
 @router.post("/{host_id}/heartbeat", response_model=ExecutionHostResponse)
@@ -156,7 +163,7 @@ async def heartbeat(
     await execution_host_service.record_heartbeat(db, host)
     await db.commit()
     await db.refresh(host)
-    return host
+    return _host_response(host)
 
 
 @router.get("/{host_id}/paths", response_model=list[HostProjectPathResponse])

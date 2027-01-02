@@ -1,6 +1,14 @@
 package com.clawchat.android.core.ui
 
-import androidx.compose.foundation.BorderStroke
+import com.clawchat.android.core.ui.icons.ClawIcons
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.offset
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -17,8 +25,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButtonDefaults
@@ -55,6 +61,16 @@ enum class ClawTone {
     Success,
     Warning,
     Error,
+}
+
+/** The tone as a text colour: grey where it says nothing. */
+@Composable
+fun ClawTone.ink(): Color = when (this) {
+    ClawTone.Default -> MaterialTheme.colorScheme.onSurfaceVariant
+    ClawTone.Primary -> MaterialTheme.colorScheme.primary
+    ClawTone.Success -> MaterialTheme.colorScheme.secondary
+    ClawTone.Warning -> MaterialTheme.colorScheme.tertiary
+    ClawTone.Error -> MaterialTheme.colorScheme.error
 }
 
 @Immutable
@@ -107,13 +123,16 @@ fun rememberClawToneColors(
 }
 
 /**
- * What a row stands on. On its own it is a rounded card; in a
- * [ClawListSection] it is a flat part of that card, and in a [ClawSectionCard]
+ * What a row stands on. On its own it is a rounded card; in [ClawPlainRows]
+ * it lies flat on the page until it is swiped, and in a [ClawSectionCard]
  * a smaller card one step brighter. The colour stays opaque because a swipe
  * reveals the action behind the row.
  */
 @Immutable
 internal data class ClawRowContainer(val color: Color, val shape: Shape)
+
+/** A flat row mid-swipe looks like a card but keeps its own padding, so its text does not jump. */
+internal val LocalClawRowSliding = compositionLocalOf { false }
 
 internal val LocalClawRowContainer = compositionLocalOf<ClawRowContainer?> { null }
 
@@ -155,34 +174,51 @@ fun ClawSectionCard(
     }
 }
 
-/** One rounded card with a heading and the rows that belong to it. */
+/** Room a flat row keeps on each side, so it has somewhere to grow into a card. */
+internal val PlainRowInset = 12.dp
+
+/** Rows lying flat on the page. They reach [PlainRowInset] past the text they line up with. */
+@Composable
+fun ClawPlainRows(content: @Composable () -> Unit) {
+    CompositionLocalProvider(
+        LocalClawRowContainer provides ClawRowContainer(MaterialTheme.colorScheme.background, RectangleShape),
+        content = content,
+    )
+}
+
+/** A quiet heading over a group of rows, "Overdue · 1". */
+@Composable
+fun ClawGroupTitle(title: String, modifier: Modifier = Modifier, count: Int? = null) {
+    Text(
+        text = if (count == null) title else "$title · $count",
+        modifier = modifier.semantics { heading() },
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+/** A heading and the flat rows that belong to it. */
 @Composable
 fun ClawListSection(
     modifier: Modifier = Modifier,
-    tone: ClawTone = ClawTone.Default,
     header: @Composable ColumnScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val colors = rememberClawToneColors(tone, MaterialTheme.colorScheme.surfaceContainer)
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp),
-        shape = MaterialTheme.shapes.large,
-        color = colors.container,
-        contentColor = colors.onContainer,
-    ) {
-        CompositionLocalProvider(
-            LocalClawRowContainer provides ClawRowContainer(colors.container, RectangleShape),
-        ) {
-            Column(modifier = Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 8.dp)) {
-                Column(
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    content = header,
-                )
-                content()
-            }
+    Column(modifier.fillMaxWidth().padding(top = 12.dp)) {
+        Column(
+            modifier = Modifier.padding(bottom = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            content = header,
+        )
+        ClawPlainRows {
+            Column(
+                Modifier.layout { measurable, constraints ->
+                    val inset = PlainRowInset.roundToPx()
+                    val placeable = measurable.measure(constraints.offset(horizontal = inset * 2))
+                    layout(placeable.width - inset * 2, placeable.height) { placeable.place(-inset, 0) }
+                },
+                content = content,
+            )
         }
     }
 }
@@ -195,6 +231,7 @@ fun ClawListItemSurface(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val container = clawRowContainer()
+    val plain = container.shape == RectangleShape
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -212,7 +249,10 @@ fun ClawListItemSurface(
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Column(
-            modifier = Modifier.heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+            modifier = Modifier.heightIn(min = 52.dp).padding(
+                horizontal = if (plain || LocalClawRowSliding.current) PlainRowInset else 16.dp,
+                vertical = if (plain || LocalClawRowSliding.current) 0.dp else 13.dp,
+            ),
             verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
             content = content,
         )
@@ -236,8 +276,7 @@ fun ClawSectionHeader(
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.titleMedium,
             )
             if (!subtitle.isNullOrBlank()) {
                 Text(
@@ -268,21 +307,17 @@ fun ClawStatusChip(
     tone: ClawTone = ClawTone.Default,
     leadingIcon: ImageVector? = null,
 ) {
-    val colors = rememberClawToneColors(tone)
+    val ink = tone.ink()
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.small,
-        color = colors.container,
-        contentColor = colors.onContainer,
-        border = BorderStroke(
-            1.dp,
-            colors.outline.copy(alpha = colors.outline.alpha * 0.8f),
-        ),
+        color = if (tone == ClawTone.Default) MaterialTheme.colorScheme.surfaceContainerHighest else ink.copy(alpha = 0.14f),
+        contentColor = ink,
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -291,7 +326,7 @@ fun ClawStatusChip(
                     imageVector = leadingIcon,
                     contentDescription = null,
                     modifier = Modifier.size(12.dp),
-                    tint = colors.onContainer,
+                    tint = ink,
                 )
             }
             Text(
@@ -392,7 +427,7 @@ fun ClawFab(
     onClick: () -> Unit,
     contentDescription: String,
     modifier: Modifier = Modifier,
-    icon: ImageVector = Icons.Default.Add,
+    icon: ImageVector = ClawIcons.Add,
 ) {
     SmallFloatingActionButton(
         modifier = modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
@@ -514,6 +549,55 @@ fun ClawSegmentedToggle(
             ) {
                 Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+        }
+    }
+}
+
+/**
+ * The words of a task row: the title with its deadline at the far end, and one
+ * grey line that leads with the task's state only when it has something to say.
+ */
+@Composable
+fun ClawTaskText(
+    title: String,
+    modifier: Modifier = Modifier,
+    completed: Boolean = false,
+    dueDate: String? = null,
+    dateWhenOverdue: Boolean = false,
+    status: String? = null,
+    statusColor: Color = MaterialTheme.colorScheme.primary,
+    details: List<String> = emptyList(),
+) {
+    val scheme = MaterialTheme.colorScheme
+    // The title's middle sits on the 48dp check beside it.
+    Column(modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                text = title,
+                modifier = Modifier.weight(1f).alignByBaseline(),
+                style = MaterialTheme.typography.titleMedium,
+                textDecoration = if (completed) TextDecoration.LineThrough else null,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            dueDate?.let { raw ->
+                ClawDueText(raw, Modifier.alignByBaseline(), completed, dateWhenOverdue)
+            }
+        }
+        if (status != null || details.isNotEmpty()) {
+            Text(
+                text = buildAnnotatedString {
+                    status?.let { withStyle(SpanStyle(color = statusColor)) { append(it) } }
+                    details.forEach {
+                        if (length > 0) append(" · ")
+                        append(it.replace('\n', ' '))
+                    }
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

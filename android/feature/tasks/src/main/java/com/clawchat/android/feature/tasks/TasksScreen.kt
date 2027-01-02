@@ -1,9 +1,18 @@
 package com.clawchat.android.feature.tasks
 
+import com.clawchat.android.core.ui.ink
+import com.clawchat.android.core.ui.tone
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.heightIn
+import com.clawchat.android.core.data.model.TaskStage
+import com.clawchat.android.core.ui.describeRes
+import com.clawchat.android.core.ui.ClawGroupTitle
+import com.clawchat.android.core.ui.ClawPlainRows
+import com.clawchat.android.core.ui.ClawTaskText
 import com.clawchat.android.core.ui.DueState
 import com.clawchat.android.core.ui.parseDueMoment
 import com.clawchat.android.core.ui.ClawDueInputChip
-import com.clawchat.android.core.ui.ClawDueChip
 import com.clawchat.android.core.ui.ClawCheckbox
 import com.clawchat.android.core.ui.animateCompletionAlpha
 import com.clawchat.android.core.ui.ClawSnackbarHost
@@ -15,7 +24,6 @@ import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -27,18 +35,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Send
 import com.clawchat.android.core.ui.ClawCrossfade
 import com.clawchat.android.core.ui.ClawExpand
 import com.clawchat.android.core.ui.RegisterPrimaryAction
 import com.clawchat.android.core.ui.ClawLoadingState
 import com.clawchat.android.core.ui.ClawComposer
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -74,7 +75,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -87,7 +87,6 @@ import com.clawchat.android.core.data.model.TaskStageState
 import com.clawchat.android.core.data.model.taskStage
 import com.clawchat.android.core.data.model.waitingOn
 import com.clawchat.android.core.ui.TaskStageBar
-import com.clawchat.android.core.ui.TaskStageDots
 import com.clawchat.android.core.data.model.TaskStatus
 import com.clawchat.android.core.data.model.TaskRelationship
 import com.clawchat.android.core.data.model.Todo
@@ -333,11 +332,11 @@ internal fun TaskListView(
                 },
                 actions = {
                     onOpenProjects?.let { open ->
-                        TextButton(onClick = open) { Text(stringResource(R.string.projects_title)) }
+                        TextButton(onClick = open) { Text(stringResource(R.string.projects_title), color = MaterialTheme.colorScheme.onSurface) }
                     }
                     IconButton(onClick = onOpenSearch) {
                         Icon(
-                            Icons.Default.Search,
+                            ClawIcons.Search,
                             contentDescription = stringResource(R.string.tasks_cd_search),
                         )
                     }
@@ -402,12 +401,19 @@ private fun TaskStatusPage(
         val sections = splitTasksForUnifiedView(tasks)
         var showFinished by rememberSaveable { mutableStateOf(false) }
 
+        ClawPlainRows {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = lazyListState,
-            contentPadding = padding.plusContent(bottom = ClawMobileLayout.TabBarClearance),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = padding.plusContent(horizontal = 4.dp, top = 12.dp, bottom = ClawMobileLayout.TabBarClearance),
         ) {
+            item(key = "active_title") {
+                ClawGroupTitle(
+                    stringResource(R.string.tasks_active_group),
+                    Modifier.padding(start = 12.dp, bottom = 4.dp),
+                    count = sections.active.size,
+                )
+            }
             items(sections.active, key = { it.id }) { task ->
                 SwipeableTaskRow(
                     modifier = Modifier.animateItem(),
@@ -459,6 +465,7 @@ private fun TaskStatusPage(
                 }
             }
         }
+        }
     }
 }
 
@@ -482,57 +489,32 @@ private fun FinishedTasksBoundary(
 ) {
     Row(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 16.dp, bottom = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(top = 20.dp)
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(onClick = onToggle)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        HorizontalDivider(
-            modifier = Modifier.weight(1f),
-            color = MaterialTheme.colorScheme.outlineVariant,
-        )
-        TextButton(onClick = onToggle) {
-            Text(
-                text = stringResource(R.string.tasks_finished_boundary, count),
-                style = MaterialTheme.typography.labelMedium,
-            )
-            Icon(
-                imageVector = if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                contentDescription = stringResource(
-                    if (expanded) R.string.tasks_hide_finished else R.string.tasks_show_finished,
-                ),
-            )
-        }
-        HorizontalDivider(
-            modifier = Modifier.weight(1f),
-            color = MaterialTheme.colorScheme.outlineVariant,
+        ClawGroupTitle(stringResource(R.string.tasks_finished_boundary, count))
+        Icon(
+            imageVector = if (expanded) ClawIcons.ChevronDown else ClawIcons.ChevronRight,
+            contentDescription = stringResource(
+                if (expanded) R.string.tasks_hide_finished else R.string.tasks_show_finished,
+            ),
+            modifier = Modifier.size(18.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
 
 @Composable
 private fun CancelledTasksBoundary(count: Int) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 16.dp, bottom = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        HorizontalDivider(
-            modifier = Modifier.weight(1f),
-            color = MaterialTheme.colorScheme.outlineVariant,
-        )
-        Text(
-            text = stringResource(R.string.tasks_cancelled_boundary, count),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        HorizontalDivider(
-            modifier = Modifier.weight(1f),
-            color = MaterialTheme.colorScheme.outlineVariant,
-        )
-    }
+    ClawGroupTitle(
+        stringResource(R.string.tasks_cancelled_boundary, count),
+        Modifier.padding(start = 12.dp, top = 20.dp, bottom = 4.dp),
+    )
 }
 
 @Composable
@@ -583,15 +565,12 @@ private fun TaskRow(
     // Synced items stay unmarked; only what has not reached a workspace is flagged.
     val storageMarker = storageLocation.takeIf { it.needsListMarker() }
     ClawListItemSurface(onClick = onClick) {
-        // The checkbox sits centred against the text block, and the chips go
-        // under the title: a separate chip row used to start at the left edge,
-        // under the checkbox, and left a tall empty gap in every row.
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .graphicsLayer { alpha = completionAlpha },
             horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Top,
         ) {
             ClawCheckbox(
                 checked = isCompleted,
@@ -607,91 +586,52 @@ private fun TaskRow(
                     onToggle()
                 },
             )
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = task.title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                    textDecoration = if (isCompleted) TextDecoration.LineThrough else null,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+            // Which prerequisite the row waits on, as the web list says it;
+            // the words go away by themselves once that task is completed.
+            val waitingOn = task.waitingOn()
+            val waiting = waitingOn.firstOrNull()?.let { first ->
+                stringResource(
+                    R.string.tasks_waiting_on,
+                    if (waitingOn.size == 1) {
+                        first.title
+                    } else {
+                        stringResource(R.string.tasks_waiting_on_more, first.title, waitingOn.size - 1)
+                    },
                 )
-                val description = task.description
-                if (!description.isNullOrBlank()) {
-                    Text(
-                        text = description,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                // Which prerequisite the row waits on, as the web list says it;
-                // the line goes away by itself once that task is completed.
-                val waitingOn = task.waitingOn()
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                    itemVerticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TaskStageDots(stage)
-                    if (waitingOn.isNotEmpty()) {
-                        val first = waitingOn.first().title
-                        // Being blocked is an order, not a problem: grey,
-                        // unless the blocked task is itself late.
-                        ClawStatusChip(
-                            text = stringResource(
-                                R.string.tasks_waiting_on,
-                                if (waitingOn.size == 1) {
-                                    first
-                                } else {
-                                    stringResource(R.string.tasks_waiting_on_more, first, waitingOn.size - 1)
-                                },
-                            ),
-                            tone = if (isPastDue(task.dueDate)) ClawTone.Warning else ClawTone.Default,
-                        )
-                    }
-                    task.dueDate?.let {
-                        ClawDueChip(it, completed = isCompleted)
-                    }
-                    tags.forEach { tag ->
-                        ClawStatusChip(
-                            text = taskTagLabel(tag),
-                            tone = ClawTone.Default,
-                        )
-                    }
-                    storageMarker?.let { location -> TaskStorageChip(location) }
-                }
             }
+            // A task nobody has started says nothing; its check says it all.
+            val started = stage.exception != null || stage.stage in TaskStage.PLAN..TaskStage.REVIEW
+            val status = if (started && !isCompleted) stringResource(stage.describeRes()) else waiting
+            ClawTaskText(
+                title = task.title,
+                modifier = Modifier.weight(1f),
+                completed = isCompleted,
+                dueDate = task.dueDate,
+                status = status,
+                statusColor = when {
+                    !started || isCompleted ->
+                        if (isPastDue(task.dueDate)) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant
+                    else -> stage.tone().ink()
+                },
+                details = listOfNotNull(
+                    waiting.takeIf { it != status },
+                    task.description?.takeIf(String::isNotBlank),
+                    storageMarker?.let { storageMarkerLabel(it) },
+                ) + tags.map(::taskTagLabel),
+            )
         }
     }
 }
 
+@Composable
+private fun storageMarkerLabel(location: ItemStorageLocation): String? = when (location) {
+    ItemStorageLocation.ThisDevice -> stringResource(R.string.tasks_storage_chip_this_device)
+    is ItemStorageLocation.PendingSync -> stringResource(R.string.tasks_storage_chip_pending)
+    is ItemStorageLocation.Workspace -> null
+}
+
 private fun isPastDue(rawDate: String?): Boolean =
     rawDate != null && parseDueMoment(rawDate)?.state(LocalDate.now()) == DueState.Overdue
-
-/** List marker for an item that has not reached a workspace. */
-@Composable
-private fun TaskStorageChip(location: ItemStorageLocation) {
-    when (location) {
-        ItemStorageLocation.ThisDevice -> ClawStatusChip(
-            text = stringResource(R.string.tasks_storage_chip_this_device),
-            tone = ClawTone.Default,
-            leadingIcon = ClawIcons.PhoneAndroid,
-        )
-        is ItemStorageLocation.PendingSync -> ClawStatusChip(
-            text = stringResource(R.string.tasks_storage_chip_pending),
-            tone = ClawTone.Primary,
-            leadingIcon = ClawIcons.PhoneAndroid,
-        )
-        is ItemStorageLocation.Workspace -> Unit
-    }
-}
 
 /** The detail screen's "where is this saved" line, naming the workspace. */
 @Composable
@@ -800,7 +740,7 @@ internal fun TaskDetailView(
                     placeholder = stringResource(R.string.tasks_note_hint),
                     enabled = !note.sending,
                     actionEnabled = !note.loading && !note.sending && note.draft.trim().length in 1..4000,
-                    actionIcon = Icons.AutoMirrored.Filled.Send,
+                    actionIcon = ClawIcons.Send,
                     actionLabel = stringResource(R.string.tasks_note_send), onAction = onSendNote,
                 ) {
                     Text(stringResource(if (note.sending) R.string.tasks_note_sending else R.string.tasks_note_scope),
@@ -822,7 +762,7 @@ internal fun TaskDetailView(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
+                            ClawIcons.Back,
                             contentDescription = stringResource(R.string.tasks_cd_back),
                         )
                     }
@@ -831,7 +771,7 @@ internal fun TaskDetailView(
                     // Only done and the due date sit on the page; the rest waits here.
                     Box {
                         IconButton(onClick = { moreOpen = true }) {
-                            Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.tasks_more_actions))
+                            Icon(ClawIcons.More, contentDescription = stringResource(R.string.tasks_more_actions))
                         }
                         DropdownMenu(expanded = moreOpen, onDismissRequest = { moreOpen = false }) {
                             DropdownMenuItem(
@@ -900,7 +840,7 @@ internal fun TaskDetailView(
                         modifier = Modifier.semantics { stateDescription = detailsState },
                     ) {
                         Icon(
-                            if (detailsOpen) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                            if (detailsOpen) ClawIcons.ChevronUp else ClawIcons.ChevronDown,
                             contentDescription = null,
                         )
                         Text(stringResource(R.string.tasks_details_title))

@@ -12,7 +12,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -23,12 +25,15 @@ import androidx.compose.ui.Modifier
  * One set of durations and easings, so every screen moves the same way.
  *
  * Motion is quiet on purpose: short fades with a small horizontal drift that
- * says "this came from there", never a full-width slide.
+ * says "this came from there", never a full-width slide. The one exception is
+ * a page that is pulled down to close, which covers the screen from below.
  */
 object ClawMotion {
     const val EnterMillis = 240
     const val ExitMillis = 160
     const val QuickMillis = 120
+
+    const val PageMillis = 300
 
     /** How far a surface drifts in, as a fraction of its width (1/12). */
     private const val DRIFT = 12
@@ -46,6 +51,13 @@ object ClawMotion {
     fun navPopExit(): ExitTransition =
         fadeOut(tween(ExitMillis)) +
             slideOutHorizontally(tween(ExitMillis, easing = FastOutSlowInEasing)) { it / DRIFT }
+
+    /** A page that closes by being pulled down also comes from below. */
+    fun pageEnter(): EnterTransition =
+        slideInVertically(tween(PageMillis, easing = FastOutSlowInEasing)) { it }
+
+    fun pageExit(): ExitTransition =
+        slideOutVertically(tween(PageMillis, easing = FastOutSlowInEasing)) { it }
 }
 
 /**

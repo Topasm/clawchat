@@ -49,7 +49,16 @@ sealed class NavRoute(val route: String) {
     data object Search : NavRoute("search")
 
     /** Folders other machines share through the workspace server. */
-    data object Devices : NavRoute("devices")
+    data object Devices : NavRoute("devices") {
+        const val ARG_HOST_ID = "host_id"
+        val routePattern = "$route?$ARG_HOST_ID={$ARG_HOST_ID}"
+
+        /** Opens on the folders of one machine. */
+        fun forHost(hostId: String): String = "$route?$ARG_HOST_ID=${Uri.encode(hostId)}"
+    }
+
+    /** What agents are doing, and the computers they can use. */
+    data object Sessions : NavRoute("sessions")
     data object Projects : NavRoute("projects") {
         const val ARG_PROJECT_ID = "project_id"
         const val ARG_TASK_ID = "task_id"

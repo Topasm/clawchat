@@ -1,5 +1,6 @@
 package com.clawchat.android.feature.review
 
+import com.clawchat.android.core.ui.icons.ClawIcons
 import com.clawchat.android.core.ui.ClawTopBar
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -15,9 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -155,7 +153,7 @@ fun ReviewInboxScreen(
                         },
                     ) {
                         Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
+                            ClawIcons.Back,
                             contentDescription = stringResource(R.string.review_back),
                         )
                     }
@@ -164,7 +162,7 @@ fun ReviewInboxScreen(
                     {
                         IconButton(onClick = viewModel::refresh, enabled = !state.isRefreshing) {
                             Icon(
-                                Icons.Default.Refresh,
+                                ClawIcons.Refresh,
                                 contentDescription = stringResource(R.string.review_refresh),
                             )
                         }

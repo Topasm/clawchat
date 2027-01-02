@@ -1,5 +1,6 @@
 package com.clawchat.android.feature.devices
 
+import com.clawchat.android.core.ui.icons.ClawIcons
 import com.clawchat.android.core.ui.dueLabel
 import com.clawchat.android.core.ui.ClawCheckbox
 import com.clawchat.android.core.ui.ClawTopBar
@@ -18,10 +19,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -33,6 +30,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,10 +65,13 @@ import java.time.format.FormatStyle
 @Composable
 fun DevicesScreen(
     onBack: () -> Unit = {},
+    /** The machine whose folder to open first. */
+    initialHostId: String? = null,
     viewModel: DevicesViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(initialHostId) { initialHostId?.let(viewModel::openHost) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -86,7 +87,7 @@ fun DevicesScreen(
                 navigationIcon = {
                     IconButton(onClick = { if (!viewModel.goUp()) onBack() }) {
                         Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
+                            ClawIcons.Back,
                             contentDescription = stringResource(R.string.devices_cd_back),
                         )
                     }
@@ -94,7 +95,7 @@ fun DevicesScreen(
                 actions = {
                     IconButton(onClick = viewModel::refreshSources) {
                         Icon(
-                            Icons.Default.Refresh,
+                            ClawIcons.Refresh,
                             contentDescription = stringResource(R.string.devices_cd_refresh),
                         )
                     }
@@ -138,7 +139,7 @@ fun DevicesScreen(
                                 placeholder = {
                                     Text(stringResource(R.string.devices_search_placeholder, source.name))
                                 },
-                                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                                leadingIcon = { Icon(ClawIcons.Search, contentDescription = null) },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                                 keyboardActions = KeyboardActions(onSearch = {

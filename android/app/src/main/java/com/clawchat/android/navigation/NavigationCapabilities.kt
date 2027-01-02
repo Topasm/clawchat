@@ -20,6 +20,7 @@ internal object NavigationCapabilities {
             NavRoute.Calendar.route,
             NavRoute.Tasks.route,
             NavRoute.Progress.route,
+            NavRoute.Sessions.route,
             NavRoute.Projects.route,
             NavRoute.Chat.route,
             NavRoute.Devices.route,
@@ -69,6 +70,20 @@ internal object NavigationCapabilities {
         NavRoute.Review.route,
         NavRoute.Runs.route,
     )
+
+    /**
+     * Pages that cover the screen from below and close by being pulled down.
+     * Runs and Review stay out: pulling those lists refreshes them, and Back
+     * in an open review returns to its list.
+     */
+    private val pullDownRoutes = setOf(
+        NavRoute.Sessions.route,
+        NavRoute.Search.route,
+        NavRoute.Devices.route,
+        NavRoute.Settings.route,
+    )
+
+    fun closesByPullDown(route: String?): Boolean = route?.substringBefore('?') in pullDownRoutes
 
     private val localAllowedRoutes = (homeRoutes(WorkspaceMode.LOCAL) + commonRoutes).toSet()
 

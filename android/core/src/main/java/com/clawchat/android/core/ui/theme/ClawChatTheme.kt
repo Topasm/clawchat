@@ -21,8 +21,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// Most of the screen is grey; colour is kept for meaning. Dark is grey, not
-// black, so surfaces part by brightness instead of lines.
+// Most of the screen is grey; colour is kept for meaning. Dark is near
+// black, so a card stands clear of the page without a line around it.
 private val ClawPrimary = Color(0xFF8B4BB8)
 private val ClawSecondary = Color(0xFF2F9A5F)
 private val ClawTertiary = Color(0xFFA86F00)
@@ -71,18 +71,18 @@ private val DarkColorScheme = darkColorScheme(
     onTertiary = Color(0xFF3F2E00),
     tertiaryContainer = Color(0xFF45391A),
     onTertiaryContainer = Color(0xFFF5C83A),
-    background = Color(0xFF1E1E20),
+    background = Color(0xFF0D0D0E),
     onBackground = Color(0xFFF2F2F3),
-    surface = Color(0xFF1E1E20),
+    surface = Color(0xFF0D0D0E),
     onSurface = Color(0xFFF2F2F3),
-    onSurfaceVariant = Color(0xFF9A9A9F),
-    surfaceContainerLowest = Color(0xFF19191B),
-    surfaceContainerLow = Color(0xFF19191B),
-    surfaceContainer = Color(0xFF28282B),
-    surfaceContainerHigh = Color(0xFF2C2C2F),
-    surfaceContainerHighest = Color(0xFF38383B),
+    onSurfaceVariant = Color(0xFFA8A8AD),
+    surfaceContainerLowest = Color(0xFF080809),
+    surfaceContainerLow = Color(0xFF141416),
+    surfaceContainer = Color(0xFF1D1D20),
+    surfaceContainerHigh = Color(0xFF26262A),
+    surfaceContainerHighest = Color(0xFF313136),
     outline = Color(0xFF6E6E73),
-    outlineVariant = Color(0xFF38383B),
+    outlineVariant = Color(0xFF313136),
     error = Color(0xFFF0676B),
     errorContainer = Color(0xFF3A2626),
     onError = Color(0xFF3A0D0F),
@@ -128,68 +128,68 @@ private val ClawTypography = Typography(
         letterSpacing = 0.sp,
     ),
     titleLarge = TextStyle(
-        fontSize = 19.sp,
+        fontSize = 20.sp,
+        fontWeight = FontWeight.Bold,
+        lineHeight = 26.sp,
+        letterSpacing = 0.sp,
+    ),
+    titleMedium = TextStyle(
+        fontSize = 16.sp,
         fontWeight = FontWeight.SemiBold,
         lineHeight = 24.sp,
         letterSpacing = 0.sp,
     ),
-    titleMedium = TextStyle(
+    titleSmall = TextStyle(
         fontSize = 15.sp,
         fontWeight = FontWeight.Medium,
-        lineHeight = 22.sp,
-        letterSpacing = 0.05.sp,
-    ),
-    titleSmall = TextStyle(
-        fontSize = 14.sp,
-        fontWeight = FontWeight.Medium,
         lineHeight = 20.sp,
-        letterSpacing = 0.1.sp,
+        letterSpacing = 0.sp,
     ),
     bodyLarge = TextStyle(
+        fontSize = 16.sp,
+        fontWeight = FontWeight.Normal,
+        lineHeight = 24.sp,
+        letterSpacing = 0.sp,
+    ),
+    bodyMedium = TextStyle(
         fontSize = 15.sp,
         fontWeight = FontWeight.Normal,
         lineHeight = 22.sp,
-        letterSpacing = 0.1.sp,
-    ),
-    bodyMedium = TextStyle(
-        fontSize = 14.sp,
-        fontWeight = FontWeight.Normal,
-        lineHeight = 20.sp,
-        letterSpacing = 0.15.sp,
+        letterSpacing = 0.sp,
     ),
     bodySmall = TextStyle(
-        fontSize = 12.sp,
+        fontSize = 14.sp,
         fontWeight = FontWeight.Normal,
-        lineHeight = 18.sp,
-        letterSpacing = 0.4.sp,
+        lineHeight = 20.sp,
+        letterSpacing = 0.sp,
     ),
     labelLarge = TextStyle(
-        fontSize = 14.sp,
+        fontSize = 15.sp,
         fontWeight = FontWeight.Medium,
         lineHeight = 20.sp,
-        letterSpacing = 0.1.sp,
+        letterSpacing = 0.sp,
     ),
     labelMedium = TextStyle(
+        fontSize = 13.sp,
+        fontWeight = FontWeight.Medium,
+        lineHeight = 18.sp,
+        letterSpacing = 0.sp,
+    ),
+    labelSmall = TextStyle(
         fontSize = 12.sp,
         fontWeight = FontWeight.Medium,
         lineHeight = 16.sp,
-        letterSpacing = 0.5.sp,
-    ),
-    labelSmall = TextStyle(
-        fontSize = 11.sp,
-        fontWeight = FontWeight.Medium,
-        lineHeight = 16.sp,
-        letterSpacing = 0.5.sp,
+        letterSpacing = 0.sp,
     ),
 )
 
-// Rows and sections are generously rounded cards (large); controls inside them
+// Cards take the large corner; controls inside them
 // step down so a corner never looks rounder than the card around it.
 private val ClawShapes = Shapes(
-    extraSmall = RoundedCornerShape(12.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(24.dp),
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(16.dp),
     extraLarge = RoundedCornerShape(28.dp),
 )
 

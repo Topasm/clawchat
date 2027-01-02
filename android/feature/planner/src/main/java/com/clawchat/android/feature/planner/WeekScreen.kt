@@ -1,5 +1,6 @@
 package com.clawchat.android.feature.planner
 
+import com.clawchat.android.core.ui.ClawTaskText
 import com.clawchat.android.core.ui.ClawAnimatedRows
 import com.clawchat.android.core.ui.ClawCheckbox
 import com.clawchat.android.core.ui.ClawSnackbarHost
@@ -12,9 +13,6 @@ import android.text.format.DateFormat
 import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -52,7 +50,7 @@ import com.clawchat.android.core.ui.ClawEmptyState
 import com.clawchat.android.core.ui.ClawListItemSurface
 import com.clawchat.android.core.ui.ClawListSection
 import com.clawchat.android.core.ui.ClawSectionCard
-import com.clawchat.android.core.ui.ClawSectionHeader
+import com.clawchat.android.core.ui.ClawGroupTitle
 import com.clawchat.android.core.ui.ClawStatusChip
 import com.clawchat.android.core.ui.ClawTone
 import com.clawchat.android.core.ui.SwipeToDismissCard
@@ -64,7 +62,6 @@ import java.time.temporal.WeekFields
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.ui.text.style.TextOverflow
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -234,9 +231,7 @@ internal fun WeekContent(
                 WeekTaskSection(
                     modifier = Modifier.animateItem(),
                     title = stringResource(R.string.week_overdue_title),
-                    subtitle = stringResource(R.string.week_overdue_subtitle),
                     tasks = state.overdue,
-                    tone = ClawTone.Error,
                     onToggle = onToggle,
                     onDelete = onDelete,
                     onOpen = onOpenTask,
@@ -288,8 +283,6 @@ internal fun WeekContent(
 private fun WeekTaskSection(
     title: String,
     tasks: List<Todo>,
-    subtitle: String? = null,
-    tone: ClawTone = ClawTone.Default,
     onToggle: (String) -> Unit,
     onDelete: (String) -> Unit,
     onOpen: (String) -> Unit,
@@ -297,8 +290,7 @@ private fun WeekTaskSection(
 ) {
     ClawListSection(
         modifier = modifier,
-        tone = tone,
-        header = { ClawSectionHeader(title = title, subtitle = subtitle, count = tasks.size) },
+        header = { ClawGroupTitle(title, count = tasks.size) },
     ) {
         ClawAnimatedRows(tasks, key = { it.id }) { task ->
             SwipeToDismissCard(
@@ -311,18 +303,15 @@ private fun WeekTaskSection(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun WeekTaskRow(task: Todo, onToggle: () -> Unit, onOpen: () -> Unit) {
     val view = LocalView.current
     val checkboxDescription = stringResource(R.string.week_mark_complete, task.title)
 
     ClawListItemSurface(onClick = onOpen) {
-        // Centred like the task list rows (#133): top-aligned, the title sat
-        // above the checkbox with an empty strip under it.
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             ClawCheckbox(
@@ -337,37 +326,12 @@ private fun WeekTaskRow(task: Todo, onToggle: () -> Unit, onOpen: () -> Unit) {
                     onToggle()
                 },
             )
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = task.title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (task.status == TaskStatus.IN_PROGRESS || task.isRecurring) FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    if (task.status == TaskStatus.IN_PROGRESS) {
-                        ClawStatusChip(
-                            text = stringResource(R.string.week_status_in_progress),
-                            tone = ClawTone.Primary,
-                        )
-                    }
-                    if (task.isRecurring) {
-                        ClawStatusChip(
-                            text = stringResource(R.string.week_recurring),
-                            tone = ClawTone.Success,
-                        )
-                    }
-                }
-            }
+            ClawTaskText(
+                title = task.title,
+                modifier = Modifier.weight(1f),
+                status = if (task.status == TaskStatus.IN_PROGRESS) stringResource(R.string.week_status_in_progress) else null,
+                details = if (task.isRecurring) listOf(stringResource(R.string.week_recurring)) else emptyList(),
+            )
         }
     }
 }

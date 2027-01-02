@@ -17,7 +17,7 @@ fun GlanceModifier.widgetBackground(backgroundOpacity: Float): GlanceModifier {
     val opacity = backgroundOpacity.coerceIn(0f, 1f)
     val backgroundColor = ColorProvider(
         day = Color(0xFFFFFFFF).copy(alpha = opacity),
-        night = Color(0xFF1E1E20).copy(alpha = opacity),
+        night = Color(0xFF0D0D0E).copy(alpha = opacity),
     )
 
     return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

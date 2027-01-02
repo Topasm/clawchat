@@ -96,4 +96,5 @@
     <string name="tasks_paths_web">웹</string>
     <string name="tasks_flow_unordered">순서 없음</string>
     <string name="tasks_flow_done_folded">완료 %1$d</string>
+    <string name="tasks_active_group">할 일</string>
 </resources>

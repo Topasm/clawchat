@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 /** Shared mobile dimensions. Use minimum heights so system font scaling can grow rows. */
 object ClawMobileLayout {
     val PageInset = 16.dp
-    val ContentInset = 12.dp
+    val ContentInset = 16.dp
     val ItemGap = 8.dp
     val TouchTarget = 48.dp
     val TopBarHeight = 62.dp

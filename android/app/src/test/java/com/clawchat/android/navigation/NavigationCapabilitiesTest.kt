@@ -8,7 +8,7 @@ import org.junit.Test
 class NavigationCapabilitiesTest {
     @Test
     fun `local mode rejects every server-only destination`() {
-        listOf("inbox", "progress", "chat", "projects", "devices", "review", "runs", "runs?run_id=run-1").forEach { route ->
+        listOf("inbox", "progress", "chat", "projects", "devices", "sessions", "review", "runs", "runs?run_id=run-1").forEach { route ->
             assertFalse(route, NavigationCapabilities.canOpen(WorkspaceMode.LOCAL, route))
         }
         listOf("today", "tasks", "calendar", "search", "settings", "onboarding").forEach { route ->
@@ -18,7 +18,7 @@ class NavigationCapabilitiesTest {
 
     @Test
     fun `server mode opens its list, its detail routes and search`() {
-        listOf("search", "progress", "projects", "inbox", "chat", "devices", "review").forEach { route ->
+        listOf("search", "progress", "projects", "inbox", "chat", "devices", "sessions", "review").forEach { route ->
             assertTrue(route, NavigationCapabilities.canOpen(WorkspaceMode.SERVER, route))
         }
         assertTrue(NavigationCapabilities.canOpen(WorkspaceMode.SERVER, "review?review_id=review-1"))

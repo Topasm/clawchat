@@ -113,10 +113,14 @@ def project_host_state_from_host(
     """Summarise an already-loaded host without issuing another query."""
     if host is None:
         return None, None
-    online = host.is_enabled and (
+    return host.label, host_is_online(host)
+
+
+def host_is_online(host: ExecutionHost) -> bool:
+    """Whether the machine can be reached now, whatever folder is asked for."""
+    return host.is_enabled and (
         host.kind != "worker" or host_checked_in_recently(host)
     )
-    return host.label, online
 
 
 def host_checked_in_recently(

@@ -36,6 +36,8 @@ class ExecutionHostResponse(BaseModel):
     platform: str | None = None
     is_enabled: bool
     last_seen_at: UtcDatetime | None = None
+    #: Decided here, so no client judges a heartbeat against its own clock.
+    is_online: bool
     created_at: UtcDatetime
     updated_at: UtcDatetime
 

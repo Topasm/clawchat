@@ -90,17 +90,18 @@ fun dueLabel(raw: String, dateWhenOverdue: Boolean = false): String {
 
 /** A task's deadline, worded and coloured the same in every list. */
 @Composable
-fun ClawDueChip(
+fun ClawDueText(
     raw: String,
     modifier: Modifier = Modifier,
     completed: Boolean = false,
     dateWhenOverdue: Boolean = false,
 ) {
-    ClawStatusChip(
+    Text(
         // A finished task is not late; it only had that day.
         text = dueLabel(raw, dateWhenOverdue = dateWhenOverdue || completed),
         modifier = modifier,
-        tone = dueTone(parseDueMoment(raw)?.state(LocalDueToday.current()), completed),
+        style = MaterialTheme.typography.bodySmall,
+        color = dueTone(parseDueMoment(raw)?.state(LocalDueToday.current()), completed).ink(),
     )
 }
 

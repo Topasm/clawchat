@@ -1,5 +1,6 @@
 package com.clawchat.android.core.ui
 
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -131,6 +132,8 @@ fun ClawTabBar(
     action: PrimaryAction? = null,
 ) {
     val background = MaterialTheme.colorScheme.background
+    // The chosen tab is the lighter patch of the pill in both themes.
+    val selectedColor = if (background.luminance() > 0.5f) background else MaterialTheme.colorScheme.surfaceContainerHighest
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -155,8 +158,8 @@ fun ClawTabBar(
                                 .clip(CircleShape)
                                 .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(index) }),
                             shape = CircleShape,
-                            color = if (selected) MaterialTheme.colorScheme.surface else Color.Transparent,
-                            border = if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.outline) else null,
+                            color = if (selected) selectedColor else Color.Transparent,
+                            border = if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)) else null,
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(

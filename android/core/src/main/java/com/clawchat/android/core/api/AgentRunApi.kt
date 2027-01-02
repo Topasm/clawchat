@@ -9,6 +9,7 @@ import com.clawchat.android.core.data.model.CliSessionList
 import com.clawchat.android.core.data.model.CliSessionDetail
 import com.clawchat.android.core.data.model.CliSessionAction
 import com.clawchat.android.core.data.model.CliSessionActionResult
+import com.clawchat.android.core.data.model.ExecutionHost
 import com.clawchat.android.core.network.ExpectedSessionScope
 import retrofit2.http.Body
 import retrofit2.http.GET
@@ -33,6 +34,9 @@ interface AgentRunApi {
         @Body request: CliSessionAction,
         @Tag expectedScope: ExpectedSessionScope,
     ): CliSessionActionResult
+
+    @GET("api/execution-hosts")
+    suspend fun listExecutionHosts(@Tag expectedScope: ExpectedSessionScope): List<ExecutionHost>
 
     @GET("api/runs")
     suspend fun listRuns(

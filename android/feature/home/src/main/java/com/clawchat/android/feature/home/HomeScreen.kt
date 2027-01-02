@@ -1,6 +1,5 @@
 package com.clawchat.android.feature.home
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -20,8 +19,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -81,6 +78,7 @@ fun HomeScreen(
     onOpenSchedule: () -> Unit = {},
     onOpenTasks: () -> Unit = {},
     onOpenProgress: () -> Unit = {},
+    onOpenSessions: () -> Unit = {},
     onOpenProject: (String) -> Unit = {},
     onOpenAllProjects: () -> Unit = {},
     onOpenChat: () -> Unit = {},
@@ -113,6 +111,7 @@ fun HomeScreen(
         onOpenSchedule = onOpenSchedule,
         onOpenTasks = onOpenTasks,
         onOpenProgress = onOpenProgress,
+        onOpenSessions = onOpenSessions,
         onOpenProject = onOpenProject,
         onOpenAllProjects = onOpenAllProjects,
         onOpenChat = onOpenChat,
@@ -144,6 +143,7 @@ internal fun HomeContent(
     onOpenSchedule: () -> Unit,
     onOpenTasks: () -> Unit,
     onOpenProgress: () -> Unit,
+    onOpenSessions: () -> Unit,
     onOpenProject: (String) -> Unit,
     onOpenAllProjects: () -> Unit,
     onOpenChat: () -> Unit,
@@ -240,6 +240,14 @@ internal fun HomeContent(
                 }
                 item {
                     HomeRow(
+                        icon = ClawIcons.Terminal,
+                        tint = grey,
+                        label = stringResource(R.string.home_sessions),
+                        onClick = onOpenSessions,
+                    )
+                }
+                item {
+                    HomeRow(
                         icon = HomeIcons.Chat,
                         tint = grey,
                         label = stringResource(R.string.home_chat),
@@ -271,7 +279,7 @@ internal fun HomeContent(
             }
             item {
                 HomeRow(
-                    icon = Icons.Default.Add,
+                    icon = ClawIcons.Add,
                     tint = MaterialTheme.colorScheme.onSurface,
                     label = stringResource(R.string.home_cd_new_task),
                     onClick = onNewTask,
@@ -388,7 +396,6 @@ private fun HomeRow(
         shape = RowShape,
         color = if (selected) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        border = if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.outline) else null,
     ) {
         Row(
             modifier = Modifier.heightIn(min = 52.dp).padding(horizontal = 16.dp),
