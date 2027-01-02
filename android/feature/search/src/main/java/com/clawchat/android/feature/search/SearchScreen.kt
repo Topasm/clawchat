@@ -1,5 +1,6 @@
 package com.clawchat.android.feature.search
 
+import com.clawchat.android.core.ui.icons.ClawIcons
 import com.clawchat.android.core.ui.ClawTopBar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,10 +14,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -80,7 +77,7 @@ fun SearchScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
+                            ClawIcons.Back,
                             contentDescription = stringResource(R.string.search_cd_back),
                         )
                     }
@@ -112,12 +109,12 @@ fun SearchScreen(
                         ),
                     )
                 },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                leadingIcon = { Icon(ClawIcons.Search, contentDescription = null) },
                 trailingIcon = {
                     if (state.query.isNotEmpty()) {
                         IconButton(onClick = viewModel::clearQuery) {
                             Icon(
-                                Icons.Default.Close,
+                                ClawIcons.Close,
                                 contentDescription = stringResource(R.string.search_cd_clear_query),
                             )
                         }

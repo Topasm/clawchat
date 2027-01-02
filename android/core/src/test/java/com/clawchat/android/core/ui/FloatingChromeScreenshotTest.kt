@@ -111,7 +111,7 @@ private fun Screen() {
         }
         ClawTabBar(
             tabs = listOf(
-                ClawTab("Today", ClawIcons.Today),
+                ClawTab("Today", ClawIcons.Calendar),
                 ClawTab("Tasks", ClawIcons.Checklist),
                 ClawTab("Progress", ClawIcons.Schedule, hasNews = true),
                 ClawTab("Chat", ClawIcons.Chat),

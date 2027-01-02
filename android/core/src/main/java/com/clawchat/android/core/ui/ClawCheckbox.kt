@@ -1,5 +1,6 @@
 package com.clawchat.android.core.ui
 
+import com.clawchat.android.core.ui.icons.ClawIcons
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -8,8 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -74,7 +73,7 @@ fun ClawCheckbox(
             if (checked || mark > 0f) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        Icons.Default.Check,
+                        ClawIcons.Check,
                         contentDescription = null,
                         modifier = Modifier.size(14.dp).graphicsLayer {
                             alpha = mark

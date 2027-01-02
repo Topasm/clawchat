@@ -1,5 +1,6 @@
 package com.clawchat.android.feature.progress
 
+import com.clawchat.android.core.ui.icons.ClawIcons
 import com.clawchat.android.core.ui.ClawMobileLayout
 import com.clawchat.android.core.ui.plusContent
 import com.clawchat.android.core.ui.ClawPullToRefresh
@@ -17,8 +18,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -51,7 +50,7 @@ import com.clawchat.android.core.data.model.ReviewRiskLevel
 import com.clawchat.android.core.ui.ClawEmptyState
 import com.clawchat.android.core.ui.ClawListItemSurface
 import com.clawchat.android.core.ui.ClawSectionCard
-import com.clawchat.android.core.ui.ClawSectionHeader
+import com.clawchat.android.core.ui.ClawGroupTitle
 import com.clawchat.android.core.ui.ClawStatusChip
 import com.clawchat.android.core.ui.ClawTone
 import com.clawchat.android.core.ui.localizedErrorMessage
@@ -101,7 +100,7 @@ fun ProgressScreen(
                 actions = {
                     IconButton(onClick = onOpenSearch) {
                         Icon(
-                            Icons.Default.Search,
+                            ClawIcons.Search,
                             contentDescription = stringResource(R.string.progress_search),
                         )
                     }
@@ -246,10 +245,10 @@ internal fun ProgressContent(
 
         if (state.attentionItems.isNotEmpty()) {
             item(key = "attention_header") {
-                ClawSectionHeader(
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    title = stringResource(R.string.progress_attention_title),
-                    subtitle = stringResource(R.string.progress_attention_description),
+                ClawGroupTitle(
+                    stringResource(R.string.progress_attention_title),
+                    Modifier.padding(start = 16.dp, top = 12.dp),
+                    count = state.attentionItems.size,
                 )
             }
             items(state.attentionItems, key = NowItem::stableId) { item ->
@@ -450,7 +449,7 @@ private fun NowActionSheet(
 
 @Composable
 private fun ProgressConnectionCard(state: ProgressUiState) {
-    ClawSectionCard(tone = if (state.isConnected) ClawTone.Success else ClawTone.Warning) {
+    ClawSectionCard {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp),

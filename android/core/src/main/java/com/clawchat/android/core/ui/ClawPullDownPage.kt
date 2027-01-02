@@ -1,5 +1,9 @@
 package com.clawchat.android.core.ui
 
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
@@ -65,6 +69,7 @@ fun ClawPullDownPage(
     }
     DisposableEffect(pull) { onDispose(pull::abandon) }
 
+    val edge = MaterialTheme.colorScheme.outlineVariant
     Box(
         modifier
             .fillMaxSize()
@@ -88,6 +93,17 @@ fun ClawPullDownPage(
                     transformOrigin = TransformOrigin(0.5f, 0f)
                     shape = RoundedCornerShape(CARD_RADIUS)
                     clip = true
+                }
+            }
+            // On a near-black page only a thin line shows where the card ends.
+            .drawWithContent {
+                drawContent()
+                if (pull.offset > 0f) {
+                    drawRoundRect(
+                        color = edge,
+                        cornerRadius = CornerRadius(CARD_RADIUS.toPx()),
+                        style = Stroke(2.dp.toPx()),
+                    )
                 }
             },
     ) {

@@ -6,7 +6,6 @@ import com.clawchat.android.core.ui.LocalDueToday
 import com.clawchat.android.core.ui.parseDueMoment
 import com.clawchat.android.core.ui.ClawGroupTitle
 import com.clawchat.android.core.ui.ClawTaskText
-import com.clawchat.android.core.ui.ClawDueChip
 import com.clawchat.android.core.ui.ClawAnimatedRows
 import com.clawchat.android.core.ui.ClawCheckbox
 import com.clawchat.android.core.ui.animateCompletionAlpha
@@ -15,15 +14,12 @@ import com.clawchat.android.core.ui.ClawMobileLayout
 import com.clawchat.android.core.ui.plusContent
 import com.clawchat.android.core.ui.ClawPullToRefresh
 import com.clawchat.android.core.ui.ClawTopBar
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import com.clawchat.android.core.ui.ClawSectionCard
 import android.os.Build
 import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.semantics.stateDescription
 import com.clawchat.android.core.ui.ClawExpand
@@ -37,10 +33,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -63,7 +55,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -76,11 +67,9 @@ import com.clawchat.android.core.data.model.TodaySuggestion
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import com.clawchat.android.core.ui.RegisterPrimaryAction
-import com.clawchat.android.core.ui.ClawIconTile
 import com.clawchat.android.core.ui.ClawEmptyState
 import com.clawchat.android.core.ui.ClawListSection
 import com.clawchat.android.core.ui.ClawListItemSurface
-import com.clawchat.android.core.ui.ClawSectionHeader
 import com.clawchat.android.core.ui.ClawStatusChip
 import com.clawchat.android.core.ui.ClawTone
 import com.clawchat.android.core.ui.SwipeToDismissCard
@@ -307,7 +296,7 @@ internal fun TodayContent(
                             ),
                             icon = {
                                 Icon(
-                                    Icons.Default.CheckCircle,
+                                    ClawIcons.Check,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.primary,
                                 )

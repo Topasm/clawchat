@@ -11,9 +11,9 @@ import androidx.glance.color.ColorProvider
 internal object WidgetColors {
     val Ink = ColorProvider(day = Color(0xFF1D1D1F), night = Color(0xFFF2F2F3))
     val Ink2 = ColorProvider(day = Color(0xFF48484A), night = Color(0xFFC7C7CC))
-    val Ink3 = ColorProvider(day = Color(0xFF6E6E73), night = Color(0xFF9A9A9F))
+    val Ink3 = ColorProvider(day = Color(0xFF6E6E73), night = Color(0xFFA8A8AD))
     /** Fields and the runway's empty track. */
-    val Raised = ColorProvider(day = Color(0xFFECECEF), night = Color(0xFF2C2C2F))
+    val Raised = ColorProvider(day = Color(0xFFECECEF), night = Color(0xFF26262A))
     val Accent = ColorProvider(day = Color(0xFF8B4BB8), night = Color(0xFFA268D2))
     /** Marks drawn on an accent fill. */
     val OnAccent = ColorProvider(day = Color.White, night = Color.White)

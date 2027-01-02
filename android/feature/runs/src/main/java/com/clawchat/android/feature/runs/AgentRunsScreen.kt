@@ -1,5 +1,6 @@
 package com.clawchat.android.feature.runs
 
+import com.clawchat.android.core.ui.icons.ClawIcons
 import com.clawchat.android.core.ui.ClawTopBar
 import android.text.format.DateFormat
 import androidx.compose.foundation.horizontalScroll
@@ -19,9 +20,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -72,7 +70,7 @@ import com.clawchat.android.core.ui.ClawSectionHeader
 import com.clawchat.android.core.ui.ClawStatusChip
 import com.clawchat.android.core.ui.ClawTone
 import com.clawchat.android.core.ui.TaskStageBar
-import com.clawchat.android.core.ui.TaskStageDots
+import com.clawchat.android.core.ui.TaskStageLabel
 import com.clawchat.android.core.ui.localizedErrorMessage
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
@@ -134,7 +132,7 @@ fun AgentRunsScreen(
                     if (onBack != null) {
                         IconButton(onClick = onBack) {
                             Icon(
-                                Icons.AutoMirrored.Filled.ArrowBack,
+                                ClawIcons.Back,
                                 contentDescription = stringResource(R.string.runs_back),
                             )
                         }
@@ -143,7 +141,7 @@ fun AgentRunsScreen(
                 actions = {
                     IconButton(onClick = viewModel::refresh) {
                         Icon(
-                            Icons.Default.Refresh,
+                            ClawIcons.Refresh,
                             contentDescription = stringResource(R.string.runs_refresh),
                         )
                     }
@@ -252,7 +250,7 @@ private fun RunsLoadingState() {
 
 @Composable
 internal fun RunSummaryCard(state: AgentRunsUiState) {
-    ClawSectionCard(tone = if (state.attentionCount > 0) ClawTone.Warning else ClawTone.Primary) {
+    ClawSectionCard {
         ClawSectionHeader(
             title = stringResource(R.string.runs_overview_title),
             subtitle = if (state.attentionCount > 0) {
@@ -325,7 +323,7 @@ internal fun AgentRunListItem(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            TaskStageDots(run.stage)
+            TaskStageLabel(run.stage)
             Text(
                 text = stringResource(R.string.runs_attempt, run.attempt),
                 style = MaterialTheme.typography.labelMedium,

@@ -1,5 +1,6 @@
 package com.clawchat.android.core.ui
 
+import com.clawchat.android.core.ui.icons.ClawIcons
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -8,7 +9,6 @@ import androidx.compose.ui.unit.offset
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -25,8 +25,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButtonDefaults
@@ -63,6 +61,16 @@ enum class ClawTone {
     Success,
     Warning,
     Error,
+}
+
+/** The tone as a text colour: grey where it says nothing. */
+@Composable
+fun ClawTone.ink(): Color = when (this) {
+    ClawTone.Default -> MaterialTheme.colorScheme.onSurfaceVariant
+    ClawTone.Primary -> MaterialTheme.colorScheme.primary
+    ClawTone.Success -> MaterialTheme.colorScheme.secondary
+    ClawTone.Warning -> MaterialTheme.colorScheme.tertiary
+    ClawTone.Error -> MaterialTheme.colorScheme.error
 }
 
 @Immutable
@@ -196,7 +204,7 @@ fun ClawListSection(
     header: @Composable ColumnScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(modifier.fillMaxWidth().padding(top = 16.dp)) {
+    Column(modifier.fillMaxWidth().padding(top = 12.dp)) {
         Column(
             modifier = Modifier.padding(bottom = 4.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -268,8 +276,7 @@ fun ClawSectionHeader(
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.titleMedium,
             )
             if (!subtitle.isNullOrBlank()) {
                 Text(
@@ -300,21 +307,17 @@ fun ClawStatusChip(
     tone: ClawTone = ClawTone.Default,
     leadingIcon: ImageVector? = null,
 ) {
-    val colors = rememberClawToneColors(tone)
+    val ink = tone.ink()
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.small,
-        color = colors.container,
-        contentColor = colors.onContainer,
-        border = BorderStroke(
-            1.dp,
-            colors.outline.copy(alpha = colors.outline.alpha * 0.8f),
-        ),
+        color = if (tone == ClawTone.Default) MaterialTheme.colorScheme.surfaceContainerHighest else ink.copy(alpha = 0.14f),
+        contentColor = ink,
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -323,7 +326,7 @@ fun ClawStatusChip(
                     imageVector = leadingIcon,
                     contentDescription = null,
                     modifier = Modifier.size(12.dp),
-                    tint = colors.onContainer,
+                    tint = ink,
                 )
             }
             Text(
@@ -424,7 +427,7 @@ fun ClawFab(
     onClick: () -> Unit,
     contentDescription: String,
     modifier: Modifier = Modifier,
-    icon: ImageVector = Icons.Default.Add,
+    icon: ImageVector = ClawIcons.Add,
 ) {
     SmallFloatingActionButton(
         modifier = modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
@@ -578,19 +581,7 @@ fun ClawTaskText(
                 overflow = TextOverflow.Ellipsis,
             )
             dueDate?.let { raw ->
-                val state = parseDueMoment(raw)?.state(LocalDueToday.current())
-                Text(
-                    text = dueLabel(raw, dateWhenOverdue = dateWhenOverdue || completed),
-                    modifier = Modifier.alignByBaseline(),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = when {
-                        completed -> scheme.onSurfaceVariant
-                        state == DueState.Overdue -> scheme.error
-                        state == DueState.Today -> scheme.primary
-                        state == DueState.Tomorrow -> scheme.tertiary
-                        else -> scheme.onSurfaceVariant
-                    },
-                )
+                ClawDueText(raw, Modifier.alignByBaseline(), completed, dateWhenOverdue)
             }
         }
         if (status != null || details.isNotEmpty()) {
@@ -599,7 +590,7 @@ fun ClawTaskText(
                     status?.let { withStyle(SpanStyle(color = statusColor)) { append(it) } }
                     details.forEach {
                         if (length > 0) append(" · ")
-                        append(it)
+                        append(it.replace('\n', ' '))
                     }
                 },
                 style = MaterialTheme.typography.bodySmall,

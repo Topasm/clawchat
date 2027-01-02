@@ -20,7 +20,6 @@
     <string name="progress_empty_description">Questions, review requests, and failures that need your decision appear here.</string>
 
     <string name="progress_attention_title">Needs attention</string>
-    <string name="progress_attention_description">Decisions, input requests, and failures that block progress.</string>
     <string name="progress_processing">%1$d processing</string>
 
     <string name="progress_action_answer">Answer</string>

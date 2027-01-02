@@ -12,7 +12,6 @@ import com.clawchat.android.core.data.model.ReviewDecision
 import com.clawchat.android.core.data.model.ChatPlanProposal
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-
 import android.app.Activity
 import android.content.Intent
 import android.speech.RecognizerIntent
@@ -32,11 +31,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -49,7 +43,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -77,7 +70,7 @@ import com.clawchat.android.core.data.model.Conversation
 import com.clawchat.android.core.data.model.Message
 import com.clawchat.android.core.data.model.RunUpdate
 import com.clawchat.android.core.data.model.TaskDelegation
-import com.clawchat.android.core.ui.TaskStageDots
+import com.clawchat.android.core.ui.TaskStageLabel
 import com.clawchat.android.core.ui.ClawCrossfade
 import com.clawchat.android.core.ui.RegisterPrimaryAction
 import com.clawchat.android.core.ui.ClawLetterTile
@@ -306,7 +299,7 @@ internal fun ConversationListView(
                 actions = {
                     IconButton(onClick = onOpenSearch) {
                         Icon(
-                            Icons.Default.Search,
+                            ClawIcons.Search,
                             contentDescription = stringResource(R.string.chat_search),
                         )
                     }
@@ -436,7 +429,7 @@ private fun ConversationCard(
                 )
             }
             Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                ClawIcons.ChevronRight,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp),
@@ -528,7 +521,7 @@ internal fun ChatDetailView(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
+                            ClawIcons.Back,
                             contentDescription = stringResource(R.string.chat_back),
                         )
                     }
@@ -539,7 +532,7 @@ internal fun ChatDetailView(
                     }
                     Box {
                         IconButton(onClick = { moreOpen = true }) {
-                            Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.chat_more_actions))
+                            Icon(ClawIcons.More, contentDescription = stringResource(R.string.chat_more_actions))
                         }
                         DropdownMenu(expanded = moreOpen, onDismissRequest = { moreOpen = false }) {
                             DropdownMenuItem(enabled = draftStorage.ready,
@@ -565,7 +558,7 @@ internal fun ChatDetailView(
                 enabled = draftStorage.ready,
                 focusOnOpen = focusComposerOnOpen,
                 actionEnabled = isStreaming || (inputText.isNotBlank() && !isLoadingMessages),
-                actionIcon = if (isStreaming) ClawIcons.Stop else Icons.AutoMirrored.Filled.Send,
+                actionIcon = if (isStreaming) ClawIcons.Stop else ClawIcons.Send,
                 actionLabel = stringResource(if (isStreaming) R.string.chat_stop else R.string.chat_send),
                 onAction = {
                     if (isStreaming) onStop()
@@ -790,7 +783,7 @@ private fun RunUpdateCard(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                TaskStageDots(update.stage)
+                TaskStageLabel(update.stage)
             }
             if (update.needsUser && update.actionsLive) {
                 Text(

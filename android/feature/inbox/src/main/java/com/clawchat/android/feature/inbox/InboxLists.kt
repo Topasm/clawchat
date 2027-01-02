@@ -1,5 +1,6 @@
 package com.clawchat.android.feature.inbox
 
+import com.clawchat.android.core.ui.ClawGroupTitle
 import com.clawchat.android.core.ui.ClawCheckbox
 import com.clawchat.android.core.ui.plusContent
 import androidx.compose.foundation.background
@@ -20,9 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
@@ -49,7 +47,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -210,15 +207,7 @@ private fun InboxSectionTitle(
         horizontalArrangement = Arrangement.SpaceBetween,
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).semantics(mergeDescendants = true) { heading() },
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            if (count != null) {
-                Text(count.toString(), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
+        ClawGroupTitle(title, Modifier.padding(horizontal = 16.dp, vertical = 4.dp), count)
         Row(content = actions)
     }
 }
@@ -269,7 +258,7 @@ private fun InboxRoutingRow(
                         )
                     }
                     Icon(
-                        Icons.Default.ArrowDropDown,
+                        ClawIcons.ChevronDown,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -351,7 +340,7 @@ private fun InboxDestinationItem(label: String, current: Boolean, onClick: () ->
             .clickable(onClick = onClick)
             .semantics { selected = current },
         trailingContent = if (current) {
-            { Icon(Icons.Default.Check, contentDescription = null) }
+            { Icon(ClawIcons.Check, contentDescription = null) }
         } else null,
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
     )

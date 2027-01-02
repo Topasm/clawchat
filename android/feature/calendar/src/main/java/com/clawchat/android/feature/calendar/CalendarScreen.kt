@@ -1,5 +1,6 @@
 package com.clawchat.android.feature.calendar
 
+import com.clawchat.android.core.ui.icons.ClawIcons
 import com.clawchat.android.core.ui.ClawMobileLayout
 import com.clawchat.android.core.ui.plusContent
 import com.clawchat.android.core.ui.ClawTopBar
@@ -23,10 +24,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -209,13 +206,13 @@ internal fun MonthHeader(
         TextButton(onClick = onToday) { Text(stringResource(R.string.calendar_today)) }
         IconButton(onClick = onPrevious) {
             Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                ClawIcons.ChevronLeft,
                 contentDescription = stringResource(R.string.calendar_previous_month),
             )
         }
         IconButton(onClick = onNext) {
             Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                ClawIcons.ChevronRight,
                 contentDescription = stringResource(R.string.calendar_next_month),
             )
         }
@@ -440,7 +437,7 @@ private fun EventRow(event: Event, onClick: () -> Unit, onDelete: () -> Unit) {
             }
             IconButton(onClick = onDelete) {
                 Icon(
-                    Icons.Default.Delete,
+                    ClawIcons.Delete,
                     contentDescription = stringResource(R.string.calendar_delete_event),
                     tint = MaterialTheme.colorScheme.error,
                 )

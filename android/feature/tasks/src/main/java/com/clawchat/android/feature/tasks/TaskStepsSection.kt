@@ -1,10 +1,9 @@
 package com.clawchat.android.feature.tasks
 
+import com.clawchat.android.core.ui.icons.ClawIcons
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -209,7 +208,7 @@ internal fun TaskStepsSection(
             placeholder = stringResource(R.string.tasks_step_hint),
             enabled = !state.saving,
             actionEnabled = !state.loading && !state.saving && state.draft.isNotBlank(),
-            actionIcon = Icons.Default.Add,
+            actionIcon = ClawIcons.Add,
             actionLabel = stringResource(R.string.tasks_step_add),
             onAction = onAdd,
             floating = false,

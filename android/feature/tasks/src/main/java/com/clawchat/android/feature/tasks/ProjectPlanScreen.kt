@@ -3,14 +3,6 @@ package com.clawchat.android.feature.tasks
 import com.clawchat.android.core.ui.ClawTopBar
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.ui.text.style.TextOverflow
 import com.clawchat.android.core.ui.ClawMobileLayout
 import com.clawchat.android.core.ui.ClawActionLabel
@@ -98,12 +90,12 @@ fun ProjectPlanScreen(
             navigationIcon = {
                 if (state.project == null && initialProjectId == null) com.clawchat.android.core.ui.ClawMenuButton()
                 else IconButton(onClick = back, enabled = !state.busy) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.projects_back))
+                    Icon(ClawIcons.Back, contentDescription = stringResource(R.string.projects_back))
                 }
             },
             actions = {
                 IconButton(onClick = viewModel::refresh, enabled = !state.loading && !state.busy) {
-                    Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.projects_refresh))
+                    Icon(ClawIcons.Refresh, contentDescription = stringResource(R.string.projects_refresh))
                 }
             })
     }, bottomBar = {
@@ -132,7 +124,7 @@ fun ProjectPlanScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(node.title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                         IconButton(onClick = { selectedId = null }) {
-                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.projects_close_selection))
+                            Icon(ClawIcons.Close, contentDescription = stringResource(R.string.projects_close_selection))
                         }
                     }
                     if (node.blockers.isNotEmpty()) Text(stringResource(R.string.projects_dependencies,
@@ -146,7 +138,7 @@ fun ProjectPlanScreen(
                                 else -> viewModel.openTaskRun(node.id)
                             }
                         }, enabled = !state.busy && !state.loading) {
-                            ClawActionLabel(if (action == ProjectTaskAction.RUN) Icons.Default.PlayArrow else ClawIcons.Checklist,
+                            ClawActionLabel(if (action == ProjectTaskAction.RUN) ClawIcons.Play else ClawIcons.Checklist,
                                 stringResource(when (action) {
                                     ProjectTaskAction.RUN -> R.string.projects_run
                                     ProjectTaskAction.PROGRESS -> R.string.projects_open_run
@@ -158,7 +150,7 @@ fun ProjectPlanScreen(
                         Box {
                             var more by remember(node.id) { mutableStateOf(false) }
                             IconButton(onClick = { more = true }, enabled = !state.busy) {
-                                Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.projects_actions))
+                                Icon(ClawIcons.More, contentDescription = stringResource(R.string.projects_actions))
                             }
                             DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
                                 if (action != ProjectTaskAction.DETAILS) DropdownMenuItem(
@@ -252,7 +244,7 @@ fun ProjectPlanScreen(
                                 collapsed = if (node.id in collapsed) collapsed - node.id else collapsed + node.id
                             }) {
                                 Icon(
-                                    if (node.id in collapsed) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowUp,
+                                    if (node.id in collapsed) ClawIcons.ChevronDown else ClawIcons.ChevronUp,
                                     contentDescription = stringResource(if (node.id in collapsed) R.string.projects_expand else R.string.projects_collapse),
                                 )
                             }

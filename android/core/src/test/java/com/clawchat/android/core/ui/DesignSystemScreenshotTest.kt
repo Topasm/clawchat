@@ -92,9 +92,9 @@ private fun Gallery() {
         }
         TaskStageBar(TaskStageState(TaskStage.RUN, TaskStageException.NEEDS_INPUT))
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            TaskStageDots(TaskStageState(TaskStage.PLAN))
-            TaskStageDots(TaskStageState(TaskStage.RUN, TaskStageException.FAILED))
-            TaskStageDots(TaskStageState(TaskStage.DONE))
+            TaskStageLabel(TaskStageState(TaskStage.PLAN))
+            TaskStageLabel(TaskStageState(TaskStage.RUN, TaskStageException.FAILED))
+            TaskStageLabel(TaskStageState(TaskStage.DONE))
         }
         ClawListSection(header = { ClawSectionHeader(title = "Needs your input") }) {
             ClawListItemSurface(onClick = {}) {

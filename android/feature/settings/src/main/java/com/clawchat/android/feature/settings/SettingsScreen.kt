@@ -29,9 +29,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -107,7 +104,7 @@ fun SettingsScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
+                            ClawIcons.Back,
                             contentDescription = stringResource(R.string.settings_back),
                         )
                     }
@@ -733,7 +730,7 @@ private fun ThemeModeOption(
                     .background(
                         when (mode) {
                             ThemeMode.Light -> Color(0xFFFFFFFF)
-                            ThemeMode.Dark -> Color(0xFF1E1E20)
+                            ThemeMode.Dark -> Color(0xFF0D0D0E)
                             ThemeMode.System -> Color(0xFFECECEF)
                         },
                     )
@@ -741,7 +738,7 @@ private fun ThemeModeOption(
                         1.dp,
                         when (mode) {
                             ThemeMode.Light -> Color(0xFFE6E6EA)
-                            ThemeMode.Dark -> Color(0xFF38383B)
+                            ThemeMode.Dark -> Color(0xFF313136)
                             ThemeMode.System -> Color(0xFFAEAEB2)
                         },
                         RoundedCornerShape(4.dp),
@@ -817,7 +814,7 @@ private fun AccentSwatch(
             ) {
                 if (isSelected) {
                     Icon(
-                        Icons.Default.Check,
+                        ClawIcons.Check,
                         contentDescription = stringResource(R.string.settings_selected),
                         tint = Color.White,
                         modifier = Modifier.size(16.dp),

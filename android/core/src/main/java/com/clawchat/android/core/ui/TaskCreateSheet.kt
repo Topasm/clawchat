@@ -1,12 +1,10 @@
 package com.clawchat.android.core.ui
 
+import com.clawchat.android.core.ui.icons.ClawIcons
 import com.clawchat.android.core.data.model.TodoCreate
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -88,7 +86,7 @@ fun TaskCreateSheet(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Icon(
-                    Icons.Default.DateRange,
+                    ClawIcons.Calendar,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -103,7 +101,7 @@ fun TaskCreateSheet(
                                 modifier = Modifier.size(18.dp),
                             ) {
                                 Icon(
-                                    Icons.Default.Close,
+                                    ClawIcons.Close,
                                     contentDescription = stringResource(R.string.task_clear_due_date),
                                     modifier = Modifier.size(14.dp),
                                 )

@@ -1,9 +1,10 @@
 package com.clawchat.android.feature.tasks
 
+import com.clawchat.android.core.ui.ink
+import com.clawchat.android.core.ui.tone
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.heightIn
-import com.clawchat.android.core.data.model.TaskStageException
 import com.clawchat.android.core.data.model.TaskStage
 import com.clawchat.android.core.ui.describeRes
 import com.clawchat.android.core.ui.ClawGroupTitle
@@ -12,7 +13,6 @@ import com.clawchat.android.core.ui.ClawTaskText
 import com.clawchat.android.core.ui.DueState
 import com.clawchat.android.core.ui.parseDueMoment
 import com.clawchat.android.core.ui.ClawDueInputChip
-import com.clawchat.android.core.ui.ClawDueChip
 import com.clawchat.android.core.ui.ClawCheckbox
 import com.clawchat.android.core.ui.animateCompletionAlpha
 import com.clawchat.android.core.ui.ClawSnackbarHost
@@ -24,7 +24,6 @@ import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -36,18 +35,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Send
 import com.clawchat.android.core.ui.ClawCrossfade
 import com.clawchat.android.core.ui.ClawExpand
 import com.clawchat.android.core.ui.RegisterPrimaryAction
 import com.clawchat.android.core.ui.ClawLoadingState
 import com.clawchat.android.core.ui.ClawComposer
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -83,7 +75,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -96,7 +87,6 @@ import com.clawchat.android.core.data.model.TaskStageState
 import com.clawchat.android.core.data.model.taskStage
 import com.clawchat.android.core.data.model.waitingOn
 import com.clawchat.android.core.ui.TaskStageBar
-import com.clawchat.android.core.ui.TaskStageDots
 import com.clawchat.android.core.data.model.TaskStatus
 import com.clawchat.android.core.data.model.TaskRelationship
 import com.clawchat.android.core.data.model.Todo
@@ -621,10 +611,7 @@ private fun TaskRow(
                 statusColor = when {
                     !started || isCompleted ->
                         if (isPastDue(task.dueDate)) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant
-                    stage.exception == TaskStageException.FAILED -> MaterialTheme.colorScheme.error
-                    stage.exception != null -> MaterialTheme.colorScheme.tertiary
-                    stage.stage == TaskStage.REVIEW -> MaterialTheme.colorScheme.primary
-                    else -> MaterialTheme.colorScheme.secondary
+                    else -> stage.tone().ink()
                 },
                 details = listOfNotNull(
                     waiting.takeIf { it != status },
@@ -753,7 +740,7 @@ internal fun TaskDetailView(
                     placeholder = stringResource(R.string.tasks_note_hint),
                     enabled = !note.sending,
                     actionEnabled = !note.loading && !note.sending && note.draft.trim().length in 1..4000,
-                    actionIcon = Icons.AutoMirrored.Filled.Send,
+                    actionIcon = ClawIcons.Send,
                     actionLabel = stringResource(R.string.tasks_note_send), onAction = onSendNote,
                 ) {
                     Text(stringResource(if (note.sending) R.string.tasks_note_sending else R.string.tasks_note_scope),
@@ -775,7 +762,7 @@ internal fun TaskDetailView(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
+                            ClawIcons.Back,
                             contentDescription = stringResource(R.string.tasks_cd_back),
                         )
                     }
@@ -784,7 +771,7 @@ internal fun TaskDetailView(
                     // Only done and the due date sit on the page; the rest waits here.
                     Box {
                         IconButton(onClick = { moreOpen = true }) {
-                            Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.tasks_more_actions))
+                            Icon(ClawIcons.More, contentDescription = stringResource(R.string.tasks_more_actions))
                         }
                         DropdownMenu(expanded = moreOpen, onDismissRequest = { moreOpen = false }) {
                             DropdownMenuItem(
@@ -853,7 +840,7 @@ internal fun TaskDetailView(
                         modifier = Modifier.semantics { stateDescription = detailsState },
                     ) {
                         Icon(
-                            if (detailsOpen) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                            if (detailsOpen) ClawIcons.ChevronUp else ClawIcons.ChevronDown,
                             contentDescription = null,
                         )
                         Text(stringResource(R.string.tasks_details_title))

@@ -7,7 +7,6 @@
     <string name="week_cd_capture_task">Add a task for this week</string>
     <string name="week_offline_cached">Offline — showing the last synced tasks</string>
     <string name="week_overdue_title">Overdue</string>
-    <string name="week_overdue_subtitle">Clear these before planning the rest of the week.</string>
     <string name="week_empty_title">This week is clear</string>
     <string name="week_empty_description">Add a dated task when you decide what belongs in this week.</string>
     <string name="week_empty_action">Add task</string>
