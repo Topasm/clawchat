@@ -3,9 +3,11 @@ import AiSetupBanner from '../shared/AiSetupBanner';
 import { useNavigate } from 'react-router-dom';
 import { eventPath } from '../../utils/calendarUtils';
 import { useToggleTodoComplete } from '../../hooks/queries';
+import useLeavingRows from '../../hooks/useLeavingRows';
 import usePlatform from '../../hooks/usePlatform';
 import { useOpenTask, useSelectedTaskId } from '../../hooks/useTaskPane';
 import { formatDate } from '../../utils/formatters';
+import { isTerminalTaskStatus } from '../../utils/taskStatus';
 import TaskCard from '../shared/TaskCard';
 import AutoApprovedLine from './AutoApprovedLine';
 import EventCard from '../shared/EventCard';
@@ -43,8 +45,8 @@ const MOBILE_VISIBLE_TASKS = 6;
  */
 export default function TodayView({
   todayDate,
-  todayTasks,
-  overdueTasks,
+  todayTasks: dueTodayTasks,
+  overdueTasks: lateTasks,
   todayEvents,
   isLoading,
   briefingData,
@@ -55,15 +57,21 @@ export default function TodayView({
   const selectedTaskId = useSelectedTaskId();
   const toggleMutation = useToggleTodoComplete();
   const { isMobile } = usePlatform();
+  // A ticked task stays in the day's data until the server drops it.
+  const todayTasks = dueTodayTasks.filter((task) => !isTerminalTaskStatus(task.status));
+  const overdueTasks = lateTasks.filter((task) => !isTerminalTaskStatus(task.status));
+  const { rows: tasks, leavingIds } = useLeavingRows(
+    [...overdueTasks, ...todayTasks],
+    [...lateTasks, ...dueTodayTasks],
+  );
   const toggleTodoComplete = useCallback(
     (id: string) => {
-      const task = [...todayTasks, ...overdueTasks].find((t) => t.id === id);
+      const task = tasks.find((t) => t.id === id);
       if (task) toggleMutation.mutate({ id, currentStatus: task.status });
     },
-    [todayTasks, overdueTasks, toggleMutation],
+    [tasks, toggleMutation],
   );
   const [briefingOpen, setBriefingOpen] = useState(false);
-  const tasks = [...overdueTasks, ...todayTasks];
   const visibleTasks = isMobile ? tasks.slice(0, MOBILE_VISIBLE_TASKS) : tasks;
   const events = isMobile ? [] : todayEvents;
   const hasAnything = tasks.length > 0 || todayEvents.length > 0;
@@ -139,6 +147,7 @@ export default function TodayView({
                     onToggle={() => toggleTodoComplete(task.id)}
                     onClick={() => openTask(task.id)}
                     selected={task.id === selectedTaskId}
+                    leaving={leavingIds.has(task.id)}
                   />
                 ))}
               </div>

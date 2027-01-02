@@ -401,6 +401,12 @@ export function useDeleteTodo() {
     },
   });
 }
+/** The part of the Today query a tick changes. */
+interface TodayTaskLists {
+  todayTasks?: TodoResponse[];
+  overdueTasks?: TodoResponse[];
+}
+
 export function useToggleTodoComplete() {
   const queryClient = useQueryClient();
   // Referenced from its own onSuccess below, for the toast's Undo action.
@@ -421,7 +427,19 @@ export function useToggleTodoComplete() {
       queryClient.setQueryData<TodoResponse[]>(queryKeys.todos, (old) =>
         (old ?? []).map((t) => (t.id === id ? { ...t, status: newStatus } : t)),
       );
-      return { previous };
+      // Today reads its own query, and ticks the task at once too.
+      await queryClient.cancelQueries({ queryKey: queryKeys.today });
+      const previousToday = queryClient.getQueryData<TodayTaskLists>(queryKeys.today);
+      if (previousToday) {
+        const withStatus = (tasks: TodoResponse[] = []) =>
+          tasks.map((t) => (t.id === id ? { ...t, status: newStatus as TaskStatus } : t));
+        queryClient.setQueryData<TodayTaskLists>(queryKeys.today, {
+          ...previousToday,
+          todayTasks: withStatus(previousToday.todayTasks),
+          overdueTasks: withStatus(previousToday.overdueTasks),
+        });
+      }
+      return { previous, previousToday };
     },
     onSuccess: (newStatus, { id }) => {
       useToastStore
@@ -443,6 +461,9 @@ export function useToggleTodoComplete() {
     onError: (_err, _variables, context) => {
       if (context?.previous) {
         queryClient.setQueryData(queryKeys.todos, context.previous);
+      }
+      if (context?.previousToday) {
+        queryClient.setQueryData(queryKeys.today, context.previousToday);
       }
       useToastStore
         .getState()

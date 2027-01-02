@@ -216,6 +216,37 @@
   line-height: 1;
 }
 
+/* --- A settled row leaving its list ------------------------ */
+/* The tick is read first, then the row folds. Together ROW_LEAVE_MS in
+   useLeavingRows.ts, which also measures --cc-row-height. */
+.cc-row-leaving {
+  overflow: hidden;
+  animation: cc-row-leave var(--cc-transition-base) 220ms forwards;
+}
+
+.cc-row-leaving .cc-checkbox__check {
+  animation: cc-check-in var(--cc-transition-fast);
+}
+
+@keyframes cc-row-leave {
+  from {
+    height: var(--cc-row-height);
+  }
+
+  to {
+    height: 0;
+    padding-block: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes cc-check-in {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
 /* --- Section Header --------------------------------------- */
 .cc-section {
   margin-bottom: 4px;

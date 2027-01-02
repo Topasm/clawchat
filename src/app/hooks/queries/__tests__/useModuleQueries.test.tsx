@@ -260,6 +260,22 @@ describe('todo mutations', () => {
     expect(queryClient.getQueryState(queryKeys.projects)?.isInvalidated).toBe(true);
   });
 
+  it('ticks the task on Today at once, and unticks it when the server refuses', async () => {
+    const { queryClient, wrapper } = createHarness();
+    queryClient.setQueryData(queryKeys.today, { todayTasks: [todo], overdueTasks: [] });
+    const shown = () =>
+      queryClient.getQueryData<{ todayTasks: TodoResponse[] }>(queryKeys.today)?.todayTasks[0]
+        .status;
+    let refuse: (reason: Error) => void = () => {};
+    apiMocks.patch.mockReturnValue(new Promise((_resolve, reject) => (refuse = reject)));
+    const { result } = renderHook(() => useToggleTodoComplete(), { wrapper });
+
+    act(() => result.current.mutate({ id: todo.id, currentStatus: 'pending' }));
+    await waitFor(() => expect(shown()).toBe('completed'));
+    act(() => refuse(new Error('offline')));
+    await waitFor(() => expect(shown()).toBe('pending'));
+  });
+
   // Completing a task can hide it from the current view (e.g. Today), so the
   // toast itself has to be the way back — not just a status flip on the row.
   it('offers to undo a completed task, and undoing reopens it', async () => {
