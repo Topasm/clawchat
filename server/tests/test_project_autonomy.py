@@ -363,6 +363,22 @@ async def _accepting_project(db) -> str:
     return await _project(db, autonomy=ProjectAutonomy.AUTO_START_AND_ACCEPT, leaves=1)
 
 
+async def test_a_started_run_does_not_depend_on_the_callers_session(db_session, monkeypatch):
+    held = []
+    monkeypatch.setattr(
+        agent_run_service, "launch_execution", lambda _run_id, coroutine: held.append(coroutine)
+    )
+    project_id = await _project(db_session, leaves=1)
+    (run_id,) = await policy.start_ready_tasks(db_session, project_id, trigger="policy_enabled")
+
+    # The caller moves on before the background work gets its first turn.
+    db_session.expire_all()
+    await held[0]
+
+    db_session.expire_all()
+    assert (await db_session.get(AgentRun, run_id)).status != AgentRunStatus.QUEUED
+
+
 async def test_auto_accept_adopts_a_low_risk_result_and_carries_on(db_session):
     project_id = await _accepting_project(db_session)
 

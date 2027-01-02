@@ -309,10 +309,14 @@ async def delegate_todo_to_skill(
             status_code=503,
         )
 
+    # Plain ids: by the time this runs the caller's session may have expired
+    # its rows, and reading them from here would end the run while still queued.
+    task_id, run_id = task.id, run.id
+
     async def _execute_delegation() -> None:
         async with session_factory() as run_db:
-            run_task = await run_db.get(AgentTask, task.id)
-            run_row = await run_db.get(AgentRun, run.id)
+            run_task = await run_db.get(AgentTask, task_id)
+            run_row = await run_db.get(AgentRun, run_id)
             if run_task is None or run_row is None:
                 return
             if skill_id == "plan":
