@@ -22,6 +22,7 @@ import useMediaQuery from '../hooks/useMediaQuery';
 import useDataSync from '../hooks/useDataSync';
 import useWebSocket from '../hooks/useWebSocket';
 import useNeedsYou from '../hooks/useNeedsYou';
+import useHistoryNavigation from '../hooks/useHistoryNavigation';
 import useVisitTracker from '../hooks/useVisitTracker';
 import useNetworkStatus from '../hooks/useNetworkStatus';
 import useDataSourceSharing from '../hooks/useDataSourceSharing';
@@ -38,7 +39,13 @@ import QuickCaptureModal from './shared/QuickCaptureModal';
 import OfflineIndicator from './shared/OfflineIndicator';
 import FloatingActionButton from './shared/FloatingActionButton';
 import PullToRefresh from './shared/PullToRefresh';
-import { ChatBubbleIcon, ChevronLeftIcon, ChevronRightIcon } from './shared/Icons';
+import {
+  ChatBubbleIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  MagnifyingGlassIcon,
+  SidebarIcon,
+} from './shared/Icons';
 import { useQuickCaptureStore } from '../stores/useQuickCaptureStore';
 import { useCapabilitiesQuery, useTodosQuery } from '../hooks/queries';
 import { setAppBadge } from '../services/badgeService';
@@ -156,6 +163,7 @@ export function screenName(pathname: string, t: (key: string) => string): string
   };
   return keys[first] ? t(keys[first]) : t('common.appName');
 }
+const SEARCH_SHORTCUT = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘P' : 'Ctrl+P';
 const SIDEBAR_RAIL_WIDTH = 48;
 const SIDEBAR_EXPANDED_MIN_WIDTH = 160;
 const DEFAULT_SIDEBAR_SIZE = 18;
@@ -170,6 +178,7 @@ export default function Layout() {
   const navigate = useNavigate();
   const chatPanel = useChatPanel();
   const commandPalette = useCommandPalette();
+  const { canGoBack, canGoForward, goBack, goForward } = useHistoryNavigation();
   const { isDesktop, isMobile } = usePlatform();
   // The right-hand pane on desktop: the task picked from a list (?task=<id>)
   // or the AI conversation, one slot with a segmented header choosing which.
@@ -378,21 +387,49 @@ export default function Layout() {
   const sidebar = (
     <nav className={`cc-sidebar${sidebarCollapsed ? ' cc-sidebar--collapsed' : ''}`}>
       <div className="cc-sidebar__header">
-        <span className="cc-sidebar__title">{t('common.appName')}</span>
-        <span className="cc-sidebar__header-actions">
-          <button
-            className="cc-sidebar-toggle"
-            onClick={handleSidebarToggle}
-            aria-label={t(sidebarCollapsed ? 'nav.expandSidebar' : 'nav.collapseSidebar')}
-            aria-expanded={!sidebarCollapsed}
-          >
-            {sidebarCollapsed ? (
-              <ChevronRightIcon size={16} className="cc-nav-icon" />
-            ) : (
-              <ChevronLeftIcon size={16} className="cc-nav-icon" />
-            )}
-          </button>
-        </span>
+        <button
+          type="button"
+          className="cc-sidebar-toggle"
+          onClick={handleSidebarToggle}
+          aria-label={t(sidebarCollapsed ? 'nav.expandSidebar' : 'nav.collapseSidebar')}
+          title={t(sidebarCollapsed ? 'nav.expandSidebar' : 'nav.collapseSidebar')}
+          aria-expanded={!sidebarCollapsed}
+        >
+          <SidebarIcon size={18} />
+        </button>
+        <button
+          type="button"
+          className="cc-sidebar-toggle"
+          onClick={() => commandPalette.setIsOpen(true)}
+          aria-label={t('nav.search')}
+          title={`${t('nav.search')} (${SEARCH_SHORTCUT})`}
+        >
+          <MagnifyingGlassIcon size={18} />
+        </button>
+        {!sidebarCollapsed && (
+          <>
+            <button
+              type="button"
+              className="cc-sidebar-toggle"
+              onClick={goBack}
+              disabled={!canGoBack}
+              aria-label={translateUi('Back')}
+              title={translateUi('Back')}
+            >
+              <ChevronLeftIcon size={18} />
+            </button>
+            <button
+              type="button"
+              className="cc-sidebar-toggle"
+              onClick={goForward}
+              disabled={!canGoForward}
+              aria-label={translateUi('Forward')}
+              title={translateUi('Forward')}
+            >
+              <ChevronRightIcon size={18} />
+            </button>
+          </>
+        )}
       </div>
       <div className="cc-sidebar__scroll">
         {filteredPrimaryNavItems.map((item) => {
@@ -630,7 +667,10 @@ export default function Layout() {
                         <AnimatedOutlet />
                       </ErrorBoundary>
                     </div>
-                    {!chatPanel.isOpen && <FloatingActionButton />}
+                    {/* The task list has its own "Add a task" line. */}
+                    {!chatPanel.isOpen && location.pathname !== '/tasks' && (
+                      <FloatingActionButton />
+                    )}
                   </div>
                 </Panel>
                 {showTaskPane && !paneOverlays && (

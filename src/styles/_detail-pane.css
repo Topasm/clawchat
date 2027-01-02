@@ -1,12 +1,11 @@
 /* The desktop right-hand pane: the task picked from a list, or the AI
-   conversation about it, behind one header. It shares the sidebar's surface
-   so the list in the middle reads as the page. */
+   conversation about it, behind one header, parted from the list by a line. */
 .cc-detail-pane {
   display: flex;
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  background: var(--cc-sidebar);
+  background: var(--cc-background);
   border-left: 1px solid var(--cc-border);
 }
 
@@ -14,8 +13,8 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 8px 8px 8px 12px;
-  border-bottom: 1px solid var(--cc-border);
+  min-height: 32px;
+  padding: 16px 12px 8px var(--cc-space-5);
   flex-shrink: 0;
 }
 
@@ -105,7 +104,7 @@
 /* The task page gets its padding from the page around it, which the pane
    doesn't have, so the pane gives it its own; the chat fills it. */
 .cc-detail-pane__body > .cc-detail {
-  padding: var(--cc-space-4) var(--cc-space-5) var(--cc-space-6);
+  padding: var(--cc-space-2) var(--cc-space-5) var(--cc-space-6);
 }
 
 .cc-detail-pane__body > .cc-chat-panel--side {

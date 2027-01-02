@@ -131,6 +131,15 @@ export function ChatBubbleIcon({ size = ICON_SIZE.feature, className, label }: I
   );
 }
 
+export function SidebarIcon({ size = ICON_SIZE.feature, className, label }: IconProps) {
+  return (
+    <IconBase size={size} className={className} label={label}>
+      <rect x="2.5" y="3.5" width="13" height="11" rx="2" />
+      <path d="M7 3.5v11" />
+    </IconBase>
+  );
+}
+
 export function MagnifyingGlassIcon({ size = ICON_SIZE.feature, className, label }: IconProps) {
   return (
     <IconBase size={size} className={className} label={label}>

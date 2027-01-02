@@ -13,28 +13,28 @@
 
 .cc-page-header__title {
   margin: 0;
-  font-size: 26px;
+  font-size: 20px;
   font-weight: 700;
   color: var(--cc-text);
-  line-height: 1.3;
+  line-height: 32px;
   letter-spacing: -0.015em;
 }
 
 .cc-root--compact .cc-page-header__title {
-  font-size: 21px;
+  font-size: 18px;
 }
 
 /* The title's icon, in that place's colour. */
 .cc-page-header__title--icon {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
 .cc-page-header__icon {
   flex: none;
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   opacity: 1;
 }
 

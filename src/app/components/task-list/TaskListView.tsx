@@ -1,8 +1,7 @@
 import type { TaskExecutionTelemetryResponse, TodoResponse } from '../../types/api';
 import StorageLocationBadge from '../shared/StorageLocationBadge';
 import Checkbox from '../shared/Checkbox';
-import { FlagIcon } from '../shared/Icons';
-import { formatDueDate, isOverdue } from '../../utils/formatters';
+import { dueTone, formatDueDate } from '../../utils/formatters';
 import { translateUi } from '../../i18n';
 import WaitingOnLine from '../shared/WaitingOnLine';
 import { describeTaskStage, getTaskStage, isRunExecuting } from '../../utils/taskStage';
@@ -57,9 +56,10 @@ function getTaskDepth(todo: TodoResponse, todoById: Map<string, TodoResponse>) {
 }
 
 /**
- * One line per task, with a round check: the title, then in grey where it
- * stands, its project, what it waits on and when it is due. Colour appears
- * only where it means something -- a deadline, a question, a failure.
+ * Two lines per task, with a round check: the title with its deadline at the
+ * end, then where it stands, its project and what it waits on. Colour appears
+ * only where it means something -- a near deadline, a question, a result to
+ * review, a failure. A task with nothing more to say keeps to one line.
  */
 export default function TaskListView({
   todos,
@@ -71,6 +71,7 @@ export default function TaskListView({
   selectedTaskId,
 }: TaskListViewProps) {
   const todoById = new Map(todos.map((todo) => [todo.id, todo]));
+  const titleById = new Map(allTodos.map((todo) => [todo.id, todo.title]));
   const steps = new Map<string, { done: number; total: number }>();
   for (const todo of allTodos) {
     if (!todo.parent_id || todo.status === 'cancelled') continue;
@@ -99,14 +100,20 @@ export default function TaskListView({
         const context =
           (todo.project_id ? projectTitles?.get(todo.project_id) : null) ||
           todo.project_label ||
-          (todo.parent_id ? todoById.get(todo.parent_id)?.title : null);
+          (todo.parent_id ? titleById.get(todo.parent_id) : null);
         // A captured task says nothing about its step; a finished one neither.
         const showState =
           Boolean(state.exception) ||
           blocked ||
           (state.stage !== 'capture' && state.stage !== 'done' && !done);
         const running = state.stage === 'run' && !state.exception && !blocked && !done;
-        const overdue = Boolean(todo.due_date) && !done && isOverdue(todo.due_date!);
+        const due = todo.due_date && (
+          <span
+            className={`cc-task-row__due cc-task-row__due--${done ? 'default' : dueTone(todo.due_date)}`}
+          >
+            {formatDueDate(todo.due_date)}
+          </span>
+        );
         const open = () => onOpenTask(todo.id);
         return (
           <div
@@ -132,7 +139,10 @@ export default function TaskListView({
                 }
               }}
             >
-              <span className="cc-task-row__title">{todo.title}</span>
+              <span className="cc-task-row__line">
+                <span className="cc-task-row__title">{todo.title}</span>
+                {due}
+              </span>
               <span className="cc-task-row__meta">
                 {steps.has(todo.id) && (
                   <span className="cc-task-row__steps">
@@ -141,7 +151,7 @@ export default function TaskListView({
                 )}
                 {showState && (
                   <span
-                    className={`cc-task-row__state${state.exception ? ` cc-task-row__state--${state.exception}` : ''}`}
+                    className={`cc-task-row__state${state.exception ? ` cc-task-row__state--${state.exception}` : state.stage === 'review' ? ' cc-task-row__state--review' : ''}`}
                   >
                     {running && <i className="cc-task-row__dot" aria-hidden="true" />}
                     {label}
@@ -159,14 +169,6 @@ export default function TaskListView({
                   onOpenTask={onOpenTask}
                   className="cc-task-row__waiting"
                 />
-                {todo.due_date && (
-                  <span
-                    className={`cc-task-row__due${overdue ? ' cc-task-row__due--overdue' : ''}`}
-                  >
-                    <FlagIcon size={11} className="cc-task-row__flag" />
-                    {formatDueDate(todo.due_date)}
-                  </span>
-                )}
                 <StorageLocationBadge item={todo} />
               </span>
             </div>

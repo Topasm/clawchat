@@ -10,6 +10,7 @@ import {
   type InboxMove,
 } from '../hooks/queries';
 import { useNoteAction } from '../hooks/queries/useNoteQueries';
+import { InboxIcon } from '../components/shared/NavIcons';
 import InboxQueue from '../components/inbox/InboxQueue';
 import InboxCaptureBar from '../components/inbox/InboxCaptureBar';
 import { inboxErrorMessage, undoErrorMessage } from '../components/inbox/inboxErrors';
@@ -88,7 +89,10 @@ export default function InboxPage() {
   return (
     <div className="cc-inbox-page">
       <div className="cc-page-header cc-inbox-page__header">
-        <div className="cc-page-header__title">{translateUi('Inbox')}</div>
+        <h1 className="cc-page-header__title cc-page-header__title--icon">
+          <InboxIcon className="cc-page-header__icon cc-page-header__icon--inbox" />
+          {translateUi('Inbox')}
+        </h1>
       </div>
       <div className="cc-inbox-layout">
         <InboxQueue

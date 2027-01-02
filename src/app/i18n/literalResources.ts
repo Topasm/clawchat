@@ -1744,6 +1744,8 @@ export const koreanUiTranslations: Record<string, string> = {
   'Add to Inbox': '받은함에 추가',
   'Write a task or a note': '할 일이나 메모를 적으세요',
   'Added to Inbox': '받은함에 추가됨',
+  Forward: '앞으로',
+  'Other tasks': '다른 작업',
   'Add a step': '단계 추가',
   'New item': '새 항목',
   'Talk with AI': 'AI와 대화',

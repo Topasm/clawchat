@@ -3,15 +3,16 @@
   display: flex;
   flex-direction: column;
   /* Edge to edge: take back the page's padding, in the height too. */
-  height: calc(100% + 2 * var(--cc-content-pad-y));
-  margin: calc(-1 * var(--cc-content-pad-y)) calc(-1 * var(--cc-content-pad-x));
+  height: calc(100% + var(--cc-content-pad-top) + var(--cc-content-pad-y));
+  margin: calc(-1 * var(--cc-content-pad-top)) calc(-1 * var(--cc-content-pad-x))
+    calc(-1 * var(--cc-content-pad-y));
 }
 
 .cc-chat-page__header {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 16px;
+  padding: 16px 16px 8px;
   background: var(--cc-background);
   flex-shrink: 0;
 }
@@ -62,4 +63,22 @@
   background: var(--cc-card-surface);
   font-size: 13px;
   flex-shrink: 0;
+}
+
+/* A reading column: what it is about, the messages and the box you answer in
+   share its edges. */
+.cc-chat-page__scope {
+  box-sizing: border-box;
+  width: calc(100% - 32px);
+  max-width: 820px;
+  margin-inline: auto;
+}
+
+.cc-chat-page__messages > .cc-bubble-row,
+.cc-chat-page__messages > .cc-streaming,
+.cc-chat-page > .cc-chat-input > * {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 820px;
+  margin-inline: auto;
 }

@@ -37,7 +37,9 @@
   --cc-border-subtle: color-mix(in srgb, var(--cc-border) 72%, transparent);
   --cc-border-strong: color-mix(in srgb, var(--cc-border) 78%, var(--cc-text-tertiary));
   --cc-hover-surface: color-mix(in srgb, var(--cc-text) 4%, var(--cc-surface));
-  --cc-selected-surface: var(--cc-surface-secondary);
+  /* What is open or chosen takes a wash of the accent, in the menu and lists. */
+  --cc-selected-surface: color-mix(in srgb, var(--cc-primary) 10%, var(--cc-background));
+  --cc-nav-selected: color-mix(in srgb, var(--cc-primary) 16%, var(--cc-sidebar));
   /* A content card sits one small step off the page. */
   --cc-card-surface: color-mix(in srgb, var(--cc-text) 3%, var(--cc-background));
 }

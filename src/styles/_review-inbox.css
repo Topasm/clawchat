@@ -40,7 +40,6 @@
 .cc-attention-page {
   gap: var(--cc-space-2);
   max-width: 960px;
-  margin: 0 auto;
 }
 
 .cc-attention-page > .cc-page-header {
