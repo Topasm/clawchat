@@ -5,7 +5,7 @@ import { queryKeys } from './queries/queryKeys';
 import { cachedEvents } from './queries/eventCache';
 import { useAuthStore } from '../stores/useAuthStore';
 import apiClient from '../services/apiClient';
-import { fetchAllTodos, fetchEvents } from '../services/fetchAllPages';
+import { fetchAllConversations, fetchAllTodos, fetchEvents } from '../services/fetchAllPages';
 import type { TodoResponse, ConversationResponse } from '../types/api';
 import { invalidateTaskDerivedQueries } from './queries/invalidateTaskDerivedQueries';
 import { translateUi } from '../i18n';
@@ -18,6 +18,8 @@ interface BackupData {
     conversations: unknown[];
     /** Absent in files written before projects were exported. */
     projects?: unknown[];
+    /** Absent in older files, where a task's `depends_on` names what it waits on. */
+    relationships?: unknown[];
   };
 }
 function isValidBackup(obj: unknown): obj is BackupData {
@@ -110,6 +112,26 @@ async function restoreProjects(
   return { found, errors };
 }
 
+/** The links between the file's tasks. */
+function relationshipsIn(data: BackupData['data']): Row[] {
+  if (Array.isArray(data.relationships)) return data.relationships as Row[];
+  return (data.todos as Row[]).flatMap((todo) =>
+    (Array.isArray(todo.depends_on) ? todo.depends_on : []).map((target: unknown) => ({
+      source_task_id: todo.id,
+      target_task_id: target,
+      type: 'depends_on',
+    })),
+  );
+}
+
+/** What was said in a conversation from the file, in the form the server takes. */
+function messagesIn(conversation: Row): Row[] {
+  const messages = Array.isArray(conversation.messages) ? (conversation.messages as Row[]) : [];
+  return messages
+    .filter(({ role }) => role === 'user' || role === 'assistant')
+    .map(({ role, content, created_at }) => ({ role, content, created_at }));
+}
+
 /**
  * Whether a task from the file belongs in the Inbox. The states past "captured"
  * describe a sorting or a plan that the file does not carry.
@@ -123,15 +145,24 @@ export default function useSettingsExportImport() {
     let todos: unknown[] = queryClient.getQueryData<TodoResponse[]>(queryKeys.todos) ?? [];
     let events: unknown[] = cachedEvents(queryClient);
     let projects: unknown[] = queryClient.getQueryData<unknown[]>(queryKeys.projects) ?? [];
+    let conversations: unknown[] =
+      queryClient.getQueryData<ConversationResponse[]>(queryKeys.conversations) ?? [];
+    let relationships: unknown[] | undefined = queryClient.getQueryData<unknown[]>(
+      queryKeys.taskRelationships,
+    );
     if (useAuthStore.getState().serverUrl) {
       try {
         // The cache holds only the calendar ranges opened so far.
-        [todos, events, projects] = await Promise.all([
+        [todos, events, projects, relationships, conversations] = await Promise.all([
           fetchAllTodos(),
           fetchEvents(),
           apiClient
             .get('/projects', { params: { include_archived: true } })
             .then((response) => response.data as unknown[]),
+          apiClient
+            .get('/task-relationships', { params: { limit: 10_000 } })
+            .then((response) => response.data as unknown[]),
+          fetchAllConversations(),
         ]);
       } catch {
         // A partial file would pass for a backup, so write none.
@@ -139,12 +170,10 @@ export default function useSettingsExportImport() {
         return;
       }
     }
-    const conversations =
-      queryClient.getQueryData<ConversationResponse[]>(queryKeys.conversations) ?? [];
     const backup: BackupData = {
       version: 1,
       exportedAt: new Date().toISOString(),
-      data: { todos, events, conversations, projects },
+      data: { todos, events, conversations, projects, relationships },
     };
     const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -224,6 +253,25 @@ export default function useSettingsExportImport() {
       }
     }
 
+    for (const link of relationshipsIn(backup.data)) {
+      const source = newIds.get(String(link.source_task_id));
+      const target = newIds.get(String(link.target_task_id));
+      // A task that could not be added is already counted.
+      if (!source || !target) continue;
+      try {
+        await apiClient.post('/task-relationships', {
+          source_task_id: source,
+          target_task_id: target,
+          type: link.type,
+          label: text(link.label),
+        });
+      } catch (error) {
+        // Two projects that are still there may have kept their link.
+        const { response } = error as { response?: { data?: { error?: { code?: string } } } };
+        if (response?.data?.error?.code !== 'CONFLICT') errors++;
+      }
+    }
+
     for (const event of withoutRepeats(events)) {
       try {
         const {
@@ -263,11 +311,17 @@ export default function useSettingsExportImport() {
         errors++;
       }
     }
-    for (const convo of conversations) {
+    for (const convo of conversations as Row[]) {
       try {
-        const { title } = convo as Record<string, unknown>;
-        await apiClient.post('/chat/conversations', {
-          title: title != null ? String(title) : 'New Conversation',
+        await apiClient.post('/chat/conversations/import', {
+          title: convo.title != null ? String(convo.title) : 'New Conversation',
+          project_id: text(projectOf(convo)?.id),
+          project_todo_id: newIds.get(String(convo.project_todo_id)),
+          // Only a thread that something else opened, such as a run, has metadata.
+          is_main_thread: !convo.metadata,
+          created_at: text(convo.created_at),
+          updated_at: text(convo.updated_at),
+          messages: messagesIn(convo),
         });
       } catch {
         errors++;
@@ -279,6 +333,7 @@ export default function useSettingsExportImport() {
     queryClient.invalidateQueries({ queryKey: queryKeys.conversations });
     queryClient.invalidateQueries({ queryKey: queryKeys.projects });
     queryClient.invalidateQueries({ queryKey: queryKeys.today });
+    queryClient.invalidateQueries({ queryKey: queryKeys.taskRelationships });
     void invalidateTaskDerivedQueries(queryClient);
     if (errors > 0) {
       useToastStore

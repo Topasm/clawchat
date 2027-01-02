@@ -26,6 +26,8 @@ export async function fetchAllPages(
 
 const TODO_PAGE = 1000;
 const EVENT_PAGE = 200;
+const CONVERSATION_PAGE = 100;
+const CONVERSATIONS_AT_ONCE = 5;
 
 export function fetchAllTodos(): Promise<unknown[]> {
   return fetchAllPages('/todos', { limit: TODO_PAGE }, (row) => (row as { id: string }).id);
@@ -51,4 +53,24 @@ export function fetchEvents(range?: { from: Date; to: Date }): Promise<unknown[]
       return `${event.id}|${event.start_time}`;
     },
   );
+}
+
+/** Every conversation that has not been deleted, each with all of its messages. */
+export async function fetchAllConversations(): Promise<unknown[]> {
+  const list = (await fetchAllPages(
+    '/chat/conversations',
+    { limit: CONVERSATION_PAGE },
+    (row) => (row as { id: string }).id,
+  )) as { id: string }[];
+  const full: unknown[] = [];
+  for (let start = 0; start < list.length; start += CONVERSATIONS_AT_ONCE) {
+    const details = await Promise.all(
+      list.slice(start, start + CONVERSATIONS_AT_ONCE).map(async (conversation) => {
+        const { data } = await apiClient.get(`/chat/conversations/${conversation.id}`);
+        return { ...conversation, messages: data.messages };
+      }),
+    );
+    full.push(...details);
+  }
+  return full;
 }

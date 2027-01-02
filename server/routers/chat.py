@@ -23,6 +23,7 @@ from schemas.chat import (
     ConversationDetailResponse,
     ConversationResponse,
     CreateConversationRequest,
+    ImportConversationRequest,
     MessageEditRequest,
     MessageResponse,
     SendMessageRequest,
@@ -194,6 +195,72 @@ async def create_conversation(
         project_todo_id=conv.project_todo_id,
         metadata=json.loads(conv.metadata_json) if conv.metadata_json else None,
     )
+
+
+@router.post("/conversations/import", response_model=ConversationResponse, status_code=201)
+async def import_conversation(
+    body: ImportConversationRequest,
+    db: AsyncSession = Depends(get_db),
+    _user: str = Depends(get_current_user),
+):
+    """Store a backed-up conversation and its messages as they were.
+
+    Nothing is sent to the AI. Messages come back as plain text: the cards
+    under them name runs and reviews that the backup does not carry.
+    """
+    project_id = body.project_id
+    project_todo_id = body.project_todo_id
+    if project_todo_id is not None:
+        todo = await db.get(Todo, project_todo_id)
+        if todo is None:
+            raise NotFoundError("Project todo not found")
+        project_id = project_id or todo.project_id
+    if project_id is not None:
+        project = await db.get(Project, project_id)
+        if project is None:
+            raise NotFoundError("Project not found")
+        project_todo_id = project_todo_id or project.root_task_id
+
+    # A scoped conversation without metadata is that project's or task's own
+    # thread, and there is one of those, so any other is marked as imported.
+    is_main_thread = body.is_main_thread
+    if is_main_thread and project_todo_id is not None:
+        taken = await db.execute(
+            select(Conversation.id)
+            .where(
+                Conversation.project_todo_id == project_todo_id,
+                Conversation.is_archived.is_(False),
+                Conversation.metadata_json.is_(None),
+            )
+            .limit(1)
+        )
+        is_main_thread = taken.scalar_one_or_none() is None
+
+    now = datetime.now(timezone.utc)
+    created_at = body.created_at or now
+    conv = Conversation(
+        id=make_id("conv_"),
+        title=body.title,
+        project_id=project_id,
+        project_todo_id=project_todo_id,
+        created_at=created_at,
+        updated_at=body.updated_at or created_at,
+        metadata_json=None if is_main_thread else json.dumps({"origin": "import"}),
+    )
+    db.add(conv)
+    await db.flush()
+    db.add_all(
+        Message(
+            id=make_id("msg_"),
+            conversation_id=conv.id,
+            role=message.role,
+            content=message.content,
+            created_at=message.created_at,
+        )
+        for message in body.messages
+    )
+    await db.commit()
+    return ConversationResponse.model_validate(conv)
 
 
 @router.get("/conversations/by-project/{todo_id}", response_model=ConversationResponse)
