@@ -705,6 +705,7 @@ export const EventCreateSchema = z.object({
   reminder_minutes: z.number().optional(),
   recurrence_rule: z.string().optional(),
   recurrence_end: z.string().optional(),
+  recurrence_exceptions: z.array(z.string()).nullable().optional(),
   tags: z.array(z.string()).optional(),
 });
 
