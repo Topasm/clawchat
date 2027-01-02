@@ -1,6 +1,6 @@
 [package]
 name = "clawchat-tauri"
-version = "1.4.64"
+version = "1.4.65"
 description = "Tauri desktop shell for ClawChat"
 license = "MIT"
 publish = false
