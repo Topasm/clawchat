@@ -14,9 +14,13 @@ from models.project import Project
 from models.todo import Todo
 from services.calendar import calendar_sync_service
 from services.calendar.recurrence_service import (
+    WEEKDAYS,
     exceptions_at_new_time,
     first_occurrence_deleted,
     generate_occurrences,
+    parse_rrule,
+    rule_parts,
+    rule_text,
     series_zone,
 )
 from services.notifications import schedule_settings
@@ -215,6 +219,17 @@ async def delete_event_occurrence(
         # the chosen date instead, which drops it at any time of day.
         occ_dt = datetime.fromisoformat(occurrence_date).replace(tzinfo=timezone.utc)
         event.recurrence_end = occ_dt - timedelta(microseconds=1)
+        parts = rule_parts(event.recurrence_rule or "")
+        if "COUNT" in parts:
+            # A rule has a count or an end, never both, and exports leave the
+            # end out next to a count. The new end comes first, so it replaces
+            # the count -- unless the series was over by that day anyway.
+            start = _utc(event.start_time).astimezone(
+                series_zone(event, (await schedule_settings.load(db)).zone)
+            )
+            if parse_rrule(event.recurrence_rule, start, occ_dt, occ_dt + timedelta(days=1)):
+                del parts["COUNT"]
+                event.recurrence_rule = rule_text(parts)
         event.updated_at = datetime.now(timezone.utc)
         await db.flush()
         await calendar_sync_service.queue_push(db, event)
@@ -263,9 +278,6 @@ def _utc(moment: datetime) -> datetime:
     return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
 
 
-_WEEKDAYS = ("MO", "TU", "WE", "TH", "FR", "SA", "SU")
-
-
 def _utc_weekdays(event: Event, days: list[str], zone: tzinfo) -> list[str]:
     """Weekdays picked on the user's calendar, as the UTC start we export needs them.
 
@@ -275,7 +287,7 @@ def _utc_weekdays(event: Event, days: list[str], zone: tzinfo) -> list[str]:
     start = _utc(event.start_time)
     shift = (start.date() - start.astimezone(series_zone(event, zone)).date()).days
     return [
-        _WEEKDAYS[(_WEEKDAYS.index(day) + shift) % 7] if day in _WEEKDAYS else day
+        WEEKDAYS[(WEEKDAYS.index(day) + shift) % 7] if day in WEEKDAYS else day
         for day in days
     ]
 
