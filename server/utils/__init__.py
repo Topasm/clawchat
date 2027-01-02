@@ -1,6 +1,6 @@
 import json
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 
 
 def match_timezone(value: datetime, reference: datetime) -> datetime:
@@ -8,13 +8,13 @@ def match_timezone(value: datetime, reference: datetime) -> datetime:
 
     SQLite hands back naive datetimes even for ``DateTime(timezone=True)``
     columns, so a value freshly built in memory (aware) and one loaded from the
-    database (naive) cannot be compared. Align before comparing.
+    database (naive) cannot be compared. Align before comparing. A naive
+    datetime is in UTC, so a value from another zone is converted, not stripped.
     """
+    aware = value if value.tzinfo else value.replace(tzinfo=timezone.utc)
     if reference.tzinfo is None:
-        return value.replace(tzinfo=None)
-    if value.tzinfo is None:
-        return value.replace(tzinfo=reference.tzinfo)
-    return value.astimezone(reference.tzinfo)
+        return aware.astimezone(timezone.utc).replace(tzinfo=None)
+    return aware.astimezone(reference.tzinfo)
 
 
 def make_id(prefix: str) -> str:
@@ -45,8 +45,6 @@ def apply_model_updates(
     db_model, updates, tag_fields: set[str] = {"tags"}, timestamp=None
 ):
     """Apply updates from a Pydantic schema or dict to a SQLAlchemy model, handling tag serialization."""
-    from datetime import datetime, timezone
-
     if hasattr(updates, "model_dump"):
         update_dict = updates.model_dump(exclude_unset=True)
     elif hasattr(updates, "dict"):

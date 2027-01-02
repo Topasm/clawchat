@@ -8,8 +8,8 @@ from sqlalchemy import select
 
 from models.conversation import Conversation
 from models.event import Event
-from services.calendar import calendar_service
-from services.calendar.recurrence_service import series_zone
+from services.calendar import calendar_service, series_change
+from services.calendar.recurrence_service import WEEKDAYS, series_zone
 from services.tasks import todo_service
 from services.chat.intent_handlers import (
     IntentContext,
@@ -263,73 +263,125 @@ async def _update_one_day(
     )
 
 
-async def _retime_series(
+_DAY_NAMES = (
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday",
+)
+
+
+def _repeat_days(ctx: IntentContext) -> set[int] | None:
+    """The weekdays (0 = Monday) the series should repeat on, when the user said."""
+    raw = ctx.params.get("repeat_days") or []
+    names = raw.split(",") if isinstance(raw, str) else raw
+    codes = {str(name).strip().upper()[:2] for name in names}
+    return {WEEKDAYS.index(code) for code in codes if code in WEEKDAYS} or None
+
+
+async def _which_repeats(ctx: IntentContext, series: Event) -> IntentReply:
+    return (
+        f"'{series.title}' repeats{await _next_start(ctx, series)}. I haven't changed anything. "
+        "Please ask again with the day to change, the day to change it from, "
+        "or say that every repeat should change.",
+        None,
+    )
+
+
+async def _change_repeats(
     ctx: IntentContext, series: Event, day: date | None, details: dict
 ) -> IntentReply:
-    """Give every repeat another clock time; each stays on its day."""
-    zone = series_zone(series, ctx.zone)
-    first = as_local(series.start_time, zone)
+    """Change every repeat, or those from a day on: clock time, weekdays, details."""
+    onward = ctx.params.get("repeat_scope") == "this_and_future"
     raw_start, raw_end = ctx.params.get("start_time"), ctx.params.get("end_time")
+    current = await series_change.weekly_days(ctx.db, series, ctx.zone)
+    weekdays = _repeat_days(ctx)
+    clock = end_clock = None
     if raw_start:
         target = parse_local(raw_start, ctx.zone)
-        if day is not None:
-            same_day = target.date() == day
-        else:
+        if _has_clock(raw_start):
+            clock = target.time().replace(second=0, microsecond=0)
+        if day is None:
             # With no day named the classifier writes today's date.
             today = datetime.now(ctx.zone).date()
-            same_day = target.date() == today or await _start_on(ctx, series, target.date())
-        if not (same_day and _has_clock(raw_start)) or series.is_all_day:
-            return (
-                f"I can change the time of every '{series.title}', but not the day it repeats on. "
-                "I haven't changed anything. Please change the day in the calendar.",
-                None,
-            )
-        new_first = first.replace(hour=target.hour, minute=target.minute, second=0, microsecond=0)
-    else:
-        new_first = first
-    updates = dict(details)
-    if raw_start:
-        updates["start_time"] = to_utc(new_first)
-        end = series.recurrence_end
-        if end is not None and end.microsecond:
-            # "This and future" cut the series just before a UTC day, so the cut
-            # moves with the clock time or the last day would change.
-            updates["recurrence_end"] = end + (new_first - first)
-    if raw_end and _has_clock(raw_end) and not series.is_all_day:
-        end = parse_local(raw_end, ctx.zone)
-        new_end = new_first.replace(hour=end.hour, minute=end.minute, second=0, microsecond=0)
-        if new_end <= new_first:
-            new_end += timedelta(days=1)
-        updates["end_time"] = to_utc(new_end)
-    elif raw_start and series.end_time:
-        updates["end_time"] = to_utc(new_first + (series.end_time - series.start_time))
-    event = await calendar_service.update_event(ctx.db, series.id, **updates)
-    at = f": it now starts at {new_first:%H:%M}" if raw_start else ""
-    return _updated(f"Updated every '{event.title}'{at}.", event)
-
-
-async def _update_series(ctx: IntentContext, series: Event, details: dict) -> IntentReply:
-    """Change one day of a repeating event or all of it, or ask which is meant."""
-    scope = ctx.params.get("repeat_scope")
-    day = _named_day(ctx, "update")
-    if scope == "all":
-        return await _retime_series(ctx, series, day, details)
-    if scope == "this_and_future":
+            if weekdays is None and not (
+                target.date() == today or await _start_on(ctx, series, target.date())
+            ):
+                return await _which_repeats(ctx, series)
+            day = target.date()
+        elif weekdays is None and target.date() != day:
+            # "Move every Friday's meeting to Monday": one weekday for another.
+            old, new = day.weekday(), target.weekday()
+            if current is not None:
+                if old == new or (old not in current and len(current) > 1):
+                    return await _which_repeats(ctx, series)
+                weekdays = (current - {old} if old in current else set()) | {new}
+            else:
+                weekdays = {new}
+    if raw_end and _has_clock(raw_end):
+        end_clock = parse_local(raw_end, ctx.zone).time().replace(second=0, microsecond=0)
+    if onward and day is None:
+        return await _which_repeats(ctx, series)
+    if weekdays is not None and current is None:
         return (
-            f"I can change one day of '{series.title}' or every repeat, but not only the later ones. "
+            f"'{series.title}' doesn't repeat by the week, so I can't change its weekday. "
+            "I haven't changed anything. Please change how it repeats in the calendar.",
+            None,
+        )
+    if series.is_all_day and (clock or end_clock):
+        return (
+            f"'{series.title}' lasts all day, so I can't give its repeats a clock time. "
             "I haven't changed anything.",
             None,
         )
-    if day is not None:
-        return await _update_one_day(ctx, series, day, details)
-    if scope is None and not (ctx.params.get("start_time") or ctx.params.get("end_time")):
-        # A new place or note, with no day named, describes the series itself.
-        return await _retime_series(ctx, series, None, details)
-    return (
-        f"'{series.title}' repeats{await _next_start(ctx, series)}. I haven't changed anything. "
-        "Please ask again with the day to change, or say that every repeat should change.",
-        None,
+    if weekdays == current:
+        weekdays = None
+    if not (weekdays or clock or end_clock or details):
+        return f"'{series.title}' already repeats that way. I haven't changed anything.", None
+
+    event = await series_change.change_series(
+        ctx.db,
+        series,
+        zone=ctx.zone,
+        from_day=day if onward else None,
+        weekdays=weekdays,
+        clock=clock,
+        end_clock=end_clock,
+        details=details,
     )
+    if event is None:
+        return f"'{series.title}' doesn't repeat after {day}. I haven't changed anything.", None
+    now = []
+    if weekdays:
+        now.append("repeats on " + ", ".join(_DAY_NAMES[index] for index in sorted(weekdays)))
+    if clock:
+        now.append(f"starts at {clock:%H:%M}")
+    what = f": it now {' and '.join(now)}" if now else ""
+    if not onward:
+        return _updated(f"Updated every '{event.title}'{what}.", event)
+    first = _format_start(ctx, event, event.start_time)
+    return _updated(
+        f"Updated '{event.title}' from {first} on{what}. Earlier days stay.", event
+    )
+
+
+async def _update_series(ctx: IntentContext, series: Event, details: dict) -> IntentReply:
+    """Change one day of a repeating event, the later ones or all, or ask which is meant."""
+    scope = ctx.params.get("repeat_scope")
+    day = _named_day(ctx, "update")
+    if scope in ("all", "this_and_future"):
+        return await _change_repeats(ctx, series, day, details)
+    new_days = scope is None and _repeat_days(ctx) is not None
+    if day is not None and not new_days:
+        return await _update_one_day(ctx, series, day, details)
+    timed = ctx.params.get("start_time") or ctx.params.get("end_time")
+    if scope is None and not new_days and not timed:
+        # A new place or note, with no day named, describes the series itself.
+        return await _change_repeats(ctx, series, None, details)
+    return await _which_repeats(ctx, series)
 
 
 async def update_event(ctx: IntentContext) -> IntentReply:
@@ -339,7 +391,10 @@ async def update_event(ctx: IntentContext) -> IntentReply:
     params = ctx.params
     details = {key: params[key] for key in ("description", "location") if params.get(key)}
     new_end = params.get("end_time")
-    if not (details or params.get("start_time") or (new_end and _has_clock(new_end))):
+    new_days = (
+        event.recurrence_rule and params.get("repeat_scope") != "this_only" and _repeat_days(ctx)
+    )
+    if not (details or new_days or params.get("start_time") or (new_end and _has_clock(new_end))):
         return f"I found '{event.title}', but I'm not sure what to change. What would you like to update?", None
     if event.recurrence_rule:
         return await _update_series(ctx, event, details)

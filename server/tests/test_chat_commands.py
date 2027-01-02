@@ -423,9 +423,11 @@ async def test_moving_a_named_day_leaves_the_rest_of_a_series(db_session, start,
     [
         {"start_time": at(0, "T16:00:00")},
         {"event_day": at(9), "start_time": at(9, "T16:00:00")},
-        {"event_day": at(8), "start_time": at(8, "T16:00:00"), "repeat_scope": "this_and_future"},
-        # Another weekday would need another rule.
-        {"event_day": at(8), "start_time": at(9, "T16:00:00"), "repeat_scope": "all"},
+        # No day to start from, and no word on how much of the series is meant.
+        {"repeat_days": ["TU"], "repeat_scope": "this_and_future"},
+        {"repeat_days": ["TU"]},
+        {"event_day": at(8), "repeat_days": ["TU"]},
+        {"start_time": at(3, "T16:00:00"), "repeat_scope": "all"},
     ],
 )
 async def test_an_unclear_move_of_a_series_changes_nothing(db_session, params):

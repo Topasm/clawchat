@@ -2,11 +2,14 @@
 
 import json
 import re
+from collections.abc import Callable
 from datetime import date, datetime, time, timedelta, timezone, tzinfo
 
 from dateutil.rrule import rrulestr
 
 from utils import match_timezone
+
+WEEKDAYS = ("MO", "TU", "WE", "TH", "FR", "SA", "SU")
 
 _UNTIL = re.compile(r"UNTIL=(\d{8})(T\d{6})?Z?", re.IGNORECASE)
 
@@ -29,6 +32,16 @@ def _align_until(rule_string: str, dtstart: datetime) -> str:
         return f"UNTIL={end.astimezone(timezone.utc):%Y%m%dT%H%M%SZ}"
 
     return _UNTIL.sub(aligned, rule_string)
+
+
+def rule_parts(rule_string: str) -> dict[str, str]:
+    """A stored rule as its fields, e.g. ``{"FREQ": "WEEKLY", "BYDAY": "MO"}``."""
+    fields = rule_string.upper().removeprefix("RRULE:").split(";")
+    return dict(field.split("=", 1) for field in fields if "=" in field)
+
+
+def rule_text(parts: dict[str, str]) -> str:
+    return "RRULE:" + ";".join(f"{key}={value}" for key, value in parts.items())
 
 
 def series_zone(event, zone: tzinfo) -> tzinfo:
@@ -60,11 +73,38 @@ def _exception_dates(event) -> set[str]:
         return set()
 
 
+def moved_utc_day(
+    stored: date,
+    old_clock: time,
+    new_clock: time,
+    zone: tzinfo,
+    move_day: Callable[[date], date | None] = lambda day: day,
+) -> date | None:
+    """The UTC date that names a repeat, after its clock time or its day changed.
+
+    Another clock time can put the same day of the user's calendar on another
+    UTC date. ``move_day`` says where a day of that calendar goes, or ``None``
+    when it is no longer in the series.
+    """
+
+    def utc_date(day: date, clock: time) -> date:
+        return datetime.combine(day, clock, tzinfo=zone).astimezone(timezone.utc).date()
+
+    nearby = (stored + timedelta(days=shift) for shift in (0, 1, -1))
+    local_day = next((day for day in nearby if utc_date(day, old_clock) == stored), stored)
+    moved = move_day(local_day)
+    return utc_date(moved, new_clock) if moved is not None else None
+
+
+def deleted_days(event) -> list[date]:
+    """The deleted days stored with a series, as UTC dates."""
+    return [date.fromisoformat(stored[:10]) for stored in _exception_dates(event)]
+
+
 def exceptions_at_new_time(event, new_start: datetime, zone: tzinfo) -> str | None:
     """The stored deleted days, once the series starts at the clock time of ``new_start``.
 
-    They are UTC dates, and another clock time can put the same day of the user's
-    calendar on another UTC date; left alone, a deleted day would come back.
+    Left alone, a deleted day could come back (see ``moved_utc_day``).
     """
     local_zone = series_zone(event, zone)
 
@@ -72,16 +112,8 @@ def exceptions_at_new_time(event, new_start: datetime, zone: tzinfo) -> str | No
         aware = moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
         return aware.astimezone(local_zone).time()
 
-    def utc_date(day: date, clock: time) -> date:
-        return datetime.combine(day, clock, tzinfo=local_zone).astimezone(timezone.utc).date()
-
-    old_clock, new_clock = local_clock(event.start_time), local_clock(new_start)
-    moved = set()
-    for stored in _exception_dates(event):
-        deleted = date.fromisoformat(stored[:10])
-        nearby = (deleted + timedelta(days=shift) for shift in (0, 1, -1))
-        local_day = next((day for day in nearby if utc_date(day, old_clock) == deleted), deleted)
-        moved.add(utc_date(local_day, new_clock).isoformat())
+    clocks = local_clock(event.start_time), local_clock(new_start)
+    moved = {moved_utc_day(day, *clocks, local_zone).isoformat() for day in deleted_days(event)}
     return json.dumps(sorted(moved)) if moved else None
 
 

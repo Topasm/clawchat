@@ -34,7 +34,9 @@ Intents:
 
 Extract relevant parameters from the message when applicable.
 For update_event, start_time and end_time are the new times, and event_day is the day the event is on now, when the user names it ("move Friday's meeting to Monday at 4pm": event_day is Friday, start_time is Monday 16:00). When only the clock time changes, start_time is on event_day, or on today when no day is named. For delete_event, start_time is the day of the event to cancel, when the user names one.
-When a repeating event is to be cancelled or changed, set repeat_scope from the user's own words: "all" only when they ask for the whole series ("delete the whole series", "반복 일정 전부 삭제", "move every team meeting to 4pm"), "this_and_future" for a day and everything after it ("from next Monday on", "다음 주부터"), "this_only" for one day. Leave it out when they did not say. When cancelling the whole series, leave start_time out too."""
+When a repeating event is to be cancelled or changed, set repeat_scope from the user's own words: "all" only when they ask for the whole series ("delete the whole series", "반복 일정 전부 삭제", "move every team meeting to 4pm"), "this_and_future" for a day and everything after it ("from next Monday on", "다음 주부터"), "this_only" for one day. Leave it out when they did not say. When cancelling the whole series, leave start_time out too.
+When update_event applies from a day on, event_day is the first day it applies to: today for "from now on", "from this week on", "앞으로", "이번 주부터"; Monday of next week for "from next week on", "다음 주부터".
+Set repeat_days only when the weekday a repeating event falls on changes for the series ("move the weekly meeting to Tuesdays", "매주 화요일로 바꿔줘"), with every weekday it should repeat on afterwards, and put in start_time only a new clock time. Moving one day of it is not that: use event_day and start_time."""
 
 _CLOCK_PROMPT = """
 
@@ -127,6 +129,14 @@ INTENT_TOOLS_SCHEMA = [
                     "event_day": {
                         "type": "string",
                         "description": "For update_event: the day the event is on now, as an ISO 8601 date, when the user names it",
+                    },
+                    "repeat_days": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "enum": ["MO", "TU", "WE", "TH", "FR", "SA", "SU"],
+                        },
+                        "description": "For update_event on a repeating event: every weekday it should repeat on from then on, only when the weekday of the series changes",
                     },
                     "recurrence_rule": {
                         "type": "string",
