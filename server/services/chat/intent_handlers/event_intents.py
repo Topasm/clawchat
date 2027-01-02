@@ -54,9 +54,9 @@ def _is_over(event: Event, zone: tzinfo) -> bool:
     return as_local(event.end_time or event.start_time, zone) < today
 
 
-def _named_day(ctx: IntentContext) -> date | None:
-    """The day of the event to cancel, when the user named one."""
-    raw = ctx.params.get("start_time")
+def _named_day(ctx: IntentContext, action: str) -> date | None:
+    """The day the event is on now, when the user named one."""
+    raw = ctx.params.get("start_time" if action == "delete" else "event_day")
     return parse_local(raw, ctx.zone).date() if raw else None
 
 
@@ -81,7 +81,7 @@ async def _resolve_target(ctx: IntentContext, action: str):
     matches = match_by_title(events, title)
     matches = [event for event in matches if not _is_over(event, ctx.zone)] or matches
     # "Cancel Friday's team meeting": the day tells same-named events apart.
-    day = _named_day(ctx) if action == "delete" else None
+    day = _named_day(ctx, action)
     if day is not None and len(matches) > 1:
         matches = [event for event in matches if await _start_on(ctx, event, day)] or matches
     if not matches:
@@ -195,27 +195,157 @@ async def query_events(ctx: IntentContext) -> IntentReply:
     return "\n".join(lines), None
 
 
+def _has_clock(raw: object) -> bool:
+    """Whether a classifier-supplied time says more than the day."""
+    return len(str(raw)) > len("2027-01-01")
+
+
+def _new_times(ctx: IntentContext, event: Event, start: datetime) -> dict:
+    """The times to store once ``event``, now starting at ``start``, is moved.
+
+    What the user left out stays: a day alone keeps the clock time, and a new
+    start alone keeps the length.
+    """
+    new_start, new_end = ctx.params.get("start_time"), ctx.params.get("end_time")
+    times: dict = {}
+    moved = start
+    if new_start:
+        target = parse_local(new_start, ctx.zone)
+        if _has_clock(new_start):
+            moved = target
+            if event.is_all_day:
+                times["is_all_day"] = False
+        else:
+            clock = as_local(start, series_zone(event, ctx.zone))
+            moved = datetime.combine(target.date(), clock.time(), tzinfo=clock.tzinfo)
+        times["start_time"] = to_utc(moved)
+    if new_end and _has_clock(new_end):
+        times["end_time"] = to_utc(parse_local(new_end, ctx.zone))
+    elif times.get("is_all_day") is False:
+        times["end_time"] = None
+    elif new_start and event.end_time:
+        times["end_time"] = to_utc(moved + (event.end_time - event.start_time))
+    return times
+
+
+def _updated(text: str, event: Event) -> IntentReply:
+    return text, {
+        "action_type": "event_updated",
+        "module": "events",
+        "event_id": event.id,
+        "event_title": event.title,
+    }
+
+
+async def _update_one_day(
+    ctx: IntentContext, series: Event, day: date, details: dict
+) -> IntentReply:
+    start = await _start_on(ctx, series, day)
+    if start is None:
+        return (
+            f"'{series.title}' isn't on {day}{await _next_start(ctx, series)}. "
+            "I haven't changed anything.",
+            None,
+        )
+    length = series.end_time - series.start_time if series.end_time else None
+    times = {"start_time": start, "end_time": start + length if length else None}
+    event = await calendar_service.move_occurrence(
+        ctx.db,
+        series.id,
+        # Deleted days are stored as UTC dates, which may not be the user's day.
+        start.date().isoformat(),
+        **{**times, **_new_times(ctx, series, start), **details},
+    )
+    return _updated(
+        f"Updated '{event.title}' on {day} only: it is now at "
+        f"{_format_start(ctx, event, event.start_time)}. The other repeats stay.",
+        event,
+    )
+
+
+async def _retime_series(
+    ctx: IntentContext, series: Event, day: date | None, details: dict
+) -> IntentReply:
+    """Give every repeat another clock time; each stays on its day."""
+    zone = series_zone(series, ctx.zone)
+    first = as_local(series.start_time, zone)
+    raw_start, raw_end = ctx.params.get("start_time"), ctx.params.get("end_time")
+    if raw_start:
+        target = parse_local(raw_start, ctx.zone)
+        if day is not None:
+            same_day = target.date() == day
+        else:
+            # With no day named the classifier writes today's date.
+            today = datetime.now(ctx.zone).date()
+            same_day = target.date() == today or await _start_on(ctx, series, target.date())
+        if not (same_day and _has_clock(raw_start)) or series.is_all_day:
+            return (
+                f"I can change the time of every '{series.title}', but not the day it repeats on. "
+                "I haven't changed anything. Please change the day in the calendar.",
+                None,
+            )
+        new_first = first.replace(hour=target.hour, minute=target.minute, second=0, microsecond=0)
+    else:
+        new_first = first
+    updates = dict(details)
+    if raw_start:
+        updates["start_time"] = to_utc(new_first)
+        end = series.recurrence_end
+        if end is not None and end.microsecond:
+            # "This and future" cut the series just before a UTC day, so the cut
+            # moves with the clock time or the last day would change.
+            updates["recurrence_end"] = end + (new_first - first)
+    if raw_end and _has_clock(raw_end) and not series.is_all_day:
+        end = parse_local(raw_end, ctx.zone)
+        new_end = new_first.replace(hour=end.hour, minute=end.minute, second=0, microsecond=0)
+        if new_end <= new_first:
+            new_end += timedelta(days=1)
+        updates["end_time"] = to_utc(new_end)
+    elif raw_start and series.end_time:
+        updates["end_time"] = to_utc(new_first + (series.end_time - series.start_time))
+    event = await calendar_service.update_event(ctx.db, series.id, **updates)
+    at = f": it now starts at {new_first:%H:%M}" if raw_start else ""
+    return _updated(f"Updated every '{event.title}'{at}.", event)
+
+
+async def _update_series(ctx: IntentContext, series: Event, details: dict) -> IntentReply:
+    """Change one day of a repeating event or all of it, or ask which is meant."""
+    scope = ctx.params.get("repeat_scope")
+    day = _named_day(ctx, "update")
+    if scope == "all":
+        return await _retime_series(ctx, series, day, details)
+    if scope == "this_and_future":
+        return (
+            f"I can change one day of '{series.title}' or every repeat, but not only the later ones. "
+            "I haven't changed anything.",
+            None,
+        )
+    if day is not None:
+        return await _update_one_day(ctx, series, day, details)
+    if scope is None and not (ctx.params.get("start_time") or ctx.params.get("end_time")):
+        # A new place or note, with no day named, describes the series itself.
+        return await _retime_series(ctx, series, None, details)
+    return (
+        f"'{series.title}' repeats{await _next_start(ctx, series)}. I haven't changed anything. "
+        "Please ask again with the day to change, or say that every repeat should change.",
+        None,
+    )
+
+
 async def update_event(ctx: IntentContext) -> IntentReply:
     event, error = await _resolve_target(ctx, "update")
     if error is not None:
         return error
     params = ctx.params
-    updates = {}
-    if params.get("description"):
-        updates["description"] = params["description"]
-    if params.get("start_time"):
-        updates["start_time"] = to_utc(parse_local(params["start_time"], ctx.zone))
-    if params.get("end_time"):
-        updates["end_time"] = to_utc(parse_local(params["end_time"], ctx.zone))
-    if params.get("location"):
-        updates["location"] = params["location"]
-    if not updates:
+    details = {key: params[key] for key in ("description", "location") if params.get(key)}
+    new_end = params.get("end_time")
+    if not (details or params.get("start_time") or (new_end and _has_clock(new_end))):
         return f"I found '{event.title}', but I'm not sure what to change. What would you like to update?", None
-    event = await calendar_service.update_event(ctx.db, event.id, **updates)
-    return (
-        f"Updated event '{event.title}'.",
-        {"action_type": "event_updated", "module": "events", "event_id": event.id, "event_title": event.title},
-    )
+    if event.recurrence_rule:
+        return await _update_series(ctx, event, details)
+    times = _new_times(ctx, event, as_local(event.start_time, timezone.utc))
+    event = await calendar_service.update_event(ctx.db, event.id, **times, **details)
+    return _updated(f"Updated event '{event.title}'.", event)
 
 
 async def _next_start(ctx: IntentContext, event: Event) -> str:
@@ -239,7 +369,7 @@ async def _delete_from_series(ctx: IntentContext, event: Event) -> IntentReply |
     day, because deleting too much cannot be undone.
     """
     scope = ctx.params.get("repeat_scope")
-    day = _named_day(ctx)
+    day = _named_day(ctx, "delete")
     if scope == "all" and day is None:
         return None
     if day is None or scope == "all":

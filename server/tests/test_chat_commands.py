@@ -377,3 +377,114 @@ async def test_an_all_day_repeat_is_cancelled_on_its_own_day(db_session):
     )
     assert metadata["occurrence_date"] == f"{in_days(8):%Y-%m-%d}"
     assert await cancelled_days(db_session, series) == [8]
+
+
+def local(moment):
+    return moment.replace(tzinfo=timezone.utc).astimezone(SEOUL).strftime("%Y-%m-%d %H:%M")
+
+
+def at(days, clock=""):
+    return f"{in_days(days):%Y-%m-%d}{clock}"
+
+
+@pytest.mark.parametrize(
+    ("start", "moved_to", "ends"),
+    [
+        (at(9, "T16:00:00"), at(9, " 16:00"), at(9, " 17:00")),
+        # A day alone keeps the clock time.
+        (at(9), at(9, " 08:00"), at(9, " 09:00")),
+    ],
+)
+async def test_moving_a_named_day_leaves_the_rest_of_a_series(db_session, start, moved_to, ends):
+    series = await add_event(
+        db_session,
+        "팀 미팅",
+        in_days(-6, hour=8),
+        end_time=in_days(-6, hour=9).astimezone(timezone.utc),
+        location="연구실",
+        recurrence_rule="FREQ=WEEKLY",
+    )
+    text, metadata = await run(
+        db_session, "update_event", title="팀 미팅", event_day=at(8), start_time=start
+    )
+    assert moved_to in text
+    moved = await db_session.get(Event, metadata["event_id"])
+    await db_session.refresh(moved)
+    assert moved.id != series.id
+    assert (local(moved.start_time), local(moved.end_time)) == (moved_to, ends)
+    assert (moved.location, moved.recurrence_rule) == ("연구실", None)
+    assert await cancelled_days(db_session, series) == [8]
+    await db_session.refresh(series)
+    assert local(series.start_time) == at(-6, " 08:00")
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"start_time": at(0, "T16:00:00")},
+        {"event_day": at(9), "start_time": at(9, "T16:00:00")},
+        {"event_day": at(8), "start_time": at(8, "T16:00:00"), "repeat_scope": "this_and_future"},
+        # Another weekday would need another rule.
+        {"event_day": at(8), "start_time": at(9, "T16:00:00"), "repeat_scope": "all"},
+    ],
+)
+async def test_an_unclear_move_of_a_series_changes_nothing(db_session, params):
+    series = await add_weekly(db_session)
+    _, metadata = await run(db_session, "update_event", title="팀 미팅", **params)
+    assert metadata is None
+    assert await cancelled_days(db_session, series) == []
+    await db_session.refresh(series)
+    assert local(series.start_time) == at(-6, " 08:00")
+
+
+async def test_a_new_time_for_every_repeat_keeps_the_days_and_the_deleted_one(
+    db_session, monkeypatch
+):
+    monkeypatch.setattr(schedule_settings.settings, "schedule_timezone", "Asia/Seoul")
+    series = await add_weekly(db_session)
+    await run(db_session, "delete_event", title="팀 미팅", start_time=at(8))
+    text, _ = await run(
+        db_session,
+        "update_event",
+        title="팀 미팅",
+        start_time=at(0, "T10:00:00"),
+        repeat_scope="all",
+    )
+    assert "10:00" in text
+    await db_session.refresh(series)
+    assert local(series.start_time) == at(-6, " 10:00")
+    # 10:00 in Seoul is the same UTC day, 08:00 was the day before.
+    assert await cancelled_days(db_session, series) == [8]
+
+
+async def test_a_new_place_without_a_day_describes_the_series(db_session):
+    series = await add_weekly(db_session)
+    await run(db_session, "update_event", title="팀 미팅", location="3호실")
+    await db_session.refresh(series)
+    assert series.location == "3호실"
+    assert await cancelled_days(db_session, series) == []
+
+
+async def test_moving_a_single_event_keeps_its_length(db_session):
+    event = await add_event(
+        db_session, "발표", in_days(1), end_time=in_days(1, hour=17).astimezone(timezone.utc)
+    )
+    await run(db_session, "update_event", title="발표", start_time=at(2))
+    assert local(await stored(db_session, Event, event.id, "start_time")) == at(2, " 15:00")
+    assert local(await stored(db_session, Event, event.id, "end_time")) == at(2, " 17:00")
+
+
+async def test_a_new_time_keeps_the_last_day_of_a_shortened_series(db_session, monkeypatch):
+    monkeypatch.setattr(schedule_settings.settings, "schedule_timezone", "Asia/Seoul")
+    series = await add_event(db_session, "운동", in_days(1, hour=8), recurrence_rule="FREQ=DAILY")
+    await run(
+        db_session, "delete_event", title="운동", start_time=at(9), repeat_scope="this_and_future"
+    )
+    assert await cancelled_days(db_session, series) == [15, 22]
+    await run(
+        db_session, "update_event", title="운동", start_time=at(0, "T10:00:00"), repeat_scope="all"
+    )
+    await db_session.refresh(series)
+    window = (in_days(0, hour=0).astimezone(timezone.utc), in_days(28).astimezone(timezone.utc))
+    starts = await calendar_service.occurrence_starts(db_session, series, *window)
+    assert local(starts[-1]) == at(8, " 10:00")
