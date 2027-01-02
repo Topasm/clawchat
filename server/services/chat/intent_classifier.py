@@ -33,8 +33,8 @@ Intents:
 - weekly_review: User wants to do a weekly review of tasks and projects (e.g., "let's do a weekly review", "review my week")
 
 Extract relevant parameters from the message when applicable.
-For update_event, start_time and end_time are the new times. For delete_event, start_time is the day of the event to cancel, when the user names one.
-When a repeating event is to be cancelled, set repeat_scope from the user's own words: "all" only when they ask for the whole series ("delete the whole series", "반복 일정 전부 삭제") and then leave start_time out, "this_and_future" when it should stop from a day on ("from next Monday on", "다음 주부터"), "this_only" for one day. Leave it out when they did not say."""
+For update_event, start_time and end_time are the new times, and event_day is the day the event is on now, when the user names it ("move Friday's meeting to Monday at 4pm": event_day is Friday, start_time is Monday 16:00). When only the clock time changes, start_time is on event_day, or on today when no day is named. For delete_event, start_time is the day of the event to cancel, when the user names one.
+When a repeating event is to be cancelled or changed, set repeat_scope from the user's own words: "all" only when they ask for the whole series ("delete the whole series", "반복 일정 전부 삭제", "move every team meeting to 4pm"), "this_and_future" for a day and everything after it ("from next Monday on", "다음 주부터"), "this_only" for one day. Leave it out when they did not say. When cancelling the whole series, leave start_time out too."""
 
 _CLOCK_PROMPT = """
 
@@ -122,7 +122,11 @@ INTENT_TOOLS_SCHEMA = [
                     "repeat_scope": {
                         "type": "string",
                         "enum": ["this_only", "this_and_future", "all"],
-                        "description": "For delete_event on a repeating event: how much of it to cancel, when the user says",
+                        "description": "For delete_event and update_event on a repeating event: how much of it is meant, when the user says",
+                    },
+                    "event_day": {
+                        "type": "string",
+                        "description": "For update_event: the day the event is on now, as an ISO 8601 date, when the user names it",
                     },
                     "recurrence_rule": {
                         "type": "string",

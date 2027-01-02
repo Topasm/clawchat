@@ -14,12 +14,13 @@ from models.project import Project
 from models.todo import Todo
 from services.calendar import calendar_sync_service
 from services.calendar.recurrence_service import (
+    exceptions_at_new_time,
     first_occurrence_deleted,
     generate_occurrences,
     series_zone,
 )
 from services.notifications import schedule_settings
-from utils import apply_model_updates, make_id, serialize_tags
+from utils import apply_model_updates, deserialize_tags, make_id, serialize_tags
 
 
 async def get_events(
@@ -172,6 +173,9 @@ async def update_event(db: AsyncSession, event_id: str, **updates) -> Event:
         and await db.get(Project, updates["project_id"]) is None
     ):
         raise NotFoundError(f"Project {updates['project_id']} not found")
+    if event.recurrence_exceptions and updates.get("start_time") is not None:
+        zone = (await schedule_settings.load(db)).zone
+        event.recurrence_exceptions = exceptions_at_new_time(event, updates["start_time"], zone)
     apply_model_updates(event, updates)
     await db.flush()
     await calendar_sync_service.queue_push(db, event)
@@ -229,6 +233,27 @@ async def delete_event_occurrence(
     event.updated_at = datetime.now(timezone.utc)
     await db.flush()
     await calendar_sync_service.queue_push(db, event)
+
+
+async def move_occurrence(
+    db: AsyncSession, event_id: str, occurrence_date: str, **changes
+) -> Event:
+    """Take one day out of a series and keep it as an event of its own, with ``changes``.
+
+    ``changes`` must carry the new ``start_time`` and ``end_time``.
+    """
+    series = await get_event(db, event_id)
+    await delete_event_occurrence(db, event_id, occurrence_date, "this_only")
+    kept = {
+        "title": series.title,
+        "description": series.description,
+        "project_id": series.project_id,
+        "location": series.location,
+        "is_all_day": series.is_all_day,
+        "reminder_minutes": series.reminder_minutes,
+        "tags": deserialize_tags(series.tags) or None,
+    }
+    return await create_event(db, **{**kept, **changes})
 
 
 def _utc(moment: datetime) -> datetime:
