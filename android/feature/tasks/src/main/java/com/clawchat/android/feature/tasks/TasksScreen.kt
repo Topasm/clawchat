@@ -260,7 +260,6 @@ fun TasksScreen(
                     requestStatusChange(task, status)
                 },
                 onDelete = viewModel::deleteTask,
-                onSetDueToday = viewModel::setDueToday,
                 onCreate = viewModel::createTask,
                 stageOf = { task -> state.stageOf(task) },
             )
@@ -307,7 +306,6 @@ internal fun TaskListView(
     onSelect: (Todo) -> Unit,
     onToggle: (Todo) -> Unit,
     onDelete: (String) -> Unit,
-    onSetDueToday: (String) -> Unit,
     onCreate: (TodoCreate) -> Unit,
     storage: WorkspaceStorageContext? = null,
     stageOf: (Todo) -> TaskStageState = { taskStage(taskStatus = it.status, inboxState = it.inboxState) },
@@ -354,7 +352,6 @@ internal fun TaskListView(
             onSelect = onSelect,
             onToggle = onToggle,
             onDelete = onDelete,
-            onSetDueToday = onSetDueToday,
             onCreate = { showCreateSheet = true },
             storage = storage,
             stageOf = stageOf,
@@ -380,7 +377,6 @@ private fun TaskStatusPage(
     onSelect: (Todo) -> Unit,
     onToggle: (Todo) -> Unit,
     onDelete: (String) -> Unit,
-    onSetDueToday: (String) -> Unit,
     onCreate: () -> Unit,
     storage: WorkspaceStorageContext? = null,
     stageOf: (Todo) -> TaskStageState,
@@ -420,7 +416,6 @@ private fun TaskStatusPage(
                     stage = stageOf(task),
                     onToggle = { onToggle(task) },
                     onDelete = { onDelete(task.id) },
-                    onSetDueToday = { onSetDueToday(task.id) },
                     onClick = { onSelect(task) },
                 )
             }
@@ -443,7 +438,6 @@ private fun TaskStatusPage(
                         stage = stageOf(task),
                         onToggle = { onToggle(task) },
                         onDelete = { onDelete(task.id) },
-                        onSetDueToday = { onSetDueToday(task.id) },
                         onClick = { onSelect(task) },
                     )
                 }
@@ -459,7 +453,6 @@ private fun TaskStatusPage(
                             stage = stageOf(task),
                             onToggle = { onToggle(task) },
                             onDelete = { onDelete(task.id) },
-                            onSetDueToday = { onSetDueToday(task.id) },
                             onClick = { onSelect(task) },
                         )
                     }
@@ -548,13 +541,16 @@ private fun SwipeableTaskRow(
     stage: TaskStageState,
     onToggle: () -> Unit,
     onDelete: () -> Unit,
-    onSetDueToday: () -> Unit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     storageLocation: ItemStorageLocation? = null,
 ) {
     Box(modifier) {
-        SwipeToDismissCard(onDelete = onDelete, onSetDueToday = onSetDueToday) {
+        SwipeToDismissCard(
+            onDelete = onDelete,
+            onToggleComplete = onToggle,
+            completed = task.status == TaskStatus.COMPLETED,
+        ) {
             TaskRow(
                 task = task,
                 stage = stage,

@@ -95,7 +95,6 @@ class TasksScreenshotTest {
                         onSelect = {},
                         onToggle = {},
                         onDelete = {},
-                        onSetDueToday = {},
                         onCreate = {},
                     )
                 }

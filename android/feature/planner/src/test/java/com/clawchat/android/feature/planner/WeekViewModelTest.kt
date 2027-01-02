@@ -4,6 +4,7 @@ import com.clawchat.android.core.data.local.DeviceZoneProvider
 import com.clawchat.android.core.data.model.PaginatedResponse
 import com.clawchat.android.core.data.model.TaskStatus
 import com.clawchat.android.core.data.model.Todo
+import com.clawchat.android.core.data.model.TodoUpdate
 import com.clawchat.android.core.data.repository.TodoRepository
 import com.clawchat.android.core.network.ApiResult
 import com.clawchat.android.core.sync.SyncManager
@@ -166,6 +167,28 @@ class WeekViewModelTest {
         assertEquals(listOf("cached"), state.tasksByDate.values.flatten().map(Todo::id))
         assertEquals(true, state.isOffline)
         assertNull(state.error)
+    }
+
+    @Test
+    fun `a completed task leaves the week and undo brings it back`() = runTest {
+        val task = todo("t1", "2026-09-02", TaskStatus.IN_PROGRESS)
+        coEvery { repository.listTodos(any()) } returns
+            ApiResult.Success(PaginatedResponse(items = listOf(task), total = 1))
+        coEvery { repository.updateTodo("t1", any()) } answers {
+            ApiResult.Success(task.copy(status = secondArg<TodoUpdate>().status!!))
+        }
+        val viewModel = WeekViewModel(repository, syncManager, zoneProvider)
+        viewModel.show(WeekRange(LocalDate.of(2026, 8, 31), LocalDate.of(2026, 9, 6)))
+        advanceUntilIdle()
+
+        viewModel.toggleComplete("t1")
+        advanceUntilIdle()
+        assertEquals(emptyList<Todo>(), viewModel.uiState.value.tasksByDate.values.flatten())
+
+        viewModel.undoComplete(viewModel.uiState.value.completion!!.token)
+        advanceUntilIdle()
+        assertNull(viewModel.uiState.value.completion)
+        assertEquals(listOf(task), viewModel.uiState.value.tasksByDate.values.flatten())
     }
 
     private fun todo(
